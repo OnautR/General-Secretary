@@ -16,14 +16,14 @@ var bezirke: Array = []
 var resources: Array = []
 var deposits: Array = []
 var resource_cfg: Dictionary = {}
-var upgrade_types: Array = []
-var region_projects: Array = []
 var goods: Dictionary = {}
 var markets: Array = []
 var map_modes: Array = []
 var politburo: Dictionary = {}
-var scenarios: Dictionary = {}
 var coldwar: Dictionary = {}
+var economy: Dictionary = {}      # budget settings, lines, economy parameters
+var construction: Dictionary = {} # building & expansion catalogue
+var machinery: Dictionary = {}    # Western machinery packages
 
 var _by_id := {}   # "kind:id" -> definition
 
@@ -38,19 +38,23 @@ func _init(dir: String = "res://data") -> void:
 	var rg: Dictionary = load_json(dir + "/regions.json")
 	regions = rg["regions"]; bezirke = rg["bezirke"]
 	var fac: Dictionary = load_json(dir + "/factories.json")
-	factories = fac["factories"]; kombinate = fac["kombinate"]; upgrade_types = fac["upgrade_types"]; region_projects = fac["region_projects"]
+	factories = fac["factories"]; kombinate = fac["kombinate"]
 	resource_cfg = load_json(dir + "/resources.json")
 	resources = resource_cfg["resources"]; deposits = resource_cfg["deposits"]
 	goods = load_json(dir + "/goods.json")["goods"]
 	markets = load_json(dir + "/markets.json")["markets"]
 	map_modes = load_json(dir + "/map_modes.json")["modes"]
 	politburo = load_json(dir + "/politburo.json")
-	scenarios = load_json(dir + "/scenarios.json")["scenarios"]
 	coldwar = load_json(dir + "/coldwar.json")
-	for kind in ["policy", "module", "region", "factory", "upgrade", "region_project", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit"]:
+	economy = load_json(dir + "/economy.json")
+	construction = load_json(dir + "/construction.json")
+	machinery = load_json(dir + "/machinery.json")
+	for kind in ["policy", "module", "region", "factory", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit",
+			"setting", "works_action", "bezirk_project", "package"]:
 		var arr: Array = {"policy": policies, "module": modules, "region": regions, "factory": factories,
-			"upgrade": upgrade_types, "region_project": region_projects, "market": markets, "map_mode": map_modes,
-			"kombinat": kombinate, "bezirk": bezirke, "resource": resources, "deposit": deposits}[kind]
+			"market": markets, "map_mode": map_modes, "kombinat": kombinate, "bezirk": bezirke, "resource": resources,
+			"deposit": deposits, "setting": economy["settings"], "works_action": construction["works_actions"],
+			"bezirk_project": construction["bezirk_projects"], "package": machinery["packages"]}[kind]
 		for d in arr:
 			_by_id[kind + ":" + str(d.get("id", d.get("key")))] = d
 	var errors := validate()
@@ -61,14 +65,20 @@ func policy(key: String) -> Dictionary: return _by_id.get("policy:" + key, {})
 func module(key: String) -> Dictionary: return _by_id.get("module:" + key, {})
 func region(id: String) -> Dictionary: return _by_id.get("region:" + id, {})
 func factory(id: String) -> Dictionary: return _by_id.get("factory:" + id, {})
-func upgrade(id: String) -> Dictionary: return _by_id.get("upgrade:" + id, {})
-func region_project(id: String) -> Dictionary: return _by_id.get("region_project:" + id, {})
 func market(id: String) -> Dictionary: return _by_id.get("market:" + id, {})
 func map_mode(id: String) -> Dictionary: return _by_id.get("map_mode:" + id, {})
 func kombinat(id: String) -> Dictionary: return _by_id.get("kombinat:" + id, {})
 func bezirk(id: String) -> Dictionary: return _by_id.get("bezirk:" + id, {})
 func resource(id: String) -> Dictionary: return _by_id.get("resource:" + id, {})
 func deposit(id: String) -> Dictionary: return _by_id.get("deposit:" + id, {})
+func setting(key: String) -> Dictionary: return _by_id.get("setting:" + key, {})
+func works_action(id: String) -> Dictionary: return _by_id.get("works_action:" + id, {})
+func bezirk_project(id: String) -> Dictionary: return _by_id.get("bezirk_project:" + id, {})
+func package(id: String) -> Dictionary: return _by_id.get("package:" + id, {})
+
+## Economy parameter (data/economy.json "params").
+func ep(name: String) -> float:
+	return float(economy["params"][name])
 
 ## Anything that can be stocked and traded: goods (MACH/RAW/CONS) and resources.
 ## Returns {name, unit, lot}.
@@ -123,6 +133,13 @@ func validate() -> Array:
 		for g in m["goods"]:
 			if tradeable(g).is_empty():
 				errors.append("market %s: unknown good %s" % [m["id"], g])
+	for pk in machinery["packages"]:
+		for k in pk["kombinate"]:
+			if kombinat(k).is_empty():
+				errors.append("package %s: unknown kombinat %s" % [pk["id"], k])
+	for s in economy["settings"]:
+		if not (float(s["min"]) <= float(s["default"]) and float(s["default"]) <= float(s["max"])):
+			errors.append("setting %s: default outside range" % s["key"])
 	for mm in map_modes:
 		if not mm.has("metric"):
 			errors.append("map mode %s: no metric" % mm["id"])

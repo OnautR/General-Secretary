@@ -2,7 +2,6 @@ extends Control
 ## Test bench: tabs for every backend feature. Only talks to core/game.gd.
 
 const Game := preload("res://core/game.gd")
-const Runner := preload("res://core/scenario_runner.gd")
 const U := preload("res://ui/ui_util.gd")
 const PANELS := [
 	["Economy", preload("res://ui/panels/economy_panel.gd")],
@@ -18,7 +17,6 @@ var game
 var panels := {}
 var year_label: Label
 var status_label: Label
-var scenario_pick: OptionButton
 var log_label: RichTextLabel
 var tabs: TabContainer
 
@@ -33,10 +31,7 @@ func _ready() -> void:
 	status_label = U.label("", 22); top.add_child(status_label)
 	top.add_child(U.button("Advance year", advance))
 	top.add_child(U.button("New game", func(): game.new_game(); log_label.clear()))
-	scenario_pick = OptionButton.new()
-	for n in game.reg.scenarios: scenario_pick.add_item(n)
-	top.add_child(scenario_pick)
-	top.add_child(U.button("Run scenario (keeps structural decisions)", run_scenario))
+	top.add_child(U.button("Advance 5 years", advance_five))
 	top.add_child(U.button("Save", func(): FileAccess.open("user://save.json", FileAccess.WRITE).store_string(game.save_game())))
 	top.add_child(U.button("Load", _load))
 	tabs = TabContainer.new(); tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL; root.add_child(tabs)
@@ -57,11 +52,8 @@ func advance() -> void:
 	game.advance_year()
 
 
-func run_scenario() -> void:
-	var keep: Dictionary = game.state["modules"]["level"].duplicate()
-	game.new_game(); log_label.clear()
-	for k in keep: game.execute({"type": "set_module_level", "key": k, "level": keep[k]})
-	Runner.run(game, scenario_pick.get_item_text(scenario_pick.selected))
+func advance_five() -> void:
+	for i in 5: advance()
 
 
 func _load() -> void:

@@ -904,43 +904,5 @@
    "extracts": {},
    "deposit": null
   }
- ],
- "upgrade_types": [
-  {
-   "id": "modernise",
-   "name": "Modernise equipment",
-   "machines_per_output": 0.06,
-   "raw_per_output": 0.02,
-   "years": 1,
-   "effect": {
-    "tech_points_per_machine_share": 1.33,
-    "targeted_bonus": 1.0
-   },
-   "text": "Install new machines: technology level up, growth up for years."
-  },
-  {
-   "id": "expand",
-   "name": "Expand capacity",
-   "machines_per_output": 0.15,
-   "raw_per_output": 0.1,
-   "years": 2,
-   "effect": {
-    "capacity": 0.08
-   },
-   "text": "New halls and lines: output +8% when finished."
-  }
- ],
- "region_projects": [
-  {
-   "id": "infrastructure",
-   "name": "Rail & road upgrade",
-   "raw_cost": 0.3,
-   "machines_cost": 0.1,
-   "years": 1,
-   "effect": {
-    "logistics_offset": 6.0
-   },
-   "text": "Better rail and roads in this region: fewer bottlenecks for its factories."
-  }
  ]
 }

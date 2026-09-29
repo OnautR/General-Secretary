@@ -52,6 +52,8 @@ func _market(c: VBoxContainer, market_id: String) -> void:
 			var q_sell: Dictionary = game.quote(market_id, row["good"], amount, "sell")
 			var bb := T.button("Buy %s" % _amt(amount, row["unit"]), func(): run({"type": "buy", "market": market_id, "good": row["good"], "amount": amount}, "Bought %s %s." % [_amt(amount, row["unit"]), row["name"]]))
 			bb.tooltip_text = "Costs %.3f %s" % [q_buy["total"], v["currency"]]
+			if row["buy_price"] <= 0.0:
+				bb.disabled = true; bb.tooltip_text = "Not for sale here – order Western machinery packages in Economy → Western machinery"
 			if not v.get("sell_only", false): h.add_child(bb)
 			var sb := T.button("Sell", func(): run({"type": "sell", "market": market_id, "good": row["good"], "amount": amount}, "Sold %s %s." % [_amt(amount, row["unit"]), row["name"]]))
 			sb.tooltip_text = "Earns %.3f %s (from stock)" % [q_sell["total"], v["currency"]]; h.add_child(sb)

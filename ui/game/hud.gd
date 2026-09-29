@@ -4,11 +4,11 @@ extends Control
 ##   TopBar        – paper strip: menu, state budget, Western debt, date, mood | coat of arms |
 ##                   national income, plan, Moscow, Politbüro | commander's clock = game speed
 ##   LeftBar       – seven section buttons with badges and a paper hover bubble
-##   BuildRing     – paper quarter disc lower left: BUILD
+##   BuildRing     – paper quarter disc lower left: BUILD (build mode: click a Bezirk to build there)
 ##   Hints         – round alert buttons at the bottom (shortages, demands, plan …)
 ##   Notifications – paper cards on the right under the clock
 ##   MapModes      – paper panel lower right: current mode, legend, seven mode buttons
-##   InfoHost      – Kombinat window / region window (right of centre)
+##   InfoHost      – Kombinat window / Bezirk window (right of centre)
 ##   ScreenHost    – modal screens (centred) and side panels (slide in from the left)
 ## Everything reads from `game` (core/game.gd) and `pol` (Politics).
 
@@ -20,7 +20,7 @@ const BuildRing := preload("res://ui/game/proto/build_ring.gd")
 const Legend := preload("res://ui/game/proto/legend.gd")
 const PanelScreen := preload("res://ui/game/screens/panel_screen.gd")
 const KombinatWindow := preload("res://ui/game/kombinat_window.gd")
-const RegionWindow := preload("res://ui/game/region_window.gd")
+const BezirkWindow := preload("res://ui/game/bezirk_window.gd")
 const Industry := preload("res://core/systems/industry_system.gd")
 
 # id, label, screen script, test-bench panel, kind (modal = centred, side = slides in)
@@ -51,10 +51,12 @@ const MAP_BUTTONS := [
 	["Transport", "mode_transport", ["logistics"]],
 	["Population", "plattenbau_tile", ["population"]],
 	["Security", "mode_security", ["satisfaction"]],
+	["Construction", "build", ["construction", "wear", "western"]],
 ]
 const MODE_TITLES := {"plan": "Plan fulfilment", "output": "Industrial output", "industry": "Leading industry",
 	"tech": "Modernisation", "productivity": "Productivity", "resources": "Deposits", "energy": "Energy & fuels",
-	"pollution": "Pollution", "logistics": "Transport & supply", "population": "Population", "satisfaction": "Mood (unrest risk)"}
+	"pollution": "Pollution", "logistics": "Transport & supply", "population": "Population", "satisfaction": "Mood (unrest risk)",
+	"construction": "Construction under way", "wear": "Wear of plants", "western": "Western machinery"}
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const RESOURCE_NAMES := {"lignite": "Lignite", "hard_coal": "Hard coal", "iron_ore": "Iron ore", "oil": "Crude oil",
 	"gas": "Natural gas", "copper": "Copper", "potash": "Potash"}
@@ -87,6 +89,7 @@ var bubble: Control
 var bubble_title: Label
 var bubble_text: Label
 var build_button
+var build_mode := false      # BUILD pressed: a click on a Bezirk opens its build menu
 var hint_row: Control
 var hint_sig := ""
 var notif_box: VBoxContainer
@@ -119,7 +122,7 @@ func setup(g, politics, mv, game_clock) -> void:
 	game.state_changed.connect(refresh)
 	game.week_sampled.connect(func(_s): refresh())
 	game.event_raised.connect(_on_event)
-	map_view.region_clicked.connect(show_region)
+	map_view.bezirk_clicked.connect(_on_bezirk_clicked)
 	clock.speed_changed.connect(func(_s): _update_clock())
 	clock.day_passed.connect(func(_d): _update_clock())
 	map_view.set_mode("plan")      # prototype default: plan fulfilment
@@ -356,8 +359,8 @@ func _build_ring() -> void:
 	var ring := BuildRing.new(); add_child(ring)
 	ring.anchor_top = 1.0; ring.anchor_bottom = 1.0; ring.offset_top = -BuildRing.R; ring.offset_bottom = 0
 	ring.offset_left = 0; ring.offset_right = BuildRing.R
-	build_button = _frame_button("round116_on", "round116_on", "build", 72, open.bind("industry", "kombinate"),
-		"Build: expand and modernise Kombinate")
+	build_button = _frame_button("round116", "round116_on", "build", 72, toggle_build_mode,
+		"Build mode: click a Bezirk on the map to build there\n(housing, railways, new works, expansions, Western machinery)")
 	_at(ring, build_button, Vector2(20, 38), Vector2(128, 128))
 	var lbl := T.head("BUILD", 16, T.BAND); lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_constant_override("outline_size", 0)
@@ -388,6 +391,11 @@ func _hint_list() -> Array:
 		out.append(["hint_good", "plan_disc", "Plan fulfilled", "Plan %.1f %% – national income on the plan path" % (pe * 100.0), open.bind("economy", "income")])
 	elif pe < 0.97:
 		out.append(["hint_bad", "plan_disc", "Plan behind", "Plan %.1f %% – national income below the plan path" % (pe * 100.0), open.bind("economy", "income")])
+	var stalled := 0
+	for pr in game.construction_view():
+		if float(pr["years_left"]) < 0.0 or float(pr["overrun"]) > 0.005: stalled += 1
+	if stalled > 0:
+		out.append(["hint_warn", "build", "Projects stalled", "%d building project(s) run late or over budget – raise the construction fund" % stalled, open.bind("economy", "construction")])
 	if game.macro()["status"] != "OK":
 		out.append(["hint_warn", "warning", "Status: %s" % game.macro()["status"], "The state is in trouble – see the Economy screen", open.bind("economy", "overview")])
 	return out.slice(0, 5)
@@ -457,12 +465,12 @@ func set_notifications_visible(on: bool) -> void:
 func _map_modes() -> void:
 	var p := Panel.new(); add_child(p)
 	p.anchor_left = 1.0; p.anchor_right = 1.0; p.anchor_top = 1.0; p.anchor_bottom = 1.0
-	p.offset_left = -480; p.offset_right = 6; p.offset_top = -132; p.offset_bottom = 8
+	p.offset_left = -544; p.offset_right = 6; p.offset_top = -132; p.offset_bottom = 8
 	p.add_theme_stylebox_override("panel", PaperBox.new(0))
 	mode_title = T.label("", 16, T.ACCENT); _at(p, mode_title, Vector2(16, 12), Vector2(210, 22))
 	mode_title.clip_text = true
 	legend = Legend.new(); legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_at(p, legend, Vector2(226, 12), Vector2(244, 34))
+	_at(p, legend, Vector2(226, 12), Vector2(308, 34))
 	for i in MAP_BUTTONS.size():
 		var m: Array = MAP_BUTTONS[i]
 		var names := []
@@ -522,10 +530,35 @@ func open_kombinat(id: String) -> void:
 	_show_info(w)
 
 
-func show_region(id: String) -> void:
-	var w = RegionWindow.new()
-	w.setup(self, id)
+## Bezirk window (map click). tab: BezirkWindow.TAB_* (build mode opens the Build tab).
+func show_bezirk(bezirk_id: String, tab: int = 0) -> void:
+	if bezirk_id == "": return
+	var w = BezirkWindow.new()
+	w.setup(self, bezirk_id, tab)
 	_show_info(w)
+
+
+## Region → its first Bezirk (kept for callers that only know the region).
+func show_region(region_id: String) -> void:
+	show_bezirk(game.reg.region(region_id)["bezirke"][0])
+
+
+func _on_bezirk_clicked(bezirk_id: String) -> void:
+	show_bezirk(bezirk_id, BezirkWindow.TAB_BUILD if build_mode else BezirkWindow.TAB_OVERVIEW)
+
+
+## BUILD: switches the map to the construction view; a click on a Bezirk opens its build menu.
+func toggle_build_mode() -> void:
+	build_mode = not build_mode
+	build_button.active = build_mode
+	if build_mode:
+		close_screen(); close_side()
+		set_map_mode("construction")
+		notify("Build mode", "Click a Bezirk on the map to build there", "info")
+	elif map_view.mode_id in ["construction", "wear", "western"]:
+		set_map_mode("plan")
+		mode_button_index = 0
+		refresh()
 
 
 func open(id: String, page: String = "") -> void:
@@ -630,6 +663,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if open_screen != null: close_screen()
 		elif info_window != null: close_info()
+		elif build_mode: toggle_build_mode()
 		elif side_panel != null: close_side()
 		else: open_settings()
 

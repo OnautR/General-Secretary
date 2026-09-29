@@ -11,7 +11,9 @@ extends RefCounted
 ## of demand), and the rest is a SHORTAGE: consuming works lose output this year.
 ##
 ## Without player actions demand, production and plan imports all grow at the same rate,
-## so there is never a shortage and the historical calibration stays exact.
+## so there is never a shortage. Worn-out works also lose output to breakdowns (IndustrySystem.breakdown).
+
+const Industry := preload("res://core/systems/industry_system.gd")
 
 
 ## 1970 demand, production and plan import per resource (from data).
@@ -45,14 +47,14 @@ static func balance(st: Dictionary, reg, t: Dictionary) -> void:
 	for r in reg.resources:
 		demand[r["id"]] = 0.0; production[r["id"]] = 0.0
 	# demand
-	for s in reg.factories:
+	for s in Industry.works(st, reg):
 		cut[s["id"]] = 0.0
 		var k: Dictionary = reg.kombinat(s["kombinat"])
 		for res in k["inputs"]:
 			demand[res] += float(st["factories"][s["id"]]["output"]) * float(k["inputs"][res])
 	# production, limited by deposits
 	var wanted := {}   # deposit -> wanted extraction
-	for s in reg.factories:
+	for s in Industry.works(st, reg):
 		if s["deposit"] != null:
 			for res in s["extracts"]:
 				wanted[s["deposit"]] = float(wanted.get(s["deposit"], 0.0)) + float(st["factories"][s["id"]]["output"]) * float(s["extracts"][res])
@@ -60,13 +62,13 @@ static func balance(st: Dictionary, reg, t: Dictionary) -> void:
 	for d in reg.deposits:
 		var w: float = wanted.get(d["id"], 0.0)
 		var left: float = rs["deposits"][d["id"]]
-		var ext := minf(w, minf(float(d["capacity"]), left))
+		var ext := minf(w, minf(deposit_capacity(st, d), left))
 		rs["deposits"][d["id"]] = left - ext
 		production[d["resource"]] += ext
 		got[d["id"]] = ext
 		if left > 0.0 and left - ext <= 0.0:
 			t["events"].append({"type": "depleted", "text": "%s is exhausted." % d["name"]})
-	for s in reg.factories:
+	for s in Industry.works(st, reg):
 		if s["deposit"] != null and float(wanted.get(s["deposit"], 0.0)) > 0.0:
 			cut[s["id"]] = 1.0 - float(got[s["deposit"]]) / float(wanted[s["deposit"]])
 	# balance per resource
@@ -99,17 +101,23 @@ static func balance(st: Dictionary, reg, t: Dictionary) -> void:
 	st["accounts"]["rgw_balance"] = float(st["accounts"]["rgw_balance"]) - xtr_cost
 	# consuming works lose output in proportion to the worst shortage among their inputs
 	var sev: float = reg.resource_cfg["noncritical_severity"]
-	for s in reg.factories:
+	for s in Industry.works(st, reg):
 		var k: Dictionary = reg.kombinat(s["kombinat"])
 		for res in k["inputs"]:
 			var weight: float = 1.0 if res in k["critical"] else sev
 			cut[s["id"]] = maxf(cut[s["id"]], shortage_ratio[res] * weight)
 	var go := 0.0
-	for s in reg.factories:
+	for s in Industry.works(st, reg):
 		var f: Dictionary = st["factories"][s["id"]]
 		f["actual_prev"] = float(f.get("actual", f["output"]))   # last year's output (UI: change per year)
-		f["actual"] = float(f["output"]) * (1.0 - clampf(cut[s["id"]], 0.0, 1.0))
+		f["cut"] = clampf(cut[s["id"]], 0.0, 1.0)
+		f["actual"] = float(f["output"]) * (1.0 - f["cut"]) * (1.0 - float(f.get("breakdown", 0.0)))
 		go += float(f["actual"])
 	rs["last"] = report
 	rs["extra_cost_xtr"] = xtr_cost
 	t["GO"] = go
+
+
+## Yearly extraction limit of a deposit (raised by new mining fields).
+static func deposit_capacity(st: Dictionary, d: Dictionary) -> float:
+	return float(d["capacity"]) * float(st["resources"].get("deposit_cap", {}).get(d["id"], 1.0))

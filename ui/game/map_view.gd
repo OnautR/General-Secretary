@@ -102,9 +102,11 @@ func set_mode(id: String) -> void:
 
 func refresh() -> void:
 	mode_data = game.map_mode(mode_id)
+	var per_bezirk: Dictionary = mode_data.get("bezirke", {})
 	for i in bezirk_of_index:
-		var rid: String = game.reg.bezirk(bezirk_of_index[i])["region"]
-		palette_img.set_pixel(i, 0, mode_data["regions"][rid]["color"])
+		var bz: String = bezirk_of_index[i]
+		var col: Color = per_bezirk[bz]["color"] if per_bezirk.has(bz) else mode_data["regions"][game.reg.bezirk(bz)["region"]]["color"]
+		palette_img.set_pixel(i, 0, col)
 	palette_tex.update(palette_img)
 	overlay.queue_redraw()
 
@@ -159,6 +161,20 @@ func draw_overlay(o: Node2D) -> void:
 		var p := project(m["coords"])
 		o.draw_circle(p, 7.0 + 2.5 * sqrt(float(m["output"])), gc[m["good"]])
 		o.draw_arc(p, 7.0 + 2.5 * sqrt(float(m["output"])), 0, TAU, 24, Color.WHITE, 1.5)
+	# construction sites: crane badge with the number of projects at the Bezirk's centre
+	var sites := {}
+	for pr in game.state["projects"]:
+		var bz: String = pr.get("bezirk", "")
+		if bz != "": sites[bz] = int(sites.get(bz, 0)) + 1
+	var crane: Texture2D = preload("res://ui/game/game_theme.gd").ui_tex("build")
+	for bz in sites:
+		var c := project(game.reg.bezirk(bz)["centroid"]) + Vector2(0, 70)
+		o.draw_circle(c, 26.0, Color("#fde3aa")); o.draw_arc(c, 26.0, 0, TAU, 32, Color("#8c1a15"), 3.0)
+		if crane != null: o.draw_texture_rect(crane, Rect2(c - Vector2(20, 20), Vector2(40, 40)), false)
+		if int(sites[bz]) > 1:
+			o.draw_circle(c + Vector2(22, -20), 13.0, Color("#8c1a15"))
+			var f: Font = ThemeDB.fallback_font
+			o.draw_string(f, c + Vector2(15, -12), str(sites[bz]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	var head: Font = preload("res://ui/game/game_theme.gd").font("head")
 	for nl in layout.get("neighbour_labels", []):
 		var col := Color(0.29, 0.39, 0.5, 0.75) if nl[0].contains("SEA") else Color(0.36, 0.32, 0.27, 0.7)

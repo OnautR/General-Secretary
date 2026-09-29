@@ -2,10 +2,9 @@ extends "res://ui/game/proto/proto_window.gd"
 ## Kombinat window (prototype "Fenster: Kombinat"): key figures, input demand, expansion
 ## under way and the actions Expand / Modernise. Tabs: Overview · Production · Workforce · Expansion.
 
-const Industry := preload("res://core/systems/industry_system.gd")
 const RES_ICONS := {"lignite": "power", "hard_coal": "power", "oil": "power", "gas": "power",
 	"iron_ore": "copper", "copper": "copper", "potash": "copper"}
-const TYPE_NAMES := {"modernise": "Modernisation", "expand": "Expansion"}
+const TYPE_NAMES := {"modernise": "Modernisation", "expand": "Expansion", "overhaul": "General overhaul", "install": "Installing machines"}
 
 var kid := ""
 
@@ -109,18 +108,18 @@ func _overview(k: Dictionary, y: float) -> float:
 	if prs.size() > 0:
 		var pr: Dictionary = prs[0]
 		caption("%s: %s" % [TYPE_NAMES.get(pr["type"], pr["name"]), _site_name(k, pr["target"])], Vector2(20, yy - 8), 400, HORIZONTAL_ALIGNMENT_LEFT)
-		var fin := T.label("done end of %d" % int(pr["done_year"]), 13, T.MUTED); fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var fin := T.label(_eta(pr), 13, T.MUTED); fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		at(self, fin, Vector2(340, yy + 2), Vector2(200, 18))
-		progress(yy + 30, Industry.project_progress(game.state, pr))
-		var after := "then +%.0f %% capacity" % (float(pr.get("capacity", 0.0)) * 100.0) if pr["type"] == "expand" else "then technology +%.1f points" % float(pr.get("tech_points", 0.0))
+		progress(yy + 30, game.project_progress(pr))
+		var after: String = game.reg.works_action(pr["type"]).get("text", "Machines from the stockpile: technology up.")
 		if prs.size() > 1: after += " · %d more project(s) running" % (prs.size() - 1)
 		text(after, Vector2(20, yy + 62))
 	else:
 		caption("No expansion under way", Vector2(20, yy - 8), 400, HORIZONTAL_ALIGNMENT_LEFT)
 		var t := _target(k, "expand")
 		if not t.is_empty():
-			var c: Dictionary = game.upgrade_cost(t["id"], "expand")
-			text("Expand %s: %.2f bn M machines and %.2f bn M raw materials, %d year(s), then +8 %% capacity" % [t["name"], c["machines"], c["raw"], c["years"]], Vector2(20, yy + 30))
+			var c: Dictionary = game.works_cost(t["id"], "expand")
+			text("Expand %s: %.2f bn M from the construction fund (%.2f of it machines), %d years, then +10 %% capacity" % [t["name"], c["cost"], c["machines"], c["years"]], Vector2(20, yy + 30))
 	yy = maxf(yy + 104.0, 506.0)
 	_actions(k, yy)
 	return yy + 62.0
@@ -142,15 +141,23 @@ func _actions(k: Dictionary, y: float) -> void:
 
 func _cost_tip(s: Dictionary, type_id: String) -> String:
 	if s.is_empty(): return "All works are busy or cannot be upgraded."
-	var c: Dictionary = game.upgrade_cost(s["id"], type_id)
-	var u: Dictionary = game.reg.upgrade(type_id)
-	return "%s: %s\n%s\nMachines %.2f bn M · raw materials %.2f bn M · %d year(s)" % [u["name"], s["name"], u["text"], c["machines"], c["raw"], c["years"]]
+	var c: Dictionary = game.works_cost(s["id"], type_id)
+	var u: Dictionary = game.reg.works_action(type_id)
+	return "%s: %s\n%s\n%.2f bn M from the construction fund (machines %.2f) · %d year(s)" % [u["name"], s["name"], u["text"], c["cost"], c["machines"], c["years"]]
+
+
+func _eta(pr: Dictionary) -> String:
+	var v: Array = game.construction_view()
+	for e in v:
+		if int(e["id"]) == int(pr["id"]):
+			var left: float = e["years_left"]
+			return "stalled – no funds" if left < 0.0 else ("done this year" if left <= 1.0 else "about %.0f years" % ceilf(left))
+	return ""
 
 
 func _upgrade(s: Dictionary, type_id: String) -> void:
 	if s.is_empty(): return
-	run({"type": "upgrade_factory", "factory": s["id"], "upgrade": type_id, "origin": "best"},
-		"%s started" % TYPE_NAMES[type_id], s["name"])
+	run({"type": "build", "project": type_id, "factory": s["id"]}, "%s started" % TYPE_NAMES[type_id], s["name"])
 
 
 # ---------------- other tabs ----------------
@@ -196,17 +203,17 @@ func _expansion(k: Dictionary, y: float) -> float:
 		_site_head(s, yy)
 		if busy.has(s["id"]):
 			var pr: Dictionary = busy[s["id"]]
-			text("%s – done end of %d" % [TYPE_NAMES.get(pr["type"], pr["name"]), pr["done_year"]], Vector2(20, yy + 26), 13, T.MUTED)
-			progress(yy + 46, Industry.project_progress(game.state, pr), 20, 520)
+			text("%s – %s" % [TYPE_NAMES.get(pr["type"], pr["name"]), _eta(pr)], Vector2(20, yy + 26), 13, T.MUTED)
+			progress(yy + 46, game.project_progress(pr), 20, 520)
 			yy += 82.0
 			continue
-		var tl := T.label("Technology %.0f" % s["tech"], 13, T.MUTED); at(self, tl, Vector2(20, yy + 34))
+		var tl := T.label("Tech %.0f · wear %.0f %%" % [s["tech"], s["wear"]], 13, T.MUTED); at(self, tl, Vector2(20, yy + 34))
 		if not s["upgradable"]:
 			text("cannot be upgraded", Vector2(200, yy + 34), 13, T.MUTED); yy += 64.0; continue
-		var col := 200.0
-		for t in ["modernise", "expand"]:
-			var b := T.action_button(TYPE_NAMES[t].replace("Modernisation", "Modernise").replace("Expansion", "Expand"), _upgrade.bind(s, t), t == "expand", 160, 34)
-			b.tooltip_text = _cost_tip(s, t); at(self, b, Vector2(col, yy + 26), Vector2(160, 34)); col += 170.0
+		var col := 180.0
+		for t in ["modernise", "expand", "overhaul"]:
+			var b := T.action_button({"modernise": "Modernise", "expand": "Expand", "overhaul": "Overhaul"}[t], _upgrade.bind(s, t), t == "expand", 114, 34)
+			b.tooltip_text = _cost_tip(s, t); at(self, b, Vector2(col, yy + 26), Vector2(114, 34)); col += 120.0
 		yy += 70.0
 	return _footer(k, yy)
 

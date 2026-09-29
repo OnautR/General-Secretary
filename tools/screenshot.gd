@@ -1,7 +1,8 @@
 extends SceneTree
 ## Renders the game scene and saves a screenshot (needs a display, e.g. xvfb-run).
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
-##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>",
+##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
+##         "build <bezirk>" (build mode + Build tab), "western <works>" (Western machinery offers),
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>"
 ##   days: let the clock run this many days first (fast speed)
 
@@ -13,8 +14,9 @@ func _initialize() -> void:
 	for i in 8: await process_frame
 	var hud = main.get_node("HUD/Root")
 	if args.size() > 1 and args[1] == "demo":      # prototype scene: Kombinat with a project under way
-		main.game.state["stock"]["MACH"]["DOM"] = 10.0; main.game.state["stock"]["RAW"] = 10.0
-		main.game.execute({"type": "upgrade_factory", "factory": "ROBOTRON", "upgrade": "expand", "origin": "best"})
+		main.game.execute({"type": "build", "project": "expand", "factory": "ROBOTRON"})
+		main.game.execute({"type": "build", "project": "housing", "bezirk": "DRE"})
+		main.game.execute({"type": "order_machinery", "package": "micro", "factory": "ROBOTRON", "financing": "credit"})
 	if args.size() > 3 and int(args[3]) > 0:
 		main.get_node("HUD").get_children()[-1].visible = false
 		for d in int(args[3]): main.clock._advance_day()
@@ -26,6 +28,11 @@ func _initialize() -> void:
 		"menu": hud.open_settings()
 		"kombinat", "demo": hud.open_kombinat(arg)
 		"region": hud.show_region(arg)
+		"bezirk": hud.show_bezirk(arg, int(args[4]) if args.size() > 4 else 0)
+		"build": hud.toggle_build_mode(); hud.show_bezirk(arg, 1)
+		"western":
+			var wd: Dictionary = main.game.work_def(arg)
+			hud.show_bezirk(wd["bezirk"], 2); hud.info_window.show_machinery(arg)
 		"mode": hud.set_map_mode(arg)
 		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)
 		"pbdemo":                                   # chamber with a bill under consultation

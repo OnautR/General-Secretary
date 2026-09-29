@@ -8,7 +8,7 @@ extends RefCounted
 ##                  Soviet Union intervenes (failure state). From 1985 Moscow rewards reforms.
 ##   Eastern bloc = relation + influence per country; reforms please reformist and annoy orthodox
 ##                  regimes; good relations lower RGW prices and help with Moscow.
-## Every effect is a deviation from the historical baseline, so the calibration stays exact.
+## Every effect is a deviation from the historical baseline (defence level 2, border level 2).
 
 
 static func init_state(st: Dictionary, reg) -> void:
@@ -52,7 +52,7 @@ static func apply_buffs(st: Dictionary, reg, t: Dictionary) -> void:
 	var s: Dictionary = st["coldwar"]
 	var b: Dictionary = t["buffs"]
 	var d: Dictionary = cw["defence"]["levels"][int(s["defence"])]
-	b["COST"] += (float(d["mult"]) - 1.0) * float(cw["defence"]["baseline_share"])
+	# the defence budget itself is a line of the state budget (EconomySystem.allocation)
 	b["MB"] += float(d["MB"]); b["PB"] += float(d["PB"])
 	var bo: Dictionary = cw["border"]["levels"][int(s["border"])]
 	b["EMIG"] += float(bo["EMIG"]); b["COST"] += float(bo["COST"]); b["VK"] += float(bo["VK"]); b["SAT"] += float(bo["SAT"])
@@ -91,7 +91,7 @@ static func end_year(st: Dictionary, reg, t: Dictionary) -> void:
 	s["actions"] = {}
 	# arms works: part of their output is free for export, the rest equips the NVA
 	var arms := 0.0
-	for fd in reg.factories:
+	for fd in preload("res://core/systems/industry_system.gd").works(st, reg):
 		if fd["kombinat"] == "ARMS": arms += float(st["factories"][fd["id"]]["actual"])
 	var exp_share: float = float(d.get("arms_export_share", 0.3))
 	st["stock"]["ARMS"] = float(st["stock"].get("ARMS", 0.0)) + arms * exp_share

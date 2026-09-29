@@ -145,6 +145,42 @@
     "none": "#e0e0e0"
    },
    "higher_is_good": true
+  },
+  {
+   "id": "construction",
+   "name": "Construction under way",
+   "metric": "project_value",
+   "format": "%.1f bn M",
+   "scale": "auto",
+   "palette": [
+    "#f4efe4",
+    "#b8561b"
+   ],
+   "higher_is_good": true
+  },
+  {
+   "id": "wear",
+   "name": "Wear of plants",
+   "metric": "wear",
+   "format": "%.0f %%",
+   "scale": "auto",
+   "palette": [
+    "#e8f0dc",
+    "#8e2b1f"
+   ],
+   "higher_is_good": false
+  },
+  {
+   "id": "western",
+   "name": "Western machinery installed",
+   "metric": "western",
+   "format": "%.0f",
+   "scale": "auto",
+   "palette": [
+    "#f3f1ea",
+    "#1f4e9e"
+   ],
+   "higher_is_good": true
   }
  ]
 }

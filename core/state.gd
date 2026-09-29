@@ -3,9 +3,12 @@ extends RefCounted
 ## JSON-serialisable (string keys only), no objects, no references to data.
 ## Systems read and write it; nothing else holds game state.
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const Resources := preload("res://core/systems/resource_system.gd")
 const ColdWar := preload("res://core/systems/coldwar_system.gd")
+const Budget := preload("res://core/systems/budget_system.gd")
+const Construction := preload("res://core/systems/construction_system.gd")
+const Machinery := preload("res://core/systems/machinery_system.gd")
 
 
 static func create(reg) -> Dictionary:
@@ -13,7 +16,6 @@ static func create(reg) -> Dictionary:
 	var st := {
 		"version": SAVE_VERSION,
 		"year": 1970,
-		"levers": {"c": 0.71, "h": 0.09, "X": 0.0, "q": 0.0, "m": 0.25, "j": 0.02, "r_mach": p["r_mach_default"]},
 		"policies": {"intensity": {}, "effective": {}, "log": {}},
 		"modules": {"level": {}, "funds": 0.0, "private_share": 0.0, "environment": p["ENV0"],
 			"exposure": 0.0, "scandal": false, "scandal_VK": 0.0, "oil_cut": false},
@@ -22,10 +24,11 @@ static func create(reg) -> Dictionary:
 			"GO": 278.08, "NI": 109.47, "MI": p["MI0"], "Rent": 0.536, "Sub": 11.4,
 			"VG": p["VG0"], "Z": 50.0, "LL": 100.0, "E": 100.0, "O": 17519.0,
 			"Pop": 17.068, "D": 2.0, "WF": p["WF0"], "PB": 60.0, "MB": 70.0,
-			"iq": p["iq_ref"], "Tech": 0.0, "c": 0.71, "MG": p["MG0"], "MG_prev": p["MG0"],
+			"iq": p["iq_ref"], "Tech": 0.0, "MG": p["MG0"], "MG_prev": p["MG0"],
 			"LS": p["LS0"], "Loy": 50.0, "KU": 0.0, "RENTch": 0.0, "g": 0.0,
 			"DQ": 2.0 / (p["s_ex"] * 109.47 * 0.536), "VK": p["vk_base"], "Bal": 0.0,
-			"C": 0.0, "status": "OK", "C70_per_head": 0.71 * 109.47 / 17.068,
+			"C": reg.ep("c_ref") * 109.47, "c": reg.ep("c_ref"), "status": "OK", "C70_per_head": reg.ep("c_ref") * 109.47 / 17.068,
+			"Sub_need": 11.4, "general_share": 0.04, "Rev": 0.0, "Exp": 0.0, "Ex": p["s_ex"] * 109.47 * 0.536, "internal_debt": 0.0,
 		},
 		"regions": {},
 		"factories": {},
@@ -46,9 +49,12 @@ static func create(reg) -> Dictionary:
 	st["modules"]["private_share"] = reg.mp("MIT", "start_share")
 	for r in reg.regions:
 		st["regions"][r["id"]] = {"ls_offset": 0.0}
+	var wear70: Dictionary = reg.economy["wear_1970"]
 	for f in reg.factories:
 		var cap: float = 278.08 * float(f["share_1970"])
-		st["factories"][f["id"]] = {"output": cap, "actual": cap, "tech": p["MG0"], "tech_prev": p["MG0"]}
+		var wear: float = float(wear70.get(reg.kombinat(f["kombinat"])["sector"], p["VG0"]))
+		st["factories"][f["id"]] = {"output": cap, "actual": cap, "tech": p["MG0"], "tech_prev": p["MG0"], "wear": wear,
+			"workers": float(f["workers"]), "western": []}
 	for origin in reg.goods["MACH"]["origins"]:
 		st["stock"]["MACH"][origin] = float(reg.goods["MACH"]["start_stock"].get(origin, 0.0))
 	st["stock"]["RAW"] = float(reg.goods["RAW"]["start_stock"])
@@ -62,6 +68,9 @@ static func create(reg) -> Dictionary:
 		st["stock"][r["id"]] = 0.0
 		st["resources"]["plan_import"][r["id"]] = base[r["id"]]["plan_import"]
 	ColdWar.init_state(st, reg)
+	Budget.init_state(st, reg)
+	Construction.init_state(st, reg)
+	Machinery.init_state(st)
 	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0}, true)
 	for m in reg.markets:
 		st["trade"]["volume"][m["id"]] = {}
@@ -82,5 +91,15 @@ static func from_json(text: String) -> Dictionary:
 	for k in st["modules"]["level"]:
 		st["modules"]["level"][k] = int(st["modules"]["level"][k])
 	for pr in st["projects"]:
-		pr["id"] = int(pr["id"]); pr["done_year"] = int(pr["done_year"])
+		pr["id"] = int(pr["id"]); pr["years"] = int(pr["years"])
+		if pr.has("done_year"): pr["done_year"] = int(pr["done_year"])
+	for o in st["machinery"]["orders"]:
+		o["id"] = int(o["id"]); o["arrive_year"] = int(o["arrive_year"])
+	for c in st["machinery"]["compensation"]:
+		c["years_left"] = int(c["years_left"])
+	st["coldwar"]["defence"] = int(st["coldwar"]["defence"]); st["coldwar"]["border"] = int(st["coldwar"]["border"])
+	st["budget_state"]["price_level_prev"] = int(st["budget_state"]["price_level_prev"])
+	for id in st["factories"]:
+		for w in st["factories"][id].get("western", []):
+			w["year"] = int(w["year"])
 	return st
