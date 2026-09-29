@@ -198,7 +198,7 @@ func _valuta(c: Control) -> void:
 	tot = 0.0
 	for l in v["vm_out"]:
 		var setting := "cons_imports" if l["id"] == "cons_imports" else ""
-		var tip := _setting("cons_imports")["text"] if setting != "" else ""
+		var tip: String = _setting("cons_imports")["text"] if setting != "" else ""
 		if l["id"] == "machinery": tip = "Western machinery bought on credit is paid on delivery."
 		if l["id"] == "spare_parts": tip = "Every installed Western package needs spare parts; without them it decays."
 		_line(right, l["name"], l["value"], 0.0, "VM", setting, tip)

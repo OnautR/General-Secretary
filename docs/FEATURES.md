@@ -1,13 +1,17 @@
 # Feature notes: trade, industry, Politbüro
 
-## Goods and stockpiles
-Three goods, all measured in bn M of domestic value: **machines** (kept by origin DOM/EAST/WEST because
-quality differs: 1.0 / 0.9 / 2.4), **raw materials & energy**, **consumer goods**. Start stock: 0.5 machines, 2.0 raw.
+The economy itself – state budget, hard currency, construction in the Bezirke and Western machinery – is
+described in `docs/ECONOMY.md`.
 
-Sources: trade, and the lever `r_mach` (share of domestic machine output put into the reserve instead of
-being installed evenly across all factories). Uses: factory upgrades, regional projects, `release_raw`
-(eases this year's bottlenecks), selling. Consumer goods in stock are released to the shops at the next tick
-(more consumption, sales revenue for the budget, lower purchasing-power overhang).
+## Goods and stockpiles
+Goods measured in bn M of domestic value: **machines** (kept by origin DOM/EAST/WEST because
+quality differs: 1.0 / 0.9 / 2.4), **raw materials & energy**, **consumer goods**, **arms** (export stock).
+
+Sources: trade (RGW market) and aid (Eastern bloc technology aid). Uses: *Install stockpiled machines* in a
+works (`build` with `project: "install"`), `release_raw` (eases this year's bottlenecks), selling. Consumer goods in
+stock are released to the shops at the next tick (more consumption, sales revenue for the budget, lower
+purchasing-power overhang). Domestic machine-building output is not stockpiled: it goes to construction projects
+and nationwide modernisation (`docs/ECONOMY.md`).
 
 ## Markets (separate tabs)
 `data/markets.json` – one entry per market, each with its own currency and rules:
@@ -18,13 +22,13 @@ being installed evenly across all factories). Uses: factory upgrades, regional p
 | payment | reserves first, then new debt | clearing balance (may go negative) |
 | limit | no new credit during a credit freeze | balance ≥ −3 XTR |
 | side effect | debt ratio | deficit beyond 1 XTR strains Moscow relations |
-| machines | Western (quality 2.4) | Soviet/RGW (quality 0.9) |
+| machines | not sold – Western machinery comes as packages (`order_machinery`, `docs/ECONOMY.md`) | Soviet/RGW (quality 0.9) |
 
 Prices rise when buying and fall when selling, relative to each good's reference `volume` per year;
 they reset every year. `game.market_view(id)` gives everything one tab needs.
 
-Extension ideas: COCOM embargo (block high-tech machines by year/negotiating power), RGW five-year delivery
-contracts (fixed quotas), world oil price in the RGW price formula, more goods (grain, electronics).
+Extension ideas: RGW five-year delivery contracts (fixed quotas), world oil price in the RGW price formula,
+more goods (grain, electronics).
 
 ## Kombinate and works
 18 Kombinate, each producing one good (machines, raw materials & energy, consumer goods), grouped where
@@ -38,7 +42,9 @@ PCK Schwedt, shipyards, …). Each Kombinat has:
 Each work has a Bezirk, coordinates and a workforce. Every work stands for its whole branch, so the
 industry workforce is ~2.3 m (residual economy ~5.9 m). Productivity (thousand M per worker, 1970):
 refinery ~350, steel ~115, machines ~80, textiles ~55, residual economy ~22. It changes with growth,
-modernisation, expansions (+8% output, +4% workers) and shortages.
+modernisation, expansions (+10 % capacity, +5 % workers), wear and shortages. Every works has a **wear** level
+(1970: 34–54 % by sector, `economy.json` → `wear_1970`); repairs from the state budget and the Kombinate's own
+funds hold it down, worn plants grow slower and lose output to breakdowns.
 
 ## Resources and deposits
 7 resources in physical units: lignite (Mt), hard coal & coke (Mt), iron ore (Mt), crude oil (Mt),
@@ -55,23 +61,23 @@ Yearly balance per resource (`ResourceSystem.balance`):
 6. shortage → works that use the resource lose output this year (critical input: fully, other: 30%)
 
 Without player action demand, domestic output and plan imports grow in step, so there is never a
-shortage (calibration stays exact). Shortages arise from player decisions (expanding steel needs more
-iron ore) or depletion. Resources can be bought and sold on both markets (Trade tab, in lots).
+shortage. Shortages arise from player decisions (expanding steel needs more iron ore) or depletion.
+A new mining field (Bezirk project) raises a deposit's extraction capacity and reserves. Resources can be bought and sold on both markets (Trade tab, in lots).
 Rough 1970 values: lignite 261 Mt produced, oil 12 Mt imported, iron ore 3.2 Mt imported, hard coal 1.5 Mt
 domestic + 5.5 Mt imported, potash 2.4 Mt (mostly exported).
 
 Extension ideas: link the oil re-export module to the oil balance; energy (electricity) as its own
-resource; transport capacity per region; deposits that can be opened by investment.
+resource; transport capacity per region.
 
 ## Industry actions
-Upgrades per work (`upgrade_types` in `factories.json`):
-- **Modernise:** machines 6% + raw 2% of the factory's output, 1 year; tech points = machines (quality-weighted)
-  relative to the factory's value added, × the Kombinat's modernisation effect. Raises that factory's growth for years.
-- **Expand:** machines 15% + raw 10%, 2 years; output +8%.
-Region project **rail & road**: raw 0.3 + machines 0.1, 1 year; +6 regional logistics (decays 5%/yr).
+All building is ordered per Bezirk and paid from the construction fund of the state budget
+(`build` command, `data/construction.json`): expand, modernise, general overhaul, install stockpiled
+machines, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
+mining field). Western machinery packages are ordered per works (`order_machinery`). Costs, effects,
+funding and overrun: `docs/ECONOMY.md`.
 
-Extension ideas: factory wear per unit, workforce limits per region, closing works or moving them to
-another Kombinat, new works, environment per region affecting regional satisfaction.
+Extension ideas: workforce limits per Bezirk, closing works or moving them to another Kombinat,
+Bezirk pollution affecting health and emigration.
 
 ## Politbüro & law-making (`core/politics.gd`)
 Data: `data/politburo_members.json` (21 members with traits, faction agendas, framings, Central Committee seats,
@@ -107,19 +113,21 @@ restless factions mobilise) · demands from discontented factions and coup risk 
 `core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
 ## Balance status
-Magnitudes of trade prices, upgrade costs/effects and Politbüro stances are first guesses.
-Tests check mechanics (direction, limits, determinism), not balance.
+Magnitudes of budget lines, trade prices, building costs/effects, machinery packages and Politbüro stances are
+first guesses. Tests check mechanics (direction, limits, determinism), not balance.
 
 
 ## Cold War, military and Eastern bloc (`core/systems/coldwar_system.gd`, `data/coldwar.json`)
 Everything is a deviation from the historical baseline (defence level 2, border level 2, historical tension,
-bloc relations at their start values), so the calibration stays exact. `Game.new(dir, {"calibration_mode": true})`
-switches the whole layer off (used by `tests/test_calibration.gd`).
+bloc relations at their start values). `Game.new(dir, {"calibration_mode": true})` switches the whole layer off;
+`tests/test_coldwar.gd` checks that the historical settings then give the identical economy.
+Cold War tension also decides which Western machinery is embargoed (`docs/ECONOMY.md`).
 
 - **Cold War tension** = historical curve 1971–89 (détente, Helsinki, Double-Track, 1983 war scare, Gorbachev)
   + your offset (decays 30 %/yr). Offset → Western interest rate (+0.06 pp per point) and negotiating power.
-- **Defence budget** (levels 0–3, ≈6 % of NI at level 2): reduced frees resources for investment but costs
-  Moscow relations, Politbüro backing and angers the security faction; build-up does the opposite and raises tension.
+- **Defence budget** (levels 0–3, ≈6 % of NI at level 2): a line of the state budget. Reduced leaves more for
+  consumption and improves the budget balance but costs Moscow relations, Politbüro backing and angers the security
+  faction; build-up does the opposite and raises tension.
 - **Border regime** (levels 0–3): eased = more emigration (+35 %), more negotiating power and satisfaction, lower tension;
   hermetic = less emigration, costs money, negotiating power; triggers border incidents.
 - **Soviet intervention** (failure state, before 1985): pressure grows when Moscow relations < 40 while you run a

@@ -1,0 +1,147 @@
+# Economy
+
+The national economy: production, the state budget, the hard-currency (Valuta) account, construction in
+the Bezirke and Western machinery imports. Money is in bn M (Mark), hard currency in bn VM (Valutamark).
+All numbers live in `data/economy.json`, `data/construction.json` and `data/machinery.json`.
+
+| File | Job |
+|---|---|
+| `core/systems/economy_system.gd` | growth, national income, the year-end settlement (`production`, `allocation`) |
+| `core/systems/budget_system.gd` | budget settings, `set_budget`, their mood/science/price effects, `budget_view()` |
+| `core/systems/construction_system.gd` | the `build` command, the construction fund, project effects, new works |
+| `core/systems/machinery_system.gd` | the `order_machinery` command, KoKo/COCOM, deliveries, spare parts |
+| `core/systems/industry_system.gd` | works, wear, Bezirk and region metrics |
+
+## Production (tick step 5, `EconomySystem.production`)
+Every works grows its capacity by a common rate plus its own terms (`IndustrySystem.grow`):
+
+```
+common    = base growth g0 + policies (TFP) + mood + loyalty + events + general investment of last year
+own       = technology level and last year's technology gain
+          + logistics of its Bezirk (national LS + region offset + Bezirk offset)
+          − wear above the 1970 average
+          + Bezirk growth bonus (power stations)
+```
+
+`ResourceSystem.balance` then limits each works to what its inputs allow and removes the output lost to
+**breakdowns** in worn plants (from 60 % wear, 1.2 % output per point, at most 50 %).
+Gross output GO = Σ actual output; national income NI = GO × (1 − material intensity).
+`macro.growth_parts` keeps every term (output-weighted), shown on Economy → Growth & output.
+
+## Settings (`state.budget`, command `set_budget`)
+`{"type": "set_budget", "key": …, "value": …}` clamps to `min`/`max` and snaps to `step`
+(`data/economy.json` → `settings`). Shares are shares of NI.
+
+| key | default | range | effect |
+|---|---|---|---|
+| `levy` | 80 % | 50–95 % | profit transferred to the state; the rest stays with the Kombinate (60 % repairs, 40 % small upgrades) |
+| `prices` | 0 | 0–3 | consumer price policy: turnover tax up, subsidies cut, purchasing-power overhang absorbed – mood down, and every rise costs mood once more |
+| `social` | 19 % | 14–26 % | pensions, health, education: mood and loyalty (±1.2 / ±0.3 per point from 19 %) |
+| `housing` | 7 % | 3–12 % | nationwide flat building |
+| `infrastructure` | 2.5 % | 1–5 % | national logistics |
+| `science` | 2 % | 1–5 % | modernisation effect (+12 % per point) and a little growth |
+| `maintenance` | 4.5 % | 2–9 % | repairs against wear (with the Kombinate's own repairs) |
+| `modernisation` | 3.5 % | 1–8 % | domestic machines installed across all works – limited by machine-building output |
+| `construction` | 4 % | 0–12 % | the construction fund for your projects (below) |
+| `cons_imports` | 0.5 VM | 0–4 VM | Western consumer goods: each VM puts 2.5 bn M of goods into the shops |
+| `export_push` | 0 % | 0–6 % | extra exports to the West at 80 % of the price: VM in, goods out |
+
+`BudgetSystem.apply_buffs` (tick step 2) turns social spending, science and the price level into buff channels.
+
+## Year-end settlement (tick step 7, `EconomySystem.allocation`)
+In this order:
+
+1. **Western machinery** – `MachinerySystem.year_end`: deliveries, credit payments due, spare parts,
+   compensation goods. Deliveries raise export profitability (Rent).
+2. **Domestic machines and construction** – machine supply = 15 % of the machine-building works' output.
+   The construction fund (`construction` × NI) pays the projects first (`ConstructionSystem.fund`); what they do
+   not use goes to the ministries' **general investment** (grows every works a little next year).
+   Modernisation gets what machines are left (0.8 bn M machines per bn M); a shortfall raises an event.
+3. **State budget**
+   - Spending lines: subsidies (grow 6.5 % a year unless the price policy cuts them), social, housing,
+     defence (Cold War defence level), administration (plus reform costs), infrastructure, science,
+     maintenance, modernisation, construction, general investment.
+   - Revenue lines: profit transfers (levy × margin × NI; the margin falls with wear and rises with technology),
+     turnover tax (on consumption, higher with the price policy), taxes & social insurance, production fund levy
+     (on capacity), other (reserves sold, private firms, module income).
+   - Balance = revenue − spending. A deficit is money without goods: the **purchasing-power overhang** (KU)
+     grows, and the state's internal debt with it.
+4. **Hard-currency account** (bn VM)
+   - Income: plan exports (share of NI × Rent), export drive, special deals (modules), world-market sales.
+   - Spending: plan imports, consumer imports, Western machinery on credit, spare parts, interest on the debt
+     (historical rate + Cold War tension).
+   - A surplus repays debt, then fills the reserves. A deficit draws the reserves, then adds debt.
+   - **Credit freeze** (debt ÷ export earnings ≥ 1.5 last year): no new debt. The gap is closed by cutting
+     consumer imports, then spare parts (installed Western machines decay), then plan imports (production suffers).
+5. **Consumption** C = NI − productive uses (housing, infrastructure, science, defence, administration,
+   maintenance, modernisation, construction, general investment, enterprise repairs and upgrades)
+   − export drive − compensation goods − consumer goods exported + goods released from stock + consumer imports.
+6. **Wear and technology** (`IndustrySystem.update_capital`): every works' wear moves by
+   `1.0 − 0.6 × repairs ÷ (8.5 % of NI)` points (kept between 5 and 95); technology gains the nationwide
+   modernisation points and depreciates 5 %. MG / VG = output-weighted technology / wear.
+
+The snapshot in `macro` (and `history`) keeps every line: `rev_lines`, `exp_lines`, `vm_in`, `vm_out`,
+`vm_balance`, `vm_reserves`, `internal_debt`, `machines` {supply, construction, modernisation, wanted},
+`construction_spent`, `general_share`, `flats_extra`, `compensation_goods`.
+
+`game.budget_view()` simulates the running year on a copy (`project_year`) and returns the settings with
+their ranges plus this year's estimate of every line – the Economy screen shows changes at once.
+
+## Construction (`data/construction.json`, command `build`)
+Ordered per Bezirk (click a Bezirk on the map, or BUILD → click). At most 4 projects per Bezirk, one of each kind.
+
+```
+{"type": "build", "project": "expand" | "modernise" | "overhaul", "factory": id}
+{"type": "build", "project": "install", "factory": id, "origin": "best" | "cheapest" | "DOM" | "EAST" | "WEST"}
+{"type": "build", "project": "new_works", "bezirk": id, "kombinat": id}
+{"type": "build", "project": <Bezirk project>, "bezirk": id}
+{"type": "prioritise_project", "id": n}     # pay it first
+{"type": "cancel_project", "id": n}         # money already paid is lost
+```
+
+| Project | Cost | Years | Effect on completion |
+|---|---|---|---|
+| Expand | 30 % of capacity (min 0.3) | 2 | capacity +10 %, workers +5 % (from the region's residual economy), wear −4 |
+| Modernise | 6 % of capacity (min 0.08) | 1 | technology + cost ÷ value added × 100 × the Kombinat's modernisation gain × (1 + science) |
+| General overhaul | 5 % of capacity (min 0.06) | 1 | wear −20 |
+| Install stockpiled machines | machines 6 % of capacity, no money | 1 | technology from quality-weighted machines (Western ×2.4, Soviet ×0.9) |
+| New works | 4.8 bn M | 3 | a new works of the Kombinat: capacity 1.5 bn M, wear 15, technology = Kombinat average + 10; not for mining and energy |
+| Rail & road | 1.0 | 2 | Bezirk logistics +8 (decays 3 %/yr) |
+| Housing estate | 1.5 | 2 | flats, Bezirk mood +4 |
+| Kaufhalle & services | 0.5 | 1 | Bezirk mood +4, shop supply |
+| Filters & sewage | 0.8 | 2 | Bezirk pollution −8, national environment +1.5, mood +2 |
+| Heating power station | 2.2 | 3 | logistics +5, growth +0.4 %/yr for the Bezirk's works, pollution +4 |
+| New mining field | 2.0 | 3 | needs a deposit: extraction capacity +20 %, reserves +15 % |
+
+**Funding.** Every year-end the fund pays the projects in queue order, each at most cost ÷ years, and each
+also needs its `machine_share` of the payment as domestic machines. A project that gets less than half of what it
+needs **overruns**: its cost rises by 4 % of itself. A project is finished when it is fully paid; installs finish
+after one year. Progress, years left and the yearly need are in `game.construction_view()`.
+Bezirk mood decays 10 % a year and feeds national satisfaction (population-weighted).
+
+## Western machinery (`data/machinery.json`, command `order_machinery`)
+`{"type": "order_machinery", "package": id, "factory": id, "financing": "cash" | "credit" | "compensation"}`
+
+- **Packages** fit certain Kombinate (CNC tools, microelectronics, computers, chemical plant, rolling mill,
+  engine licence, textile machinery, mining equipment, printing & packaging). Price in bn VM =
+  `base_vm + vm_per_output × capacity`, × 0.8–1.3 with negotiating power. Delivered after the lead time:
+  technology (× modernisation gain), capacity and less wear. One order per package and works at a time.
+- **Financing** – *cash*: paid at once from the reserves. *Credit*: paid on delivery with new debt; impossible
+  during a credit freeze (a credit order arriving in a freeze is paid from reserves or held back a year).
+  *Compensation*: no hard currency – the works pays back goods worth price × 1.3 over 4 years (they leave
+  consumption); only packages whose supplier takes goods, never KoKo deals.
+- **COCOM and KoKo** – COCOM-listed packages, and "sensitive" ones while tension ≥ 70, only come through
+  Kommerzielle Koordinierung: price × 1.5, one year slower, and each deal adds **heat** = 0.3 × tension ÷ 50.
+  Heat halves every year. At heat 1 the deal is **exposed**: heat resets, tension +6, negotiating power −12
+  (fading 40 %/yr), pending KoKo deliveries slip a year.
+- **Spare parts** – every installation costs 6 % of its price in VM a year. Parts cut in a credit freeze cost
+  each installation up to 3 technology points a year.
+
+`game.machinery_quote(package, factory, financing)`, `game.machinery_options(factory)` and
+`game.machinery_view()` feed the Bezirk window (Works → Western…) and Economy → Western machinery.
+
+## Tests
+`tests/test_economy.gd` (baseline, accounting identities, every setting's reaction, save/load),
+`tests/test_construction.gd` (funding, overrun, queue, works actions, installs, new works, housing, limits),
+`tests/test_machinery.gd` (quotes, all three financing types, KoKo heat and exposure, spare parts, save/load).
+They check mechanics and direction, not balance: the magnitudes are first guesses.

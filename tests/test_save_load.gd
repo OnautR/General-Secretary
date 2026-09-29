@@ -3,14 +3,18 @@ extends SceneTree
 ## Run:  godot --headless --path . -s tests/test_save_load.gd
 
 const Game := preload("res://core/game.gd")
-const Runner := preload("res://core/scenario_runner.gd")
 
 func play(g, from: int, to: int) -> void:
 	for y in range(from, to + 1):
-		Runner.apply_year(g, "T1_Excellent", y)
+		if y == 1972:
+			g.execute({"type": "set_budget", "key": "construction", "value": 0.06})
+			g.execute({"type": "set_budget", "key": "prices", "value": 1.0})
 		if y == 1973:
-			g.execute({"type": "buy", "market": "WEST", "good": "MACH", "amount": 1.0})
-			g.execute({"type": "upgrade_factory", "factory": "ROBOTRON", "upgrade": "modernise"})
+			g.execute({"type": "build", "project": "modernise", "factory": "ROBOTRON"})
+			g.execute({"type": "build", "project": "housing", "bezirk": "BER"})
+			g.execute({"type": "build", "project": "new_works", "bezirk": "ROS", "kombinat": "FOOD"})
+			g.execute({"type": "order_machinery", "package": "micro", "factory": "ROBOTRON", "financing": "credit"})
+			g.execute({"type": "order_machinery", "package": "textile", "factory": "SAX_TEXTILE", "financing": "compensation"})
 			g.execute({"type": "buy", "market": "EAST", "good": "CONS", "amount": 0.5})
 		g.advance_year()
 
@@ -25,10 +29,13 @@ func _init() -> void:
 	play(a, 1975, 1980)
 	play(b, 1975, 1980)
 	var same := true
-	for k in ["NI", "GO", "MG", "Z", "D", "PB", "VK", "KU"]:
+	for k in ["NI", "GO", "MG", "VG", "Z", "D", "PB", "VK", "KU", "Bal", "C"]:
 		if absf(float(a.macro()[k]) - float(b.macro()[k])) > 1e-9:
 			same = false
 			print("  differs: %s %f vs %f" % [k, a.macro()[k], b.macro()[k]])
-	print("  save size %d bytes, NI 1980 %.3f vs %.3f" % [saved.length(), a.macro()["NI"], b.macro()["NI"]])
+	if a.state["works_extra"].size() != b.state["works_extra"].size() or a.state["machinery"]["heat"] != b.state["machinery"]["heat"]:
+		same = false
+		print("  differs: works or machinery")
+	print("  save size %d bytes, NI 1980 %.3f vs %.3f, %d new works" % [saved.length(), a.macro()["NI"], b.macro()["NI"], a.state["works_extra"].size()])
 	print("RESULT: %s" % ("PASS" if same else "FAIL"))
 	quit(0 if same else 1)
