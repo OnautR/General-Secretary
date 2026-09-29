@@ -36,6 +36,8 @@ static func buy(st: Dictionary, reg, market_id: String, good: String, amount: fl
 	if not q["ok"]: return q
 	var m: Dictionary = reg.market(market_id)
 	if m["rules"].get("sell_only", false): return {"ok": false, "error": "This market only buys from us"}
+	if float(m["goods"][good]["buy"]) <= 0.0:
+		return {"ok": false, "error": m["rules"].get("no_buy_note", "Not for sale on this market")}
 	var acc: Dictionary = st["accounts"]
 	var cost: float = q["total"]
 	if m["currency"] == "VM":

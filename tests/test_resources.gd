@@ -3,7 +3,6 @@ extends SceneTree
 ## Run:  godot --headless --path . -s tests/test_resources.gd
 
 const Game := preload("res://core/game.gd")
-const Runner := preload("res://core/scenario_runner.gd")
 var fails := 0
 
 func check(cond: bool, msg: String) -> void:
@@ -15,7 +14,7 @@ func _init() -> void:
 	var g = Game.new()
 	var short := 0.0
 	for y in range(1971, 1981):
-		Runner.apply_year(g, "T2_Competent", y); g.advance_year()
+		g.advance_year()
 		for r in g.resource_view()["resources"]:
 			short += float(r["balance"]["shortage"])
 	check(short == 0.0, "no shortages without player action (1971–80)")
@@ -34,12 +33,9 @@ func _init() -> void:
 	check(kv["STEEL"]["sites"].size() == 3 and kv["STEEL"]["sites"][0]["bezirk_name"] == "Frankfurt (Oder)", "steel combine: 3 works, EKO in Bezirk Frankfurt (Oder)")
 	# expansion of a steel works needs more iron ore → extra RGW deliveries cost XTR
 	var a = Game.new(); var b = Game.new()
-	var c: Dictionary = b.upgrade_cost("EKO", "expand")
-	b.execute({"type": "buy", "market": "WEST", "good": "MACH", "amount": c["machines"]})
-	b.execute({"type": "upgrade_factory", "factory": "EKO", "upgrade": "expand"})
-	var rgw_after_buy: float = b.state["accounts"]["rgw_balance"]
+	check(b.execute({"type": "build", "project": "expand", "factory": "EKO"})["ok"], "expand EKO (%.2f bn M from the construction fund)" % b.works_cost("EKO", "expand")["cost"])
 	for i in 3: a.advance_year(); b.advance_year()
-	check(b.state["accounts"]["rgw_balance"] < rgw_after_buy, "bigger EKO needs extra iron ore: RGW balance %.3f XTR" % b.state["accounts"]["rgw_balance"])
+	check(b.state["accounts"]["rgw_balance"] < a.state["accounts"]["rgw_balance"], "bigger EKO needs extra iron ore: RGW balance %.3f vs %.3f XTR" % [b.state["accounts"]["rgw_balance"], a.state["accounts"]["rgw_balance"]])
 	# depleted hard coal → shortage beyond the extra contract → steel works lose output
 	var d = Game.new()
 	d.state["resources"]["deposits"]["ZWICKAU"] = 0.0
@@ -66,11 +62,13 @@ func _init() -> void:
 	for dep in s.resource_view()["deposits"]: dz[dep["id"]] = dep
 	check(dz["ZWICKAU"]["bezirk_name"] == "Karl-Marx-Stadt" and dz["ZWICKAU"]["years_left"] > 5.0, "Zwickau hard coal in Karl-Marx-Stadt, %.0f years left" % dz["ZWICKAU"]["years_left"])
 	# modernisation gain differs by Kombinat
-	var m = Game.new()
-	m.execute({"type": "buy", "market": "WEST", "good": "MACH", "amount": 3.0})
-	m.execute({"type": "upgrade_factory", "factory": "ZEISS", "upgrade": "modernise", "origin": "WEST"})
-	m.execute({"type": "upgrade_factory", "factory": "MANSFELD", "upgrade": "modernise", "origin": "WEST"})
-	var pz: float = m.state["projects"][0]["tech_points"]; var pm: float = m.state["projects"][1]["tech_points"]
+	var m = Game.new(); var mref = Game.new()
+	m.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})
+	m.execute({"type": "build", "project": "modernise", "factory": "MANSFELD"})
+	m.advance_year(); mref.advance_year()
+	# cost scales with capacity, so both get the same effort per bn M of output
+	var pz: float = m.state["factories"]["ZEISS"]["tech"] - mref.state["factories"]["ZEISS"]["tech"]
+	var pm: float = m.state["factories"]["MANSFELD"]["tech"] - mref.state["factories"]["MANSFELD"]["tech"]
 	check(pz > pm * 1.5, "same effort: Zeiss +%.0f tech points, Mansfeld +%.0f" % [pz, pm])
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

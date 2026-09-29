@@ -1,6 +1,7 @@
 extends SceneTree
 ## HUD after the UI prototype: every button, window and tab opens; map buttons cycle;
-## Kombinat window starts an expansion and shows its progress; notifications stay capped.
+## Kombinat window starts an expansion and shows its progress; Bezirk window tabs, build mode,
+## Western machinery orders, Economy pages and Industry tabs build; notifications stay capped.
 ## Run:  godot --headless --path . -s tests/test_hud.gd
 
 var fails := 0
@@ -34,19 +35,71 @@ func _initialize() -> void:
 		w.tab = t; w.refresh(); await process_frame
 		check(w.get_child_count() > 5, "Kombinat window tab %s" % w.tab_names[t])
 	w.tab = 0; w.refresh()
-	main.game.state["stock"]["MACH"]["DOM"] = 10.0; main.game.state["stock"]["RAW"] = 10.0   # enough for one expansion
 	var t: Dictionary = w._target(w._k(), "expand")
 	w._upgrade(t, "expand"); await process_frame
 	var busy := false
 	for pr in main.game.state["projects"]: busy = busy or pr["target"] == t["id"]
-	check(busy, "Expand starts a project at %s" % t.get("name", "?"))
+	check(busy, "Expand starts a project at %s (paid from the construction fund)" % t.get("name", "?"))
 	for d in 120: main.clock._advance_day()
 	main.popup.queue.clear(); main.popup.visible = false
 	var pr: Dictionary = main.game.state["projects"][0]
-	var p: float = preload("res://core/systems/industry_system.gd").project_progress(main.game.state, pr)
+	var p: float = main.game.project_progress(pr)
 	check(p > 0.1 and p < 0.5, "project progress after 120 days: %.2f" % p)
+	# Bezirk window: every tab builds; Build starts a project, Works opens the Western machinery offers
 	hud.show_region("SAX"); await process_frame
-	check(hud.info_window != null and hud.info_window.rid == "SAX", "region window")
+	check(hud.info_window != null and hud.info_window.bz == "LEI", "region → its first Bezirk (Leipzig)")
+	hud.show_bezirk("DRE"); await process_frame
+	var bw = hud.info_window
+	var BW = load("res://ui/game/bezirk_window.gd")
+	check(bw != null and bw.bz == "DRE" and bw.tab == BW.TAB_OVERVIEW, "Bezirk window Dresden opens on Overview")
+	for tb in 4:
+		bw.tab = tb; bw.sel_works = ""; bw.refresh(); await process_frame
+		check(bw.get_child_count() > 3, "Bezirk window tab %s" % bw.tab_names[tb])
+	var n0: int = main.game.state["projects"].size()
+	bw.run({"type": "build", "project": "housing", "bezirk": "DRE"}, "started", "Dresden"); await process_frame
+	check(main.game.state["projects"].size() == n0 + 1, "housing estate started from the Build tab")
+	bw.show_machinery("ROBOTRON"); await process_frame
+	check(bw.tab == BW.TAB_WORKS and bw.sel_works == "ROBOTRON" and bw.get_child_count() > 5, "Western machinery offers for Robotron")
+	for fin in ["credit", "cash", "compensation"]:
+		bw.financing = fin; bw.refresh(); await process_frame
+		check(bw.get_child_count() > 5, "offers with %s financing" % fin)
+	bw.financing = "credit"
+	bw._order("computer", "Mainframe & process computers"); await process_frame
+	check(main.game.machinery_view()["orders"].size() == 1, "ordered from the Bezirk window")
+	bw.tab = BW.TAB_PROJECTS; bw.refresh(); await process_frame
+	check(bw.get_child_count() > 5, "Projects tab lists the estate and the order")
+	# build mode: BUILD switches to the construction map, a Bezirk click opens the Build tab
+	hud.close_info()
+	hud.toggle_build_mode(); await process_frame
+	check(hud.build_mode and hud.map_view.mode_id == "construction", "BUILD: build mode with the construction map")
+	hud._on_bezirk_clicked("KMS"); await process_frame
+	check(hud.info_window != null and hud.info_window.bz == "KMS" and hud.info_window.tab == BW.TAB_BUILD, "a click on a Bezirk opens its Build tab")
+	hud.close_info()
+	hud.toggle_build_mode(); await process_frame
+	check(not hud.build_mode and hud.map_view.mode_id == "plan", "BUILD again: back to the plan map")
+	hud._on_bezirk_clicked("KMS"); await process_frame
+	check(hud.info_window.tab == BW.TAB_OVERVIEW, "outside build mode a click opens the Overview")
+	hud.close_info()
+	# Economy screen: every page builds
+	hud.open("economy"); await process_frame
+	var eco = hud.open_screen
+	for pg in ["overview", "budget", "valuta", "machinery", "construction", "income", "living"]:
+		eco.show_page(pg); await process_frame
+		check(eco.content.get_child_count() > 0, "Economy page %s" % pg)
+	var social0: float = main.game.state["budget"]["social"]
+	eco.show_page("budget"); await process_frame
+	main.game.execute({"type": "set_budget", "key": "social", "value": social0 + 0.01}); eco.refresh(); await process_frame
+	check(float(main.game.state["budget"]["social"]) > social0, "budget setting changed while the page is open")
+	hud.close_screen()
+	# Industry side panel: every tab builds
+	hud.open("industry"); await process_frame
+	for tb in ["kombinate", "regions", "stock"]:
+		hud.side_panel.show_tab(tb); await process_frame
+		check(hud.side_panel.content.get_child_count() > 0, "Industry tab %s" % tb)
+	hud.close_side()
+	for m in 3: hud._mode_pressed(7); await process_frame
+	check(hud.map_view.mode_id in ["construction", "wear", "western"], "Construction map button cycles its modes (%s)" % hud.map_view.mode_id)
+	hud.set_map_mode("plan")
 	for i in 10: hud.notify("Test %d" % i, "text", "bad")
 	await process_frame
 	check(hud.notif_box.get_child_count() <= hud.MAX_NOTIFICATIONS, "notifications capped at %d" % hud.MAX_NOTIFICATIONS)

@@ -23,6 +23,11 @@ BEZIRKE = [  # id, name, region, centroid
     ("DRE", "Dresden", "SAX", [13.74, 51.05]), ("KMS", "Karl-Marx-Stadt", "SAX", [12.80, 50.70]),
     ("ERF", "Erfurt", "THU", [11.03, 51.05]), ("GER", "Gera", "THU", [11.90, 50.75]),
     ("SUH", "Suhl", "THU", [10.60, 50.60])]
+# Bezirk population 1970 (m, before scaling to the region total) and local pollution offset
+BEZIRK_POP = {"BER": 1.086, "ROS": 0.857, "SCH": 0.595, "NBG": 0.632, "POT": 1.126, "FFO": 0.689, "COT": 0.863, "MAG": 1.297,
+              "HAL": 1.929, "LEI": 1.47, "DRE": 1.873, "KMS": 2.0, "ERF": 1.257, "GER": 0.737, "SUH": 0.553}
+BEZIRK_POLLUTION = {"HAL": 8, "LEI": 6, "COT": 4, "KMS": 3, "BER": 0, "MAG": -4, "DRE": 0, "SCH": -2, "NBG": -3, "ROS": 0,
+                    "POT": 0, "FFO": 3, "ERF": 0, "GER": 2, "SUH": -2}
 
 # ---------------- resources ----------------
 # id, name, unit, 1970 market lot, RGW extra-contract price (bn XTR per unit), severity default
@@ -153,14 +158,16 @@ def main():
     kombinate.append({"id": "REST", "name": "Residual economy", "good": None, "sector": "other", "modernisation_gain": 1.0,
                       "inputs": inputs["REST"], "critical": []})
 
-    old = json.load(open("data/factories.json"))
     json.dump({"_note": "Kombinate = organisations (one good, own inputs and modernisation gain). Sites = works with Bezirk, coordinates and workforce (thousand). share_1970 = share of 1970 gross output. extracts = resource units per bn M of output. All values rough design numbers.",
-               "kombinate": kombinate, "factories": sites, "upgrade_types": old["upgrade_types"], "region_projects": old["region_projects"]},
+               "kombinate": kombinate, "factories": sites},
               open("data/factories.json", "w"), indent=1, ensure_ascii=False)
     json.dump({"_note": "Regions group Bezirke. Population in million (approximate, 1970). centroid = [lon, lat]. See docs/MAP_INTERFACE.md for geometry.",
                "regions": [{"id": r[0], "name": r[1], "population_1970": r[2], "centroid": r[3], "pollution_base": r[4],
                             "bezirke": [b[0] for b in BEZIRKE if b[2] == r[0]]} for r in REGIONS],
-               "bezirke": [{"id": b[0], "name": b[1], "region": b[2], "centroid": b[3]} for b in BEZIRKE]},
+               "bezirke": [{"id": b[0], "name": b[1], "region": b[2], "centroid": b[3],
+                            "population_1970": round(BEZIRK_POP[b[0]] * next(r[2] for r in REGIONS if r[0] == b[2])
+                                                     / sum(BEZIRK_POP[x[0]] for x in BEZIRKE if x[2] == b[2]), 4),
+                            "pollution_offset": BEZIRK_POLLUTION[b[0]]} for b in BEZIRKE]},
               open("data/regions.json", "w"), indent=1, ensure_ascii=False)
     json.dump({"_note": "Resources. Deposits belong to a Bezirk. Plan imports (RGW contracts) cover the 1970 deficit and grow with the economy; extra needs are bought on RGW contract terms up to extra_contract_share of demand, the rest is a shortage that cuts output of consuming works.",
                "resources": [{"id": r[0], "name": r[1], "unit": r[2], "lot": r[3], "contract_price_xtr": r[4]} for r in RESOURCES],

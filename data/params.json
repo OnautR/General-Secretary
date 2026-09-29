@@ -57,7 +57,7 @@
  "r_mach_default": 0.0,
  "raw_supply_ls_per_pct": 4.0,
  "region_ls_decay": 0.05,
- "rent_decay": 0.0082,
+ "rent_decay": 0.004,
  "rgw_tolerance": 1.0,
  "s_ex": 0.24,
  "sigma": 0.456,

@@ -8,7 +8,8 @@ extends RefCounted
 const Registry := preload("res://core/registry.gd")
 const NAMES := {"VK": "Negotiating power", "Z": "Satisfaction", "Loy": "Loyalty", "PB": "Politbüro", "MB": "Moscow", "E": "Expectations", "LS": "Logistics",
 	"KU": "Purchasing-power overhang", "D": "Western debt", "c": "Consumption share", "RAW": "Raw materials", "CONS": "Consumer goods",
-	"vm_reserves": "VM reserves", "rgw_balance": "RGW balance"}
+	"vm_reserves": "VM reserves", "rgw_balance": "RGW balance", "social": "Social spending", "housing": "Housing programme",
+	"cons_imports": "Consumer imports (VM)", "science": "Science spending", "maintenance": "Maintenance"}
 const BAD_IF_UP := ["E", "KU", "D"]
 
 var game
@@ -62,8 +63,8 @@ func choose(e: Dictionary, idx: int) -> void:
 	var st: Dictionary = game.state
 	for k in fx.get("macro", {}):
 		st["macro"][k] = float(st["macro"].get(k, 0.0)) + float(fx["macro"][k])
-	for k in fx.get("lever", {}):
-		game.execute({"type": "set_lever", "key": k, "value": float(st["levers"][k]) + float(fx["lever"][k])})
+	for k in fx.get("budget", {}):
+		game.execute({"type": "set_budget", "key": k, "value": float(st["budget"][k]) + float(fx["budget"][k])})
 	for k in fx.get("stock", {}):
 		st["stock"][k] = maxf(0.0, float(st["stock"][k]) + float(fx["stock"][k]))
 	for k in fx.get("accounts", {}):
@@ -93,11 +94,11 @@ func choose(e: Dictionary, idx: int) -> void:
 
 static func effect_text(fx: Dictionary) -> String:
 	var parts := []
-	for group in ["macro", "lever", "stock", "accounts"]:
+	for group in ["macro", "budget", "stock", "accounts"]:
 		for k in fx.get(group, {}):
 			var v: float = fx[group][k]
 			var good: bool = (v > 0.0) != (k in BAD_IF_UP)
-			var shown := "%+.1f" % (v * 100.0 if group == "lever" else v)
+			var shown := ("%+.1f %%" % (v * 100.0)) if group == "budget" and k != "cons_imports" else "%+.1f" % v
 			parts.append("[color=#%s]%s %s[/color]" % ["2e7d32" if good else "c62828", NAMES.get(k, k), shown])
 	for k in fx.get("module", {}):
 		parts.append("%s → level %d" % [k, int(fx["module"][k])])

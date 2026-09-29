@@ -1,5 +1,5 @@
 {
- "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), lever (added), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}.",
+ "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), budget (added to a budget setting, e.g. social 0.01), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}.",
  "events": [
   {
    "id": "winter_1971",
@@ -48,12 +48,12 @@
     {
      "text": "\"Unity of economic and social policy\" – promise more consumer goods",
      "effects": {
-      "lever": {
-       "c": 0.005
-      },
       "macro": {
        "Z": 3.0,
        "E": 3.0
+      },
+      "budget": {
+       "social": 0.01
       }
      }
     },
@@ -370,6 +370,40 @@
       },
       "macro": {
        "VK": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "billion_credit_1983",
+   "title": "The billion credit",
+   "trigger": {
+    "year": 1983,
+    "month": 6,
+    "day": 29
+   },
+   "once": true,
+   "text": "Through the Bavarian premier Franz Josef Strauß, West German banks offer a credit of one billion DM, guaranteed by Bonn. The money would sit in our hard-currency reserves – ready for Western machinery. In return Bonn expects gestures at the border.",
+   "options": [
+    {
+     "text": "Accept the credit",
+     "effects": {
+      "accounts": {
+       "vm_reserves": 1.0
+      },
+      "macro": {
+       "D": 1.0,
+       "VK": 5.0,
+       "MB": -3.0
+      }
+     }
+    },
+    {
+     "text": "Decline – no favours from the class enemy",
+     "effects": {
+      "macro": {
+       "PB": 2.0
       }
      }
     }

@@ -10,7 +10,7 @@
    "min_sell_mult": 0.5,
    "goods": {
     "MACH": {
-     "buy": 0.55,
+     "buy": 0.0,
      "sell": 0.3,
      "volume": 1.5
     },
@@ -57,7 +57,8 @@
    },
    "rules": {
     "blocked_if_debt_ratio_above": "dq_krit",
-    "note": "Buying on credit stops at a credit freeze unless reserves cover the price."
+    "note": "Buying on credit stops at a credit freeze unless reserves cover the price. Western machinery is not sold loose – order packages through the import office.",
+    "no_buy_note": "Western machinery is ordered as complete packages through the import office: Economy → Western machinery, or a works in the Bezirk window."
    }
   },
   {

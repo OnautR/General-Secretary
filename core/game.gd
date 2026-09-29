@@ -2,7 +2,7 @@ extends RefCounted
 ## The game backend. The ONLY entry point for UI, tests and later AI/scripting.
 ##
 ##   var game = Game.new()               # loads res://data
-##   game.execute({"type": "set_lever", "key": "c", "value": 0.72})
+##   game.execute({"type": "set_budget", "key": "housing", "value": 0.09})
 ##   game.advance_year()                 # one simulated year
 ##   game.state                          # full state (read-only for callers)
 ##
@@ -29,21 +29,26 @@ const Stock := preload("res://core/systems/stock_system.gd")
 const Politburo := preload("res://core/politburo.gd")
 const MapModes := preload("res://core/map_modes.gd")
 const ColdWar := preload("res://core/systems/coldwar_system.gd")
+const Budget := preload("res://core/systems/budget_system.gd")
+const Construction := preload("res://core/systems/construction_system.gd")
+const Machinery := preload("res://core/systems/machinery_system.gd")
+const Resources := preload("res://core/systems/resource_system.gd")
 
 const LAST_YEAR := 1989
-const LEVER_RANGES := {"c": [0.5, 0.9], "h": [0.0, 0.25], "X": [-5.0, 8.0], "q": [0.0, 1.0], "m": [0.0, 1.0], "j": [0.0, 0.15], "r_mach": [0.0, 1.0]}
 
 var reg                       # Registry (static data)
 var state: Dictionary = {}    # everything that changes
 var module_objs: Array = []   # structural module instances, in data order
 var _silent := false          # true while projecting (no signals)
-var calibration_mode := false # true: Cold War / Eastern bloc switched off (reproduces the spreadsheet)
+var calibration_mode := false # true: Cold War / Eastern bloc layer switched off (tests)
 
 ## Values sampled every game week (interpolated between last year-end and the projection).
 ## Annual rates are shown as this year's estimate; levels move gradually from last year's value.
 const RATE_KEYS := ["g", "Bal", "Rev", "Exp", "O", "W", "Sub"]
-const WEEKLY_KEYS := ["NI", "GO", "g", "C", "I", "MG", "LS", "Z", "Loy", "LL", "E", "Pop", "O", "W", "WF",
-	"Bal", "Rev", "Exp", "KU", "Sub", "D", "DQ", "Ex", "PB", "MB", "PE", "tension", "intervention", "border_level"]
+const RATE_KEYS_EXTRA := ["vm_balance", "construction_spent", "iq"]
+const WEEKLY_KEYS := ["NI", "GO", "g", "C", "I", "MG", "VG", "LS", "Z", "Loy", "LL", "E", "Pop", "O", "W", "WF",
+	"Bal", "Rev", "Exp", "KU", "Sub", "D", "DQ", "Ex", "PB", "MB", "PE", "tension", "intervention", "border_level",
+	"vm_balance", "vm_reserves", "construction_spent", "iq", "internal_debt"]
 
 
 func _init(data_dir: String = "res://data", options: Dictionary = {}) -> void:
@@ -73,11 +78,14 @@ func advance_year() -> Dictionary:
 	t["buffs"] = Policies.update(state, reg, t["year"])        # 1. reforms build up
 	for mo in module_objs: mo.apply_buffs(state, reg, t)       # 2. structural decisions
 	if not calibration_mode: ColdWar.apply_buffs(state, reg, t) #    Cold War, military, Eastern bloc
-	Industry.begin_year(state, reg, t)                         # 3. finished projects take effect
+	Budget.apply_buffs(state, reg, t)                          #    social spending, science, prices
+	Construction.apply_buffs(state, reg, t)                    #    Bezirk projects: mood, supply
+	Machinery.apply_buffs(state, reg, t)                       #    COCOM exposure
+	Industry.begin_year(state, reg, t)                         # 3. Bezirk / region bonuses decay
 	Trade.begin_year(state, t)                                 # 4. imported goods reach the shops
 	Economy.production(state, reg, t)                          # 5. factories produce
 	for mo in module_objs: mo.flows(state, reg, t)             # 6. module money/goods flows
-	Economy.allocation(state, reg, t)                          # 7. resources, investment, budget, debt
+	Economy.allocation(state, reg, t)                          # 7. machinery, construction, budget, Valuta, consumption
 	Society.update(state, reg, t)                              # 8. people
 	Politics.update(state, reg, t)                             # 9. power
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
@@ -126,7 +134,7 @@ func sample_week(progress: float) -> Dictionary:
 	for k in WEEKLY_KEYS:
 		var a: float = float(last.get(k, 0.0))
 		if proj.is_empty(): sample[k] = a
-		elif k in RATE_KEYS and (progress > 0.0 or state["history"].is_empty()): sample[k] = float(proj.get(k, a))
+		elif (k in RATE_KEYS or k in RATE_KEYS_EXTRA) and (progress > 0.0 or state["history"].is_empty()): sample[k] = float(proj.get(k, a))
 		else: sample[k] = a + (float(proj.get(k, a)) - a) * progress
 	if proj.is_empty(): sample["t"] = float(state["year"]) + 1.0
 	state["weekly"].append(sample)
@@ -144,15 +152,17 @@ func weekly() -> Array:
 func execute(cmd: Dictionary) -> Dictionary:
 	var r: Dictionary
 	match cmd.get("type", ""):
-		"set_lever": r = _cmd_set_lever(cmd)
+		"set_budget": r = Budget.set_value(state, reg, cmd["key"], float(cmd["value"]))
 		"set_policy_level": r = _cmd_set_policy(cmd["key"], Policies.level_to_intensity(reg, int(cmd["level"])), true)
 		"set_policy_intensity": r = _cmd_set_policy(cmd["key"], float(cmd["value"]), false)
 		"set_module_level": r = _cmd_set_module(cmd["key"], int(cmd["level"]))
 		"buy": r = Trade.buy(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]))
 		"sell": r = Trade.sell(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]), cmd.get("source", "stock"))
 		"release_raw": r = Trade.release_raw(state, float(cmd["amount"]))
-		"upgrade_factory": r = Industry.start_factory_upgrade(state, reg, cmd["factory"], cmd["upgrade"], cmd.get("origin", "best"))
-		"region_project": r = Industry.start_region_project(state, reg, cmd["region"], cmd["project"])
+		"build": r = Construction.start(state, reg, cmd)
+		"cancel_project": r = Construction.cancel(state, int(cmd["id"]))
+		"prioritise_project": r = Construction.prioritise(state, int(cmd["id"]))
+		"order_machinery": r = Machinery.order(state, reg, cmd["package"], cmd["factory"], cmd.get("financing", "credit"))
 		"set_defence": r = ColdWar.set_level(state, "defence", int(cmd["level"]))
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
@@ -160,13 +170,6 @@ func execute(cmd: Dictionary) -> Dictionary:
 	if r["ok"]:
 		state_changed.emit()
 	return r
-
-
-func _cmd_set_lever(cmd: Dictionary) -> Dictionary:
-	var k: String = cmd["key"]
-	if not LEVER_RANGES.has(k): return {"ok": false, "error": "Unknown lever " + k}
-	state["levers"][k] = clampf(float(cmd["value"]), LEVER_RANGES[k][0], LEVER_RANGES[k][1])
-	return {"ok": true}
 
 
 func _cmd_set_policy(key: String, value: float, check_politburo: bool) -> Dictionary:
@@ -218,8 +221,25 @@ func region_metrics() -> Dictionary: return Industry.region_metrics(state, reg)
 func market_view(market_id: String) -> Dictionary: return Trade.market_view(state, reg, market_id)
 func quote(market_id: String, good: String, amount: float, side: String) -> Dictionary:
 	return Trade.quote(state, reg, market_id, good, amount, side)
-func upgrade_cost(factory_id: String, upgrade_id: String) -> Dictionary:
-	return Industry.upgrade_cost(state, reg, factory_id, upgrade_id)
+
+## Cost of a works action (expand / modernise / overhaul / install): {cost, machines, years}.
+func works_cost(factory_id: String, action_id: String) -> Dictionary:
+	return Construction.works_cost(state, reg, factory_id, action_id)
+## Build menu of a Bezirk: Bezirk projects, works actions, new works, projects under way.
+func bezirk_options(bezirk_id: String) -> Dictionary: return Construction.bezirk_options(state, reg, bezirk_id)
+func bezirk_metrics() -> Dictionary: return Industry.bezirk_metrics(state, reg)
+func construction_view() -> Array: return Construction.view(state, reg)
+func project_progress(pr: Dictionary) -> float: return Construction.progress(state, pr)
+func machinery_view() -> Dictionary: return Machinery.view(state, reg)
+func machinery_options(factory_id: String) -> Array: return Machinery.options_for_works(state, reg, factory_id)
+func machinery_quote(package_id: String, factory_id: String, financing: String) -> Dictionary:
+	return Machinery.quote(state, reg, package_id, factory_id, financing)
+func work_def(id: String) -> Dictionary: return Industry.work_def(state, reg, id)
+func works() -> Array: return Industry.works(state, reg)
+
+## State budget and Valuta account with this year's estimate (projects the running year).
+func budget_view() -> Dictionary:
+	return Budget.view(state, reg, project_year())
 func stock() -> Dictionary: return state["stock"]
 func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
 func kombinate() -> Array: return Industry.kombinate_view(state, reg)
@@ -233,15 +253,15 @@ func resource_view() -> Dictionary:
 		var last: Dictionary = state["resources"]["last"].get(d["resource"], {})
 		var years := -1.0
 		var used := 0.0
-		for fd in reg.factories:
+		for fd in Industry.works(state, reg):
 			if fd["deposit"] == d["id"]:
 				for res in fd["extracts"]:
 					used += float(state["factories"][fd["id"]]["output"]) * float(fd["extracts"][res])
 		if used > 0.0:
-			years = left / minf(used, float(d["capacity"]))
+			years = left / minf(used, Resources.deposit_capacity(state, d))
 		deps.append({"id": d["id"], "name": d["name"], "resource": d["resource"], "bezirk": d["bezirk"],
 			"bezirk_name": reg.bezirk(d["bezirk"])["name"], "coords": reg.bezirk(d["bezirk"])["centroid"],
-			"reserves": left, "capacity": d["capacity"], "years_left": years})
+			"reserves": left, "capacity": Resources.deposit_capacity(state, d), "years_left": years})
 	var res := []
 	for r in reg.resources:
 		res.append({"id": r["id"], "name": r["name"], "unit": r["unit"], "stock": state["stock"][r["id"]],
@@ -254,15 +274,16 @@ func factories_by_region() -> Dictionary:
 	var out := {}
 	for r in reg.regions:
 		out[r["id"]] = []
-	for fd in reg.factories:
+	for fd in Industry.works(state, reg):
 		var f: Dictionary = state["factories"][fd["id"]]
 		var busy := []
 		for pr in state["projects"]:
 			if pr["target"] == fd["id"]:
-				busy.append({"type": pr["type"], "done_year": pr["done_year"]})
+				busy.append({"type": pr["type"], "name": pr["name"], "progress": Construction.progress(state, pr)})
 		out[fd["region"]].append({"id": fd["id"], "name": fd["name"], "good": fd["good"], "kombinat": fd["kombinat"],
 			"bezirk": fd["bezirk"], "output": f["actual"], "capacity": f["output"], "tech": f["tech"],
-			"workers": Industry.workers(state, reg, fd["id"]), "productivity": Industry.productivity(state, reg, fd["id"]),
+			"workers": Industry.workers(state, reg, fd["id"]), "productivity": Industry.productivity(state, reg, fd["id"]), "wear": f["wear"],
+			"western": f.get("western", []).size(),
 			"upgradable": fd["upgradable"], "projects": busy})
 	return out
 

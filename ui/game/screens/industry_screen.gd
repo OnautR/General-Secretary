@@ -1,5 +1,6 @@
 extends "res://ui/game/screens/side_panel_base.gd"
-## Industry side panel: Kombinate (with their works), regions, stockpiles.
+## Industry side panel: Kombinate (with their works), Bezirke, stockpiles.
+## Building goes through {"type": "build"}; the Bezirk window (map click) has the full build menu.
 
 const ORIGINS := [["best", "Best available"], ["DOM", "Domestic"], ["EAST", "Soviet/RGW"], ["WEST", "Western"], ["cheapest", "Cheapest first"]]
 
@@ -10,9 +11,9 @@ var origin := "best"
 
 func build() -> void:
 	title = "Industry"; icon_name = "industry"
-	subtitle = "Kombinate, works and regions"
+	subtitle = "Kombinate, works and Bezirke"
 	add_tab("kombinate", "Kombinate", _kombinate)
-	add_tab("regions", "Regions", _regions)
+	add_tab("regions", "Bezirke", _regions)
 	add_tab("stock", "Stockpiles", _stock)
 
 
@@ -41,7 +42,7 @@ func _kombinate(c: VBoxContainer) -> void:
 		var n := T.label(k["name"], 16); n.add_theme_font_override("font", T.font("bold")); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.clip_text = true; top.add_child(n)
 		top.add_child(T.num("%.0f k M/worker" % k["productivity"], 17, T.GOOD if k["productivity_index"] >= 100.0 else T.BAD))
 		var sub := HBoxContainer.new(); v.add_child(sub)
-		var info := T.label("%.1f bn M · %.0fk workers · tech %.0f · %.0f%% of 1970" % [k["output"], k["workers"], k["tech"], k["productivity_index"]], 12, T.MUTED)
+		var info := T.label("%.1f bn M · %.0fk workers · tech %.0f · wear %.0f%% · %.0f%% of 1970" % [k["output"], k["workers"], k["tech"], k["wear"], k["productivity_index"]], 12, T.MUTED)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sub.add_child(info)
 		var kid: String = k["id"]
 		var det := T.button("Details", func(): get_parent().open_kombinat(kid)); det.tooltip_text = "Open the Kombinat window"
@@ -58,46 +59,57 @@ func _kombinate(c: VBoxContainer) -> void:
 			var row := HBoxContainer.new(); v.add_child(row)
 			var left := VBoxContainer.new(); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(left)
 			left.add_child(T.label(s["name"], 13))
-			var status := "%s · %.2f bn M · tech %.0f" % [s["bezirk_name"], s["output"], s["tech"]]
+			var status := "%s · %.2f bn M · tech %.0f · wear %.0f%%%s" % [s["bezirk_name"], s["output"], s["tech"], s["wear"], "" if s["western"] == 0 else " · %d Western" % s["western"]]
 			if s["shortfall"] > 0.001: status += " · −%.0f%% %s" % [s["shortfall"] * 100.0, s["shortfall_reason"]]
 			if busy.has(s["id"]): status += " · " + busy[s["id"]]
 			left.add_child(T.label(status, 11, T.BAD if s["shortfall"] > 0.001 else T.MUTED))
-			for u in game.reg.upgrade_types:
-				var cost: Dictionary = game.upgrade_cost(s["id"], u["id"])
-				var b := T.button(u["name"].split(" ")[0], func(): run({"type": "upgrade_factory", "factory": s["id"], "upgrade": u["id"], "origin": origin}, "%s started." % u["name"]))
-				b.tooltip_text = "%s\nMachines %.2f · raw materials %.2f · %d year(s)" % [u["text"], cost["machines"], cost["raw"], cost["years"]]
+			for u in game.reg.construction["works_actions"]:
+				var cost: Dictionary = game.works_cost(s["id"], u["id"])
+				var b := T.button(u["name"].split(" ")[0] if u["id"] != "overhaul" else "Overhaul", func(): run({"type": "build", "project": u["id"], "factory": s["id"]}, "%s started." % u["name"]))
+				b.tooltip_text = "%s\n%.2f bn M (machines %.2f) from the construction fund · %d year(s)" % [u["text"], cost["cost"], cost["machines"], cost["years"]]
 				row.add_child(b)
+			var sid: String = s["id"]; var sbz: String = s["bezirk"]
+			var ic: Dictionary = game.works_cost(sid, "install")
+			var ib := T.button("Install", func(): run({"type": "build", "project": "install", "factory": sid, "origin": origin}, "Stockpiled machines are being installed."))
+			ib.tooltip_text = "%s\nNeeds %.2f bn M machines from the stockpile (%s first – Stockpiles tab)" % [game.reg.construction["install_stock"]["text"], ic["machines"], origin]
+			row.add_child(ib)
+			var wb := T.button("Western…", func(): _western(sbz, sid))
+			wb.tooltip_text = "Import Western machinery for this works (Bezirk window)"
+			wb.disabled = game.machinery_options(sid).is_empty()
+			row.add_child(wb)
 
 
 func _busy() -> Dictionary:
 	var out := {}
-	for pr in game.state["projects"]:
-		out[pr["target"]] = "%s until %d" % [pr["type"], pr["done_year"]]
+	for pr in game.construction_view():
+		out[pr["target"]] = "%s %.0f%%" % [pr["name"].to_lower(), float(pr["progress"]) * 100.0]
 	return out
 
 
-# ---------------- Regions ----------------
+func _western(bz: String, factory_id: String) -> void:
+	get_parent().show_bezirk(bz, 2)
+	get_parent().info_window.show_machinery(factory_id)
+
+
+# ---------------- Bezirke ----------------
 func _regions(c: VBoxContainer) -> void:
-	var m: Dictionary = game.region_metrics()
-	var busy := _busy()
-	for r in game.reg.regions:
-		var x: Dictionary = m[r["id"]]
+	var m: Dictionary = game.bezirk_metrics()
+	c.add_child(T.label("Click a Bezirk on the map – or Open below – to build there.", 12, T.MUTED))
+	for b in game.reg.bezirke:
+		var x: Dictionary = m[b["id"]]
 		var card := T.card(T.GOOD_COLORS.get(x["dominant_good"], T.MUTED)); c.add_child(card)
 		var v := VBoxContainer.new(); card.add_child(v)
 		var top := HBoxContainer.new(); v.add_child(top)
-		var n := T.label(r["name"], 15); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
+		var n := T.label(b["name"], 15); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
 		top.add_child(T.label("%.1f bn M" % x["output"], 15))
-		v.add_child(T.label("Bezirke: " + ", ".join(r["bezirke"]) + " · %.2f m people · %d works" % [x["population"], x["factories"]], 11, T.MUTED))
-		for row in [["Logistics", x["logistics"], T.GOOD], ["Pollution", minf(x["pollution"], 100.0), T.BAD], ["Satisfaction", x["satisfaction"], T.ACCENT]]:
+		var bid: String = b["id"]
+		top.add_child(T.button("Open", func(): get_parent().show_bezirk(bid, 0)))
+		var extra := "" if x["projects"] == 0 else " · %d project%s under way" % [x["projects"], "" if x["projects"] == 1 else "s"]
+		v.add_child(T.label("%s · %.2f m people · %d works%s" % [game.reg.region(x["region"])["name"], x["population"], x["factories"], extra], 11, T.MUTED))
+		for row in [["Logistics", x["logistics"], T.GOOD], ["Pollution", minf(x["pollution"], 100.0), T.BAD], ["Wear", x["wear"], T.BAD], ["Mood", x["satisfaction"], T.ACCENT]]:
 			var h := HBoxContainer.new(); v.add_child(h)
 			var l := T.label("%s %.0f" % [row[0], row[1]], 12); l.custom_minimum_size.x = 120; h.add_child(l)
 			h.add_child(T.bar(row[1], 100.0, row[2], 260))
-		var bottom := HBoxContainer.new(); v.add_child(bottom)
-		for rp in game.reg.region_projects:
-			var b := T.button(rp["name"], func(): run({"type": "region_project", "region": r["id"], "project": rp["id"]}, "%s started." % rp["name"]))
-			b.tooltip_text = "%s\nRaw %.2f · machines %.2f · %d year" % [rp["text"], rp["raw_cost"], rp["machines_cost"], rp["years"]]
-			bottom.add_child(b)
-		if busy.has(r["id"]): bottom.add_child(T.label("  " + busy[r["id"]], 12, T.MUTED))
 
 
 # ---------------- Stockpiles ----------------
@@ -110,15 +122,11 @@ func _stock(c: VBoxContainer) -> void:
 		items.append(["%s (quality ×%.1f)" % [od["name"], od["quality"]], "%.2f" % st["MACH"][o], T.INK, 180])
 	tiles(c, items)
 	var oh := HBoxContainer.new(); c.add_child(oh)
-	oh.add_child(T.label("Use for upgrades: ", 13))
+	oh.add_child(T.label("Install from: ", 13))
 	for o in ORIGINS:
 		var b := T.button(o[1], func(): origin = o[0]; refresh()); b.toggle_mode = true; b.set_pressed_no_signal(origin == o[0]); oh.add_child(b)
-	var r := HBoxContainer.new(); c.add_child(r)
-	var share: float = game.state["levers"]["r_mach"]
-	var rl := T.label("Domestic machine output kept in reserve: %.0f%%" % (share * 100.0), 13); rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(rl)
-	r.add_child(T.button("−", func(): run({"type": "set_lever", "key": "r_mach", "value": share - 0.1}), 36))
-	r.add_child(T.button("+", func(): run({"type": "set_lever", "key": "r_mach", "value": share + 0.1}), 36))
-	c.add_child(T.label("Reserved machines are not installed across all works – use them for targeted upgrades.", 11, T.MUTED))
+	var note := T.label("Stockpiled machines (bought on the RGW market, received as aid) are installed with “Install” – quality counts. Western machinery comes as complete packages: Economy → Western machinery.", 11, T.MUTED)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(note)
 	section(c, "Raw materials & consumer goods")
 	tiles(c, [["Raw materials", "%.2f" % st["RAW"], T.GOOD_COLORS["RAW"], 180], ["Consumer goods for shops", "%.2f" % st["CONS"], T.GOOD_COLORS["CONS"], 180]])
 	c.add_child(T.button("Release 0.5 raw materials to ease bottlenecks", func(): run({"type": "release_raw", "amount": 0.5}, "Raw materials released.")))

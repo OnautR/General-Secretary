@@ -3,28 +3,30 @@ extends SceneTree
 ## Run:  godot --headless --path . -s tests/test_coldwar.gd
 
 const Game := preload("res://core/game.gd")
-const Runner := preload("res://core/scenario_runner.gd")
 var fails := 0
 
 func check(cond: bool, msg: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + msg)
 	if not cond: fails += 1
 
-func play(g, scen: String, years: int = 10) -> void:
-	for y in range(1971, 1971 + years):
-		Runner.apply_year(g, scen, y); g.advance_year()
+func play(g, years: int = 10) -> void:
+	for i in years: g.advance_year()
 
 func _init() -> void:
 	# historical settings = no effect
 	var a = Game.new(); var b = Game.new("res://data", {"calibration_mode": true})
-	play(a, "T3_StandingStill"); play(b, "T3_StandingStill")
+	play(a); play(b)
 	check(absf(a.macro()["NI"] - b.macro()["NI"]) < 1e-6, "historical defence/border/tension: identical economy (NI %.2f)" % a.macro()["NI"])
 	check(a.macro()["tension"] > 60.0, "tension follows history (1980: %.0f)" % a.macro()["tension"])
-	# defence
+	# defence: a line of the state budget – less defence leaves more for consumption and a better balance
 	var lo = Game.new(); var hi = Game.new(); var ref = Game.new()
 	lo.execute({"type": "set_defence", "level": 0}); hi.execute({"type": "set_defence", "level": 3})
-	for i in 5: lo.advance_year(); hi.advance_year(); ref.advance_year()
-	check(lo.macro()["NI"] > ref.macro()["NI"] and hi.macro()["NI"] < ref.macro()["NI"], "less defence = more investment and growth (NI %.1f / %.1f / %.1f)" % [lo.macro()["NI"], ref.macro()["NI"], hi.macro()["NI"]])
+	var l1: Dictionary = lo.advance_year(); var h1: Dictionary = hi.advance_year(); var r1: Dictionary = ref.advance_year()
+	check(l1["exp_lines"]["defence"] < r1["exp_lines"]["defence"] and h1["exp_lines"]["defence"] > r1["exp_lines"]["defence"],
+		"defence spending %.1f / %.1f / %.1f bn M" % [l1["exp_lines"]["defence"], r1["exp_lines"]["defence"], h1["exp_lines"]["defence"]])
+	check(l1["C"] > r1["C"] and h1["C"] < r1["C"], "less defence = more consumption (C %.1f / %.1f / %.1f)" % [l1["C"], r1["C"], h1["C"]])
+	check(l1["Bal"] > r1["Bal"] and h1["Bal"] < r1["Bal"], "…and a better budget balance (Bal %+.1f / %+.1f / %+.1f)" % [l1["Bal"], r1["Bal"], h1["Bal"]])
+	for i in 4: lo.advance_year(); hi.advance_year(); ref.advance_year()
 	check(lo.macro()["MB"] < ref.macro()["MB"] and hi.macro()["MB"] > ref.macro()["MB"], "Moscow likes defence (MB %.0f / %.0f / %.0f)" % [lo.macro()["MB"], ref.macro()["MB"], hi.macro()["MB"]])
 	check(hi.macro()["tension"] > ref.macro()["tension"], "build-up raises tension (%.0f vs %.0f)" % [hi.macro()["tension"], ref.macro()["tension"]])
 	# border

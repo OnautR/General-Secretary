@@ -1,17 +1,20 @@
 extends HBoxContainer
-## Core levers, key numbers with trend arrows, growth breakdown, graphs.
+## Budget settings, key numbers with trend arrows, growth breakdown, graphs.
 
 const U := preload("res://ui/ui_util.gd")
 const Graph := preload("res://ui/line_graph.gd")
 
+## Budget settings (data/economy.json): key, caption, step, format, scale
 const LEVERS := [
-	["c", "Consumption share", 0.005, "%.1f%%", 100.0],
-	["h", "Housing & social investment", 0.005, "%.1f%%", 100.0],
-	["X", "Western credit (bn VM/yr)", 0.1, "%.1f", 1.0],
-	["q", "Credit share for Western machines", 0.1, "%.0f%%", 100.0],
-	["m", "Machine-upgrade share of investment", 0.05, "%.0f%%", 100.0],
-	["j", "Logistics & infrastructure share", 0.005, "%.1f%%", 100.0],
-	["r_mach", "Domestic machines to reserve", 0.1, "%.0f%%", 100.0],
+	["levy", "Profit levy", 0.05, "%.0f%%", 100.0],
+	["prices", "Price policy (0–3)", 1.0, "%.0f", 1.0],
+	["social", "Social policy (% NI)", 0.01, "%.1f%%", 100.0],
+	["housing", "Housing programme (% NI)", 0.005, "%.1f%%", 100.0],
+	["infrastructure", "Transport & energy (% NI)", 0.005, "%.1f%%", 100.0],
+	["maintenance", "Maintenance (% NI)", 0.005, "%.1f%%", 100.0],
+	["modernisation", "Modernisation (% NI)", 0.005, "%.1f%%", 100.0],
+	["construction", "Construction fund (% NI)", 0.005, "%.1f%%", 100.0],
+	["cons_imports", "Western consumer imports (bn VM)", 0.25, "%.2f", 1.0],
 ]
 const STATS := [
 	["NI", "National income (bn M)", "%.1f", 1.0, true], ["g", "Gross output growth", "%.2f%%", 100.0, true],
@@ -36,7 +39,7 @@ func setup(g) -> void:
 	game = g
 	add_theme_constant_override("separation", 30)
 	var left := VBoxContainer.new(); add_child(left)
-	left.add_child(U.label("Core levers", 16))
+	left.add_child(U.label("Budget settings", 16))
 	for i in LEVERS.size():
 		var row := HBoxContainer.new(); left.add_child(row)
 		var n := U.label(LEVERS[i][1]); n.custom_minimum_size.x = 300; row.add_child(n)
@@ -60,12 +63,12 @@ func setup(g) -> void:
 
 func _nudge(i: int, dir: int) -> void:
 	var k: String = LEVERS[i][0]
-	game.execute({"type": "set_lever", "key": k, "value": snappedf(float(game.state["levers"][k]) + dir * LEVERS[i][2], 0.0001)})
+	game.execute({"type": "set_budget", "key": k, "value": float(game.state["budget"][k]) + dir * LEVERS[i][2]})
 
 
 func refresh() -> void:
 	for d in LEVERS:
-		lever_labels[d[0]].text = d[3] % (float(game.state["levers"][d[0]]) * d[4])
+		lever_labels[d[0]].text = d[3] % (float(game.state["budget"][d[0]]) * d[4])
 	var h: Array = game.history()
 	var cur: Dictionary = h[-1] if h.size() > 0 else game.macro()
 	var prev: Dictionary = h[-2] if h.size() >= 2 else {}

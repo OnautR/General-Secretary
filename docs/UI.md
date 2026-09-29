@@ -8,7 +8,7 @@ GameMain (Node)                 game_main.gd – creates Game + Politics, wires 
 │  ├─ MapView (Node2D)          map_view.gd – Europe map (zoomed out) + GDR map (zoomed in, coloured by map mode)
 │  └─ Camera (Camera2D)         map_camera.gd – drag (right/middle mouse), wheel zoom to cursor, WASD/arrows
 └─ HUD (CanvasLayer, layer 10)  everything drawn above the map
-   └─ Root (Control)            hud.gd – top/left/right/bottom bars, screen host, region info
+   └─ Root (Control)            hud.gd – top/left/right/bottom bars, screen host, Kombinat / Bezirk windows
 ```
 
 The HUD follows the UI prototype **"DDR Strategiespiel – UI Papier"** (claude.ai design canvas,
@@ -22,12 +22,12 @@ Screenshot of the prototype scene: `docs/screenshots/game_main.png`.
 | Coat of arms | centred, reaching over the bar (not clickable) |
 | Commander's clock | top right (scaled 1.1× from the prototype) = game speed: pause · normal · fast (click again: very fast). Active button has an amber ring. |
 | Left bar | seven 72 px buttons (prototype: 62 px): Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living). Red badges: works below capacity, Politbüro demands, tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
-| Build ring | lower left: the big BUILD button (→ Industry/Kombinate). The prototype's four lens buttons were removed – the left bar opens the same screens. |
-| Hints | round buttons bottom centre: resource shortage, bill demanded, credit freeze, plan fulfilled / behind, bad status. Click opens the matching screen. |
+| Build ring | lower left: the big BUILD button toggles **build mode**: the map switches to "Construction under way" and a click on a Bezirk opens the Bezirk window on its Build tab. BUILD again (or Esc) leaves build mode and returns to the plan map. |
+| Hints | round buttons bottom centre: resource shortage, bill demanded, credit freeze, plan fulfilled / behind, projects stalled or over budget, bad status. Click opens the matching screen. |
 | Notifications | paper cards under the clock (max. 6, newest on top); `hud.notify(title, text, kind, action)`, kind = bad · good · politburo · info. |
-| Map modes | panel lower right: "Map: …", legend (14 swatches or categories), seven buttons: Plan fulfilment · Industry (output → leading industry → modernisation → productivity) · Resources · Energy (energy & fuels → pollution) · Transport · Population · Security (mood). Clicking the active button again switches to its next mode. |
-| Kombinat window | `kombinat_window.gd`, prototype "Fenster: Kombinat" (560 px, right of centre). Tabs Overview · Production · Workforce · Expansion. Overview: output + change per year, plan fulfilment, workforce bar (= capacity in use), demand per input (covered / from reserves / short), expansion under way with striped progress, actions **Expand** (largest free works) and **Modernise** (most outdated free works), ✓ closes. Opened from Industry → Details and from the region window. |
-| Region window | `region_window.gd`, same frame; opens on a map click: output, plan, workforce, population & mood, transport bar, Kombinate (click → Kombinat window), regional projects. |
+| Map modes | panel lower right: "Map: …", legend (swatches or categories), eight buttons: Plan fulfilment · Industry (output → leading industry → modernisation → productivity) · Resources · Energy (energy & fuels → pollution) · Transport · Population · Security (mood) · Construction (construction under way → wear of plants → Western machinery). Clicking the active button again switches to its next mode. Numeric modes colour each Bezirk. Construction sites show a crane badge (with the number of projects) at the Bezirk's centre. |
+| Kombinat window | `kombinat_window.gd`, prototype "Fenster: Kombinat" (560 px, right of centre). Tabs Overview · Production · Workforce · Expansion. Overview: output + change per year, plan fulfilment, workforce bar (= capacity in use), demand per input (covered / from reserves / short), project under way with striped progress and its expected finish, actions **Expand** (largest free works) and **Modernise** (most outdated free works), paid from the construction fund, ✓ closes. Expansion tab: Modernise / Expand / Overhaul per works with tech and wear. Opened from Industry → Details and from the Bezirk window. |
+| Bezirk window | `bezirk_window.gd`, same frame; opens on a map click (`hud.show_bezirk(id, tab)`). Tabs: **Overview** (output, plan, workforce, population & mood & flats, transport and pollution, wear and technology, works → Kombinat window) · **Build** (Bezirk projects with cost, years and machine share: rail & road, housing estate, Kaufhalle, filters, power station, mining field; new works of a Kombinat) · **Works** (expand / modernise / overhaul per works; *Western…* opens the machinery offers of that works with Credit / Cash / Compensation, COCOM tag, price, arrival, effects, spare parts, Order) · **Projects** (everything under way in the Bezirk: progress, paid / cost, overrun, years left, *First* = pay first, *Cancel*; Western orders). Commands: `build`, `prioritise_project`, `cancel_project`, `order_machinery`. |
 | Screens | modal (centred) and side panels (slide in right of the left bar, between top bar and build ring); Esc closes the top-most window. |
 
 ### Prototype building blocks (`ui/game/proto/`)
@@ -62,14 +62,14 @@ Every 7 game days `game.sample_week(progress)` simulates the current year on a c
 (`game.project_year()`, nothing is changed) and stores a sample in `game.state["weekly"]`:
 levels (national income, debt, population, satisfaction …) move from last year's value toward the
 projection; annual rates (growth, budget, revenue/spending, emigration, flats built) show this year's
-estimate. Lever changes therefore show up within a week. The year is settled on 31 December as before.
+estimate. Budget changes therefore show up within a week (the budget pages even at once). The year is settled on 31 December as before.
 The top-bar statistics show the latest sample, trend arrows compare with four weeks earlier.
 All charts plot the weekly samples over real time (`chart.gd`): the line grows from the left,
 the axis spans at least five years and extends as the game runs, a red line marks "now".
 
 ## Events (`core/events.gd`, `data/events.json`, `ui/game/event_popup.gd`)
 Checked weekly. Trigger by date (`year/month/day`) and/or by condition (`stat < value`), once or with a cooldown.
-Each event has options with effects: `macro` (added to current values), `lever`, `stock`, `accounts`,
+Each event has options with effects: `macro` (added to current values), `budget` (added to a budget setting), `stock`, `accounts`,
 `module`/`policy` (set level), `growth` (one-off growth this year), `faction_discontent`.
 The pop-up appears in the middle of the screen (picture area for art, text, one big button per option
 showing its effects) and pauses the clock; the previous speed resumes after the choice.
@@ -88,7 +88,7 @@ Modal: `add_page(id, title, fn)`; side: `add_tab(id, title, fn)` + `build_header
 Open from anywhere with `hud.open(screen_id, page_id)`. Clicking the same side button again closes the panel; Esc closes the top-most window.
 Side panels run commands through `run(cmd, ok_text)`, which shows the result at the top of the panel.
 
-- **Industry** (side): tabs Kombinate (filter by good, cards with colour stripe per good, works folded per Kombinat with Modernise/Expand), Regions (cards with logistics/pollution/satisfaction bars, rail & road project), Stockpiles (machines by origin, which machines to use, machine reserve lever, raw release).
+- **Industry** (side): tabs Kombinate (filter by good, cards with colour stripe per good, works folded per Kombinat with tech, wear, Western installations and Expand / Modernise / Overhaul / Install / Western…), Bezirke (cards with logistics / pollution / wear / mood bars and projects under way; Open → Bezirk window), Stockpiles (machines by origin, which machines to install first, raw release).
 - **Resources** (side): tabs Balance (one stacked bar per resource: domestic, plan import, extra RGW, from stock, shortage) and Deposits (grouped by resource, reserves bar, years left, Bezirk).
 - **Trade** (side): one tab per market; account tiles (debt/reserves or clearing balance), trade size in lots, goods and resources as cards with Buy/Sell (+ Export from production for consumer goods). Prices in tooltips.
 
@@ -105,7 +105,14 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
   Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions).
-- **Economy** (modal): Overview (tiles + national income, growth, satisfaction/loyalty with unrest line, debt ratio with credit-freeze line) · Income & growth (output, consumption vs. investment, modernisation & logistics, plan fulfilment, growth sources as bars) · Budget & debt (revenue vs. spending, balance & overhang, debt vs. export earnings, subsidies) · Population & living (population, emigration, living conditions vs. expectations, housing) · Plan & levers (the six core levers with explanations).
+- **Economy** (modal, the State Planning Commission; see `docs/ECONOMY.md`). Budget and hard-currency pages show this year's estimate (`game.budget_view()`), so every −/+ change shows up at once.
+  - *Overview*: tiles (national income, growth, satisfaction, budget, Western debt, wear) and four charts.
+  - *State budget*: revenue and expenditure lines with share of NI, −/+ steppers for every setting (profit levy, price policy, social, housing, transport & energy, science, maintenance, modernisation, construction fund), balance, overhang and state debt.
+  - *Hard currency*: Valuta income and spending lines (export drive and consumer imports adjustable), debt, debt ratio, reserves, balance; credit-freeze warning.
+  - *Western machinery*: catalogue of packages (COCOM · via KoKo marked), works picker, Credit / Cash / Compensation buttons with price and conditions in the tooltip; orders, installations, compensation deals; KoKo heat.
+  - *Construction*: fund vs. what the projects need, domestic machines used, construction / maintenance / modernisation steppers, projects in queue order with progress, overrun, *Bezirk* / *First* / *Cancel*.
+  - *Growth & output*: output, consumption vs. investment, technology & wear, plan fulfilment, growth sources as bars.
+  - *Population & living*: population, emigration, living conditions vs. expectations, housing (with housing and social steppers).
   Charts use `ui/game/chart.gd` (several series, axes, year labels, legend, optional reference line).
 
 ## Art & style
@@ -130,8 +137,8 @@ Two layers, cross-faded by zoom (thresholds in `art/map/map_layout.json`):
   Zooming out cross-fades smoothly (smoothstep); the background colour blends from the natural to the political sea.
 - **Zoomed in:** the GDR map with all Bezirk and Kreis borders. A Bezirk-ID mask (`gdr_bezirke_mask.png`)
   tells for every pixel which Bezirk it belongs to. The shader `map_region.gdshader` tints each Bezirk with
-  its region's map-mode colour (palette texture, one colour per Bezirk) and highlights the Bezirk under the mouse.
-  Clicking reads the mask → exact Bezirk → region. Works and deposits are placed by lon/lat (rough fit).
+  its own map-mode colour (palette texture, one colour per Bezirk; categorical modes too) and highlights the Bezirk
+  under the mouse. Clicking reads the mask → exact Bezirk → Bezirk window. Works and deposits are placed by lon/lat (rough fit).
 - **Zoomed out** (mouse wheel back): the Europe overview. Not clickable; the GDR map fades out.
 - **Camera** (`map_camera.gd`): the wheel zooms towards the cursor. Zoom-out stops where the view still fills the
   Europe map (no map edge visible). The camera centre stays over the GDR (+300 world units); that area shrinks as you

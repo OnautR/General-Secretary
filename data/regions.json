@@ -109,7 +109,9 @@
    "centroid": [
     13.4,
     52.52
-   ]
+   ],
+   "population_1970": 1.09,
+   "pollution_offset": 0
   },
   {
    "id": "ROS",
@@ -118,7 +120,9 @@
    "centroid": [
     12.1,
     54.09
-   ]
+   ],
+   "population_1970": 0.8554,
+   "pollution_offset": 0
   },
   {
    "id": "SCH",
@@ -127,7 +131,9 @@
    "centroid": [
     11.41,
     53.63
-   ]
+   ],
+   "population_1970": 0.5939,
+   "pollution_offset": -2
   },
   {
    "id": "NBG",
@@ -136,7 +142,9 @@
    "centroid": [
     13.26,
     53.56
-   ]
+   ],
+   "population_1970": 0.6308,
+   "pollution_offset": -3
   },
   {
    "id": "POT",
@@ -145,7 +153,9 @@
    "centroid": [
     12.9,
     52.6
-   ]
+   ],
+   "population_1970": 1.1167,
+   "pollution_offset": 0
   },
   {
    "id": "FFO",
@@ -154,7 +164,9 @@
    "centroid": [
     14.3,
     52.6
-   ]
+   ],
+   "population_1970": 0.6833,
+   "pollution_offset": 3
   },
   {
    "id": "COT",
@@ -163,7 +175,9 @@
    "centroid": [
     14.33,
     51.76
-   ]
+   ],
+   "population_1970": 0.86,
+   "pollution_offset": 4
   },
   {
    "id": "MAG",
@@ -172,7 +186,9 @@
    "centroid": [
     11.63,
     52.3
-   ]
+   ],
+   "population_1970": 1.2986,
+   "pollution_offset": -4
   },
   {
    "id": "HAL",
@@ -181,7 +197,9 @@
    "centroid": [
     11.97,
     51.48
-   ]
+   ],
+   "population_1970": 1.9314,
+   "pollution_offset": 8
   },
   {
    "id": "LEI",
@@ -190,7 +208,9 @@
    "centroid": [
     12.4,
     51.3
-   ]
+   ],
+   "population_1970": 1.4829,
+   "pollution_offset": 6
   },
   {
    "id": "DRE",
@@ -199,7 +219,9 @@
    "centroid": [
     13.74,
     51.05
-   ]
+   ],
+   "population_1970": 1.8895,
+   "pollution_offset": 0
   },
   {
    "id": "KMS",
@@ -208,7 +230,9 @@
    "centroid": [
     12.8,
     50.7
-   ]
+   ],
+   "population_1970": 2.0176,
+   "pollution_offset": 3
   },
   {
    "id": "ERF",
@@ -217,7 +241,9 @@
    "centroid": [
     11.03,
     51.05
-   ]
+   ],
+   "population_1970": 1.2585,
+   "pollution_offset": 0
   },
   {
    "id": "GER",
@@ -226,7 +252,9 @@
    "centroid": [
     11.9,
     50.75
-   ]
+   ],
+   "population_1970": 0.7379,
+   "pollution_offset": 2
   },
   {
    "id": "SUH",
@@ -235,7 +263,9 @@
    "centroid": [
     10.6,
     50.6
-   ]
+   ],
+   "population_1970": 0.5537,
+   "pollution_offset": -2
   }
  ]
 }

@@ -11,14 +11,18 @@ func check(cond: bool, msg: String) -> void:
 
 func _init() -> void:
 	var g = Game.new()
-	# West machines on credit
-	var d0: float = g.macro()["D"]
-	var q1: Dictionary = g.quote("WEST", "MACH", 0.5, "buy")
+	# Western machinery is not sold on the market (complete packages: order_machinery)
 	var r: Dictionary = g.execute({"type": "buy", "market": "WEST", "good": "MACH", "amount": 0.5})
-	check(r["ok"], "buy Western machines")
+	check(not r["ok"], "no Western machines on the market: " + str(r.get("error", "")))
+	# West raw materials on credit
+	var d0: float = g.macro()["D"]
+	var raw0: float = g.stock()["RAW"]
+	var q1: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
+	r = g.execute({"type": "buy", "market": "WEST", "good": "RAW", "amount": 0.5})
+	check(r["ok"], "buy Western raw materials")
 	check(absf(g.macro()["D"] - d0 - r["paid"]) < 1e-9, "paid on credit: debt rises by the price")
-	check(absf(g.stock()["MACH"]["WEST"] - 0.5) < 1e-9, "Western machines in stock")
-	var q2: Dictionary = g.quote("WEST", "MACH", 0.5, "buy")
+	check(absf(g.stock()["RAW"] - raw0 - 0.5) < 1e-9, "raw materials in stock")
+	var q2: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
 	check(q2["unit_price"] > q1["unit_price"], "price rises after buying (%.3f → %.3f)" % [q1["unit_price"], q2["unit_price"]])
 	# RGW purchase uses the clearing balance and its limit
 	r = g.execute({"type": "buy", "market": "EAST", "good": "RAW", "amount": 2.0})
@@ -41,7 +45,7 @@ func _init() -> void:
 	check(b["KU"] <= a["KU"] and b["Bal"] > a["Bal"], "their sale improves the budget")
 	# yearly reset
 	g.advance_year()
-	var q3: Dictionary = g.quote("WEST", "MACH", 0.5, "buy")
+	var q3: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
 	check(absf(q3["unit_price"] - q1["unit_price"]) < 1e-9, "prices recover at the new year")
 	# RGW deficit hurts Moscow
 	var h = Game.new()
