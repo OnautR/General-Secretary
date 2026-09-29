@@ -1,0 +1,379 @@
+{
+ "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), lever (added), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}.",
+ "events": [
+  {
+   "id": "winter_1971",
+   "title": "Harsh winter",
+   "trigger": {
+    "year": 1971,
+    "month": 1,
+    "day": 20
+   },
+   "once": true,
+   "text": "Frost grips the Republic. Lignite freezes in the wagons, power plants run short and apartments stay cold. The Bezirk leaderships ask for help.",
+   "options": [
+    {
+     "text": "Release the state reserves",
+     "effects": {
+      "stock": {
+       "RAW": -0.5
+      },
+      "macro": {
+       "Z": 2.0
+      }
+     }
+    },
+    {
+     "text": "Keep the reserves – industry comes first",
+     "effects": {
+      "macro": {
+       "Z": -3.0,
+       "LS": -3.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "parteitag_1971",
+   "title": "VIII. Party Congress",
+   "trigger": {
+    "year": 1971,
+    "month": 6,
+    "day": 15
+   },
+   "once": true,
+   "text": "The congress will set the course for the new decade. Do you promise the people a visibly better life – or discipline and production first?",
+   "options": [
+    {
+     "text": "\"Unity of economic and social policy\" – promise more consumer goods",
+     "effects": {
+      "lever": {
+       "c": 0.005
+      },
+      "macro": {
+       "Z": 3.0,
+       "E": 3.0
+      }
+     }
+    },
+    {
+     "text": "Production first – stay cautious",
+     "effects": {
+      "macro": {
+       "PB": 3.0,
+       "Z": -2.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "nationalisation_1972",
+   "title": "The last private firms",
+   "trigger": {
+    "year": 1972,
+    "month": 2,
+    "day": 9
+   },
+   "once": true,
+   "text": "The Politbüro debates whether the remaining 11,000 private and semi-state firms should be nationalised. They make many of the consumer goods and spare parts.",
+   "options": [
+    {
+     "text": "Nationalise them",
+     "effects": {
+      "module": {
+       "MIT": 0
+      },
+      "macro": {
+       "PB": 4.0,
+       "MB": 3.0
+      }
+     }
+    },
+    {
+     "text": "Tolerate them for now",
+     "effects": {
+      "module": {
+       "MIT": 1
+      },
+      "macro": {
+       "PB": -4.0
+      },
+      "faction_discontent": {
+       "IDEO": 10.0,
+       "SEC": 5.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "oil_shock_1973",
+   "title": "Oil price shock",
+   "trigger": {
+    "year": 1973,
+    "month": 10,
+    "day": 20
+   },
+   "once": true,
+   "text": "Arab states cut oil deliveries to the West; the world oil price quadruples. Soviet oil stays cheap for now – but our Western exports and credits get more expensive.",
+   "options": [
+    {
+     "text": "Pass the costs on to industry",
+     "effects": {
+      "growth": -0.008,
+      "macro": {
+       "PB": 2.0
+      }
+     }
+    },
+    {
+     "text": "Shield the population with subsidies",
+     "effects": {
+      "macro": {
+       "KU": 2.0,
+       "Z": 1.0
+      },
+      "accounts": {
+       "vm_reserves": -0.3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "supply_protests",
+   "title": "Queues and grumbling",
+   "trigger": {
+    "condition": {
+     "stat": "Z",
+     "op": "<",
+     "value": 44
+    },
+    "min_year": 1971
+   },
+   "once": false,
+   "cooldown_years": 3,
+   "text": "Empty shelves, long queues. The Stasi reports rising discontent in the factories. The Bezirk secretaries want an answer.",
+   "options": [
+    {
+     "text": "Emergency imports of consumer goods from the West",
+     "effects": {
+      "stock": {
+       "CONS": 1.0
+      },
+      "macro": {
+       "D": 0.4
+      }
+     }
+    },
+    {
+     "text": "Tighten control",
+     "effects": {
+      "macro": {
+       "Z": -2.0,
+       "Loy": -3.0,
+       "PB": 3.0,
+       "MB": 1.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "double_track_1979",
+   "title": "NATO Double-Track Decision",
+   "trigger": {
+    "year": 1979,
+    "month": 12,
+    "day": 12
+   },
+   "once": true,
+   "text": "NATO will station new medium-range missiles in Western Europe unless the Soviet Union removes its SS-20s. Moscow expects a firm answer from its allies.",
+   "options": [
+    {
+     "text": "Protest loudly and back new Soviet missiles",
+     "effects": {
+      "coldwar": {
+       "tension": 6
+      },
+      "macro": {
+       "MB": 6,
+       "VK": -6
+      }
+     }
+    },
+    {
+     "text": "Call for talks – 'Koalition der Vernunft'",
+     "effects": {
+      "coldwar": {
+       "tension": -4
+      },
+      "macro": {
+       "MB": -5,
+       "VK": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "poland_1980",
+   "title": "Strikes in Poland",
+   "trigger": {
+    "year": 1980,
+    "month": 9,
+    "day": 1
+   },
+   "once": true,
+   "text": "Gdańsk shipyard workers have founded the free trade union Solidarność. Moscow is considering an intervention and asks whether the NVA is ready to take part.",
+   "options": [
+    {
+     "text": "Offer NVA units for an intervention",
+     "effects": {
+      "macro": {
+       "MB": 8,
+       "VK": -10
+      },
+      "bloc": {
+       "POL": {
+        "relation": -25
+       }
+      },
+      "coldwar": {
+       "tension": 5
+      }
+     }
+    },
+    {
+     "text": "Urge restraint – a Polish solution",
+     "effects": {
+      "macro": {
+       "MB": -8,
+       "VK": 4
+      },
+      "bloc": {
+       "POL": {
+        "relation": 10,
+        "influence": 5
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "able_archer_1983",
+   "title": "War scare",
+   "trigger": {
+    "year": 1983,
+    "month": 11,
+    "day": 8
+   },
+   "once": true,
+   "text": "A NATO exercise looks like preparation for an attack to Soviet observers. Soviet forces in the GDR are on alert.",
+   "options": [
+    {
+     "text": "Raise NVA readiness",
+     "effects": {
+      "coldwar": {
+       "tension": 8
+      },
+      "macro": {
+       "MB": 4,
+       "KU": 1.0
+      }
+     }
+    },
+    {
+     "text": "Open a back channel to Bonn",
+     "effects": {
+      "coldwar": {
+       "tension": -8
+      },
+      "macro": {
+       "MB": -4,
+       "VK": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "border_incident",
+   "title": "Shots at the border",
+   "trigger": {
+    "condition": {
+     "stat": "border_level",
+     "op": ">",
+     "value": 2.5
+    },
+    "min_year": 1972
+   },
+   "once": false,
+   "cooldown_years": 3,
+   "text": "A young man was shot trying to cross the border. Western television shows the pictures; Bonn protests.",
+   "options": [
+    {
+     "text": "Defend the border regime",
+     "effects": {
+      "macro": {
+       "VK": -8,
+       "PB": 2
+      }
+     }
+    },
+    {
+     "text": "Quietly relax the orders",
+     "effects": {
+      "border": 2,
+      "faction_discontent": {
+       "SEC": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "moscow_warning",
+   "title": "A letter from Moscow",
+   "trigger": {
+    "condition": {
+     "stat": "intervention",
+     "op": ">",
+     "value": 50
+    },
+    "min_year": 1971
+   },
+   "once": false,
+   "cooldown_years": 2,
+   "text": "The Soviet ambassador delivers a letter: your reforms 'endanger the socialist achievements'. The last time such letters were written was Prague 1968.",
+   "options": [
+    {
+     "text": "Slow down – reassure Moscow",
+     "effects": {
+      "coldwar": {
+       "pressure": -35
+      },
+      "macro": {
+       "MB": 6,
+       "PB": 3
+      }
+     }
+    },
+    {
+     "text": "Stay the course",
+     "effects": {
+      "coldwar": {
+       "pressure": 10
+      },
+      "macro": {
+       "VK": 4
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

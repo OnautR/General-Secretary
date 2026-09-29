@@ -1,0 +1,295 @@
+{
+ "_note": "Structural decisions. Logic lives in core/modules/<script>. Numbers live in params.",
+ "modules": [
+  {
+   "key": "SELF",
+   "name": "Self-financing of enterprises (Eigenerwirtschaftung)",
+   "kind": "Structural reform",
+   "description": "Enterprises keep part of their profit and decide themselves how to invest it (NÖS model, 1963–70).",
+   "levels": [
+    "Off – all profit goes to the state",
+    "Pilot – a small part of profit stays in selected Kombinate",
+    "Broad – enterprises keep more and plan their own upgrades",
+    "Full NÖS – enterprises keep a large share and plan upgrades and expansion"
+   ],
+   "params": {
+    "retain": [
+     0,
+     0.04,
+     0.08,
+     0.14
+    ],
+    "spend_rate": 0.8,
+    "max_share_of_investment": 0.5,
+    "upgrade_share": 0.6,
+    "upgrade_efficiency": 1.15,
+    "state_spending_relief": 0.7,
+    "TFP": 0.002,
+    "MI": -0.004,
+    "PB": -2.0,
+    "MB": -1.5,
+    "LOG_from_level2": -1.5
+   },
+   "summary": [
+    [
+     "Machine upgrades chosen by enterprises",
+     "up",
+     true
+    ],
+    [
+     "Material waste",
+     "down",
+     true
+    ],
+    [
+     "State revenue",
+     "down",
+     false
+    ],
+    [
+     "Your control over investment",
+     "down",
+     false
+    ],
+    [
+     "Supply coordination (level 2+)",
+     "down",
+     false
+    ],
+    [
+     "Politbüro backing",
+     "down",
+     false
+    ],
+    [
+     "Moscow relations",
+     "down",
+     false
+    ]
+   ],
+   "script": "self_financing"
+  },
+  {
+   "key": "MIT",
+   "name": "Private & semi-state firms (1972 decision)",
+   "kind": "Ownership",
+   "description": "In 1972 about 11,000 private and semi-state firms with ~600,000 workers were nationalised. Keep them, or even let new ones start?",
+   "levels": [
+    "Nationalise – the historical decision, sector disappears",
+    "Tolerate – keep existing firms, no new ones",
+    "Promote – craft & trade licences, sector grows slowly",
+    "Expand – Hungarian model, new mid-size firms allowed"
+   ],
+   "params": {
+    "start_share": 0.06,
+    "tolerate_decay": 0.97,
+    "growth": [
+     0,
+     0,
+     0.004,
+     0.008
+    ],
+    "cap": [
+     0,
+     0.06,
+     0.12,
+     0.2
+    ],
+    "productivity_premium": 0.3,
+    "supply_per_share": 0.5,
+    "log_per_share": 8.0,
+    "revenue_per_share": 0.2,
+    "sat_per_share": 25.0,
+    "PB_per_share": -60.0,
+    "MB_per_share": -40.0
+   },
+   "summary": [
+    [
+     "Consumer goods & spare parts",
+     "up",
+     true
+    ],
+    [
+     "National income (more productive firms)",
+     "up",
+     true
+    ],
+    [
+     "Logistics (small suppliers)",
+     "up",
+     true
+    ],
+    [
+     "Tax revenue",
+     "up",
+     true
+    ],
+    [
+     "Politbüro backing",
+     "down",
+     false
+    ],
+    [
+     "Moscow relations",
+     "down",
+     false
+    ]
+   ],
+   "script": "private_sector"
+  },
+  {
+   "key": "GEST",
+   "name": "Contract production for Western firms (Gestattungsproduktion)",
+   "kind": "Hard currency",
+   "description": "Western brands (Salamander, Nivea, Quelle) have their goods made in VEBs. Pays in Valutamark and brings know-how, but the goods leave the country.",
+   "levels": [
+    "Off",
+    "Single contracts (Nivea, Salamander)",
+    "Large contracts incl. mail-order houses (Quelle, Neckermann)",
+    "Maximum incl. prison labour – scandal risk"
+   ],
+   "params": {
+    "capacity": [
+     0,
+     0.005,
+     0.012,
+     0.02
+    ],
+    "vm_per_mark": 0.5,
+    "prison_bonus": 0.3,
+    "knowhow_points_per_share": 60.0,
+    "scandal_after_years": 4,
+    "scandal_VK": -25.0,
+    "scandal_decay": 0.8,
+    "scandal_PB": -5.0,
+    "scandal_LOY": -5.0
+   },
+   "summary": [
+    [
+     "Hard currency (debt repaid)",
+     "up",
+     true
+    ],
+    [
+     "Modernisation (Western tooling & know-how)",
+     "up",
+     true
+    ],
+    [
+     "Goods in East German shops",
+     "down",
+     false
+    ],
+    [
+     "Level 3: scandal risk for negotiating power",
+     "down",
+     false
+    ]
+   ],
+   "script": "contract_production"
+  },
+  {
+   "key": "OIL",
+   "name": "Re-export of Soviet oil",
+   "kind": "Hard currency",
+   "description": "Refine cheap Soviet oil and sell the products in the West. Replace the oil at home with lignite.",
+   "levels": [
+    "Off",
+    "Small – 10% of the oil",
+    "Large – 20%",
+    "Maximum – 30%, heavy lignite switch"
+   ],
+   "params": {
+    "share": [
+     0,
+     0.1,
+     0.2,
+     0.3
+    ],
+    "vm_full_export": 6.5,
+    "MI_per_share": 0.015,
+    "LOG_per_share": -8.0,
+    "MB_per_share": -12.0,
+    "env_per_share": -10.0,
+    "moscow_cut_below": 35.0,
+    "cut_margin_factor": 0.2,
+    "cut_MI": 0.01,
+    "cut_LOG": -3.0
+   },
+   "summary": [
+    [
+     "Hard currency – large when world oil prices are high",
+     "up",
+     true
+    ],
+    [
+     "Material & energy use (lignite)",
+     "up",
+     false
+    ],
+    [
+     "Rail logistics",
+     "down",
+     false
+    ],
+    [
+     "Environment",
+     "down",
+     false
+    ],
+    [
+     "Moscow relations – may cut deliveries",
+     "down",
+     false
+    ]
+   ],
+   "script": "oil_reexport"
+  },
+  {
+   "key": "EXQ",
+   "name": "Exquisit & Delikat shops",
+   "kind": "Purchasing power",
+   "description": "Sell scarce goods at high prices in special shops to soak up money people cannot spend.",
+   "levels": [
+    "Off",
+    "Few shops – 3% of consumer goods",
+    "Many shops – 6%",
+    "Everywhere – 10%"
+   ],
+   "params": {
+    "share": [
+     0,
+     0.03,
+     0.06,
+     0.1
+    ],
+    "price_premium": 0.5,
+    "SAT_per_share": -40.0,
+    "LOY_per_share": -10.0
+   },
+   "summary": [
+    [
+     "Purchasing-power overhang soaked up",
+     "down",
+     true
+    ],
+    [
+     "State revenue",
+     "up",
+     true
+    ],
+    [
+     "Feeling of fairness",
+     "down",
+     false
+    ],
+    [
+     "Loyalty",
+     "down",
+     false
+    ]
+   ],
+   "script": "premium_shops"
+  }
+ ]
+}

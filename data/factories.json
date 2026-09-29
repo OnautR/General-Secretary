@@ -1,0 +1,946 @@
+{
+ "_note": "Kombinate = organisations (one good, own inputs and modernisation gain). Sites = works with Bezirk, coordinates and workforce (thousand). share_1970 = share of 1970 gross output. extracts = resource units per bn M of output. All values rough design numbers.",
+ "kombinate": [
+  {
+   "id": "STEEL",
+   "name": "Steel combine",
+   "good": "RAW",
+   "sector": "metallurgy",
+   "modernisation_gain": 0.9,
+   "inputs": {
+    "lignite": 0.599348,
+    "hard_coal": 0.239739,
+    "iron_ore": 0.209772
+   },
+   "critical": [
+    "iron_ore",
+    "hard_coal"
+   ]
+  },
+  {
+   "id": "REFINERY",
+   "name": "Petrochemical combine Schwedt",
+   "good": "RAW",
+   "sector": "refinery",
+   "modernisation_gain": 0.8,
+   "inputs": {
+    "lignite": 0.847713,
+    "oil": 0.924708
+   },
+   "critical": [
+    "oil"
+   ]
+  },
+  {
+   "id": "CHEMICALS",
+   "name": "Chemical combine Leuna–Buna–Bitterfeld",
+   "good": "RAW",
+   "sector": "chemicals",
+   "modernisation_gain": 1.0,
+   "inputs": {
+    "lignite": 2.397392,
+    "oil": 0.11987,
+    "gas": 0.059935
+   },
+   "critical": [
+    "oil",
+    "lignite",
+    "gas"
+   ]
+  },
+  {
+   "id": "ENERGY",
+   "name": "Lignite & energy combine",
+   "good": "RAW",
+   "sector": "energy",
+   "modernisation_gain": 0.7,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "HARDCOAL",
+   "name": "Hard coal Zwickau–Oelsnitz",
+   "good": "RAW",
+   "sector": "mining",
+   "modernisation_gain": 0.6,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "GAS",
+   "name": "Natural gas Salzwedel",
+   "good": "RAW",
+   "sector": "mining",
+   "modernisation_gain": 0.8,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "COPPER",
+   "name": "Mansfeld copper combine",
+   "good": "RAW",
+   "sector": "mining",
+   "modernisation_gain": 0.7,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "POTASH",
+   "name": "Potash combine",
+   "good": "RAW",
+   "sector": "mining",
+   "modernisation_gain": 0.7,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "HEAVY",
+   "name": "Heavy machinery & power engineering",
+   "good": "MACH",
+   "sector": "machinery",
+   "modernisation_gain": 1.1,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 0.719217
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "TOOLS",
+   "name": "Machine tools combine",
+   "good": "MACH",
+   "sector": "machinery",
+   "modernisation_gain": 1.2,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 0.958957
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "ELECTRONICS",
+   "name": "Robotron electronics combine",
+   "good": "MACH",
+   "sector": "electronics",
+   "modernisation_gain": 1.4,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 1.438435
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "OPTICS",
+   "name": "Carl Zeiss Jena",
+   "good": "MACH",
+   "sector": "precision",
+   "modernisation_gain": 1.4,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "SHIPS",
+   "name": "Shipbuilding combine",
+   "good": "MACH",
+   "sector": "shipbuilding",
+   "modernisation_gain": 1.0,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "CARS",
+   "name": "IFA passenger cars",
+   "good": "CONS",
+   "sector": "vehicles",
+   "modernisation_gain": 1.1,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 0.513727
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "TEXTILES",
+   "name": "Textile & clothing combine",
+   "good": "CONS",
+   "sector": "textiles",
+   "modernisation_gain": 0.8,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "LIGHTING",
+   "name": "Narva lighting",
+   "good": "CONS",
+   "sector": "electrical",
+   "modernisation_gain": 1.1,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 0.958957
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "FILM",
+   "name": "ORWO photochemicals",
+   "good": "CONS",
+   "sector": "chemicals",
+   "modernisation_gain": 1.0,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "FOOD",
+   "name": "Fish & food combine",
+   "good": "CONS",
+   "sector": "food",
+   "modernisation_gain": 0.8,
+   "inputs": {
+    "lignite": 0.847713
+   },
+   "critical": []
+  },
+  {
+   "id": "ARMS",
+   "name": "Arms & ammunition combine",
+   "good": "ARMS",
+   "sector": "arms",
+   "modernisation_gain": 1.1,
+   "inputs": {
+    "lignite": 0.847713,
+    "copper": 1.027454
+   },
+   "critical": [
+    "copper"
+   ]
+  },
+  {
+   "id": "REST",
+   "name": "Residual economy",
+   "good": null,
+   "sector": "other",
+   "modernisation_gain": 1.0,
+   "inputs": {
+    "lignite": 0.724044,
+    "hard_coal": 0.024135,
+    "gas": 0.008045,
+    "potash": 0.005631
+   },
+   "critical": []
+  }
+ ],
+ "factories": [
+  {
+   "id": "EKO",
+   "name": "EKO steel works Eisenhüttenstadt",
+   "kombinat": "STEEL",
+   "bezirk": "FFO",
+   "region": "BRB",
+   "good": "RAW",
+   "share_1970": 0.03,
+   "workers": 48.2,
+   "coords": [
+    14.64,
+    52.15
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "BRB_STEEL",
+   "name": "Steel works Brandenburg/Hennigsdorf",
+   "kombinat": "STEEL",
+   "bezirk": "POT",
+   "region": "BRB",
+   "good": "RAW",
+   "share_1970": 0.02,
+   "workers": 72.3,
+   "coords": [
+    12.55,
+    52.41
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "MAXHUETTE",
+   "name": "Maxhütte Unterwellenborn",
+   "kombinat": "STEEL",
+   "bezirk": "GER",
+   "region": "THU",
+   "good": "RAW",
+   "share_1970": 0.01,
+   "workers": 28.9,
+   "coords": [
+    11.43,
+    50.65
+   ],
+   "pollution": 4,
+   "upgradable": true,
+   "extracts": {
+    "iron_ore": 0.107883
+   },
+   "deposit": "SCHMIEDEFELD"
+  },
+  {
+   "id": "PCK",
+   "name": "PCK refinery Schwedt",
+   "kombinat": "REFINERY",
+   "bezirk": "FFO",
+   "region": "BRB",
+   "good": "RAW",
+   "share_1970": 0.035,
+   "workers": 33.8,
+   "coords": [
+    14.28,
+    53.06
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "LEUNA",
+   "name": "Leuna works",
+   "kombinat": "CHEMICALS",
+   "bezirk": "HAL",
+   "region": "CHE",
+   "good": "RAW",
+   "share_1970": 0.05,
+   "workers": 144.7,
+   "coords": [
+    12.02,
+    51.32
+   ],
+   "pollution": 5,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "BUNA",
+   "name": "Buna & Bitterfeld chemicals",
+   "kombinat": "CHEMICALS",
+   "bezirk": "HAL",
+   "region": "CHE",
+   "good": "RAW",
+   "share_1970": 0.04,
+   "workers": 192.9,
+   "coords": [
+    12.1,
+    51.5
+   ],
+   "pollution": 5,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "LIGNITE",
+   "name": "Lusatian lignite & power (Schwarze Pumpe)",
+   "kombinat": "ENERGY",
+   "bezirk": "COT",
+   "region": "LAU",
+   "good": "RAW",
+   "share_1970": 0.04,
+   "workers": 192.9,
+   "coords": [
+    14.35,
+    51.53
+   ],
+   "pollution": 5,
+   "upgradable": true,
+   "extracts": {
+    "lignite": 14.38435
+   },
+   "deposit": "LAUSITZ"
+  },
+  {
+   "id": "LIGNITE_MID",
+   "name": "Central German lignite (Espenhain/Böhlen)",
+   "kombinat": "ENERGY",
+   "bezirk": "LEI",
+   "region": "SAX",
+   "good": "RAW",
+   "share_1970": 0.02,
+   "workers": 120.5,
+   "coords": [
+    12.45,
+    51.2
+   ],
+   "pollution": 5,
+   "upgradable": true,
+   "extracts": {
+    "lignite": 18.160242
+   },
+   "deposit": "MITTELDT"
+  },
+  {
+   "id": "HARDCOAL",
+   "name": "Zwickau–Oelsnitz collieries",
+   "kombinat": "HARDCOAL",
+   "bezirk": "KMS",
+   "region": "SAX",
+   "good": "RAW",
+   "share_1970": 0.004,
+   "workers": 38.6,
+   "coords": [
+    12.62,
+    50.72
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {
+    "hard_coal": 1.348533
+   },
+   "deposit": "ZWICKAU"
+  },
+  {
+   "id": "GAS",
+   "name": "Salzwedel gas field",
+   "kombinat": "GAS",
+   "bezirk": "MAG",
+   "region": "CHE",
+   "good": "RAW",
+   "share_1970": 0.003,
+   "workers": 14.5,
+   "coords": [
+    11.15,
+    52.85
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {
+    "gas": 1.198696
+   },
+   "deposit": "ALTMARK"
+  },
+  {
+   "id": "MANSFELD",
+   "name": "Mansfeld copper",
+   "kombinat": "COPPER",
+   "bezirk": "HAL",
+   "region": "CHE",
+   "good": "RAW",
+   "share_1970": 0.015,
+   "workers": 96.4,
+   "coords": [
+    11.45,
+    51.59
+   ],
+   "pollution": 4,
+   "upgradable": true,
+   "extracts": {
+    "copper": 5.993479
+   },
+   "deposit": "MANSFELD_CU"
+  },
+  {
+   "id": "KALI",
+   "name": "Potash Werra (Merkers)",
+   "kombinat": "POTASH",
+   "bezirk": "SUH",
+   "region": "THU",
+   "good": "RAW",
+   "share_1970": 0.01,
+   "workers": 57.9,
+   "coords": [
+    10.12,
+    50.82
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {
+    "potash": 0.575374
+   },
+   "deposit": "WERRA"
+  },
+  {
+   "id": "ZIELITZ",
+   "name": "Potash Zielitz",
+   "kombinat": "POTASH",
+   "bezirk": "MAG",
+   "region": "CHE",
+   "good": "RAW",
+   "share_1970": 0.004,
+   "workers": 19.3,
+   "coords": [
+    11.67,
+    52.29
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {
+    "potash": 0.719217
+   },
+   "deposit": "ZIELITZ_K"
+  },
+  {
+   "id": "BORSIG",
+   "name": "Bergmann-Borsig power engineering",
+   "kombinat": "HEAVY",
+   "bezirk": "BER",
+   "region": "BER",
+   "good": "MACH",
+   "share_1970": 0.015,
+   "workers": 38.6,
+   "coords": [
+    13.3,
+    52.58
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "SKET",
+   "name": "SKET heavy machinery Magdeburg",
+   "kombinat": "HEAVY",
+   "bezirk": "MAG",
+   "region": "CHE",
+   "good": "MACH",
+   "share_1970": 0.025,
+   "workers": 72.3,
+   "coords": [
+    11.63,
+    52.13
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "HECKERT",
+   "name": "Machine tools Karl-Marx-Stadt",
+   "kombinat": "TOOLS",
+   "bezirk": "KMS",
+   "region": "SAX",
+   "good": "MACH",
+   "share_1970": 0.03,
+   "workers": 96.4,
+   "coords": [
+    12.92,
+    50.83
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "ROBOTRON",
+   "name": "Robotron Dresden",
+   "kombinat": "ELECTRONICS",
+   "bezirk": "DRE",
+   "region": "SAX",
+   "good": "MACH",
+   "share_1970": 0.025,
+   "workers": 144.7,
+   "coords": [
+    13.74,
+    51.05
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "ZEISS",
+   "name": "Carl Zeiss Jena",
+   "kombinat": "OPTICS",
+   "bezirk": "GER",
+   "region": "THU",
+   "good": "MACH",
+   "share_1970": 0.02,
+   "workers": 168.8,
+   "coords": [
+    11.59,
+    50.93
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "WARNOW",
+   "name": "Warnow & Neptun shipyards",
+   "kombinat": "SHIPS",
+   "bezirk": "ROS",
+   "region": "KUE",
+   "good": "MACH",
+   "share_1970": 0.02,
+   "workers": 72.3,
+   "coords": [
+    12.08,
+    54.15
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "SACHSENRING",
+   "name": "Sachsenring Zwickau (Trabant)",
+   "kombinat": "CARS",
+   "bezirk": "KMS",
+   "region": "SAX",
+   "good": "CONS",
+   "share_1970": 0.02,
+   "workers": 48.2,
+   "coords": [
+    12.5,
+    50.72
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "AWE",
+   "name": "Automobile works Eisenach (Wartburg)",
+   "kombinat": "CARS",
+   "bezirk": "ERF",
+   "region": "THU",
+   "good": "CONS",
+   "share_1970": 0.015,
+   "workers": 38.6,
+   "coords": [
+    10.32,
+    50.97
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "TEXTIL_CB",
+   "name": "Cottbus textile works",
+   "kombinat": "TEXTILES",
+   "bezirk": "COT",
+   "region": "LAU",
+   "good": "CONS",
+   "share_1970": 0.015,
+   "workers": 48.2,
+   "coords": [
+    14.33,
+    51.76
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "SAX_TEXTILE",
+   "name": "Saxon textile & clothing works",
+   "kombinat": "TEXTILES",
+   "bezirk": "KMS",
+   "region": "SAX",
+   "good": "CONS",
+   "share_1970": 0.04,
+   "workers": 289.3,
+   "coords": [
+    12.7,
+    50.8
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "NARVA",
+   "name": "Narva lamp works Berlin",
+   "kombinat": "LIGHTING",
+   "bezirk": "BER",
+   "region": "BER",
+   "good": "CONS",
+   "share_1970": 0.015,
+   "workers": 48.2,
+   "coords": [
+    13.45,
+    52.51
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "ORWO",
+   "name": "ORWO film works Wolfen",
+   "kombinat": "FILM",
+   "bezirk": "HAL",
+   "region": "CHE",
+   "good": "CONS",
+   "share_1970": 0.01,
+   "workers": 72.3,
+   "coords": [
+    12.27,
+    51.66
+   ],
+   "pollution": 3,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "ROSTOCK_FOOD",
+   "name": "Rostock fish & food",
+   "kombinat": "FOOD",
+   "bezirk": "ROS",
+   "region": "KUE",
+   "good": "CONS",
+   "share_1970": 0.015,
+   "workers": 48.2,
+   "coords": [
+    12.1,
+    54.09
+   ],
+   "pollution": 1,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "SUHL_ARMS",
+   "name": "Ernst Thälmann arms works Suhl",
+   "kombinat": "ARMS",
+   "bezirk": "SUH",
+   "region": "THU",
+   "good": "ARMS",
+   "share_1970": 0.004,
+   "workers": 28.9,
+   "coords": [
+    10.69,
+    50.61
+   ],
+   "pollution": 2,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "SCHOENEBECK",
+   "name": "Explosives & ammunition works Schönebeck",
+   "kombinat": "ARMS",
+   "bezirk": "MAG",
+   "region": "CHE",
+   "good": "ARMS",
+   "share_1970": 0.003,
+   "workers": 24.1,
+   "coords": [
+    11.73,
+    52.02
+   ],
+   "pollution": 4,
+   "upgradable": true,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_BER",
+   "name": "Agriculture, construction & services – Berlin",
+   "kombinat": "REST",
+   "bezirk": "BER",
+   "region": "BER",
+   "good": null,
+   "share_1970": 0.028660588,
+   "workers": 378.3,
+   "coords": [
+    13.4,
+    52.52
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_KUE",
+   "name": "Agriculture, construction & services – Coast",
+   "kombinat": "REST",
+   "bezirk": "ROS",
+   "region": "KUE",
+   "good": null,
+   "share_1970": 0.054691765,
+   "workers": 721.9,
+   "coords": [
+    12.3,
+    53.8
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_BRB",
+   "name": "Agriculture, construction & services – Brandenburg",
+   "kombinat": "REST",
+   "bezirk": "POT",
+   "region": "BRB",
+   "good": null,
+   "share_1970": 0.047329412,
+   "workers": 624.7,
+   "coords": [
+    12.75,
+    52.85
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_LAU",
+   "name": "Agriculture, construction & services – Lusatia",
+   "kombinat": "REST",
+   "bezirk": "COT",
+   "region": "LAU",
+   "good": null,
+   "share_1970": 0.022612941,
+   "workers": 298.5,
+   "coords": [
+    14.2,
+    51.7
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_CHE",
+   "name": "Agriculture, construction & services – Chemical triangle",
+   "kombinat": "REST",
+   "bezirk": "MAG",
+   "region": "CHE",
+   "good": null,
+   "share_1970": 0.08493,
+   "workers": 1121.0,
+   "coords": [
+    11.9,
+    51.8
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_SAX",
+   "name": "Agriculture, construction & services – Saxony",
+   "kombinat": "REST",
+   "bezirk": "LEI",
+   "region": "SAX",
+   "good": null,
+   "share_1970": 0.141725294,
+   "workers": 1870.6,
+   "coords": [
+    12.9,
+    51.0
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  },
+  {
+   "id": "REST_THU",
+   "name": "Agriculture, construction & services – Thuringia",
+   "kombinat": "REST",
+   "bezirk": "ERF",
+   "region": "THU",
+   "good": null,
+   "share_1970": 0.06705,
+   "workers": 885.0,
+   "coords": [
+    11.1,
+    50.8
+   ],
+   "pollution": 1,
+   "upgradable": false,
+   "extracts": {},
+   "deposit": null
+  }
+ ],
+ "upgrade_types": [
+  {
+   "id": "modernise",
+   "name": "Modernise equipment",
+   "machines_per_output": 0.06,
+   "raw_per_output": 0.02,
+   "years": 1,
+   "effect": {
+    "tech_points_per_machine_share": 1.33,
+    "targeted_bonus": 1.0
+   },
+   "text": "Install new machines: technology level up, growth up for years."
+  },
+  {
+   "id": "expand",
+   "name": "Expand capacity",
+   "machines_per_output": 0.15,
+   "raw_per_output": 0.1,
+   "years": 2,
+   "effect": {
+    "capacity": 0.08
+   },
+   "text": "New halls and lines: output +8% when finished."
+  }
+ ],
+ "region_projects": [
+  {
+   "id": "infrastructure",
+   "name": "Rail & road upgrade",
+   "raw_cost": 0.3,
+   "machines_cost": 0.1,
+   "years": 1,
+   "effect": {
+    "logistics_offset": 6.0
+   },
+   "text": "Better rail and roads in this region: fewer bottlenecks for its factories."
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+extends SceneTree
+## Renders the game scene and saves a screenshot (needs a display, e.g. xvfb-run).
+## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
+##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>"
+##   days: let the clock run this many days first (fast speed)
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	var out: String = args[0] if args.size() > 0 else "user://screenshot.png"
+	var main = load("res://ui/game/game_main.tscn").instantiate()
+	root.add_child(main)
+	for i in 8: await process_frame
+	var hud = main.get_node("HUD/Root")
+	if args.size() > 1 and args[1] == "demo":      # prototype scene: Kombinat with a project under way
+		main.game.state["stock"]["MACH"]["DOM"] = 10.0; main.game.state["stock"]["RAW"] = 10.0
+		main.game.execute({"type": "upgrade_factory", "factory": "ROBOTRON", "upgrade": "expand", "origin": "best"})
+	if args.size() > 3 and int(args[3]) > 0:
+		main.get_node("HUD").get_children()[-1].visible = false
+		for d in int(args[3]): main.clock._advance_day()
+		main.popup.queue.clear(); main.popup.visible = false
+	var what: String = args[1] if args.size() > 1 else ""
+	var arg: String = args[2] if args.size() > 2 else ""
+	match what:
+		"": pass
+		"menu": hud.open_settings()
+		"kombinat", "demo": hud.open_kombinat(arg)
+		"region": hud.show_region(arg)
+		"mode": hud.set_map_mode(arg)
+		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)
+		"event": main.popup.push(main.events.defs[0] if "defs" in main.events else {}, main.clock.date_text())
+		_: hud.open(what, arg)
+	for i in 30: await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png(out)
+	print("saved ", out)
+	quit()

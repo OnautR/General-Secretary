@@ -1,0 +1,47 @@
+{
+ "_note": "Goods held in state stockpiles. Machines keep their origin because quality differs (upgrade effect \u00d7 quality).",
+ "goods": {
+  "MACH": {
+   "name": "Machines",
+   "unit": "bn M (domestic value)",
+   "origins": {
+    "DOM": {
+     "name": "Domestic",
+     "quality": 1.0
+    },
+    "EAST": {
+     "name": "Soviet/RGW",
+     "quality": 0.9
+    },
+    "WEST": {
+     "name": "Western",
+     "quality": 2.4
+    }
+   },
+   "start_stock": {
+    "DOM": 0.5,
+    "EAST": 0.0,
+    "WEST": 0.0
+   },
+   "lot": 0.5
+  },
+  "RAW": {
+   "name": "Raw materials & energy",
+   "unit": "bn M (domestic value)",
+   "start_stock": 2.0,
+   "lot": 0.5
+  },
+  "CONS": {
+   "name": "Consumer goods",
+   "unit": "bn M (domestic value)",
+   "start_stock": 0.0,
+   "lot": 0.5
+  },
+  "ARMS": {
+   "name": "Arms & military equipment",
+   "unit": "bn M (domestic value)",
+   "start_stock": 0.0,
+   "lot": 0.2
+  }
+ }
+}

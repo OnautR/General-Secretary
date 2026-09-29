@@ -1,0 +1,241 @@
+{
+ "_note": "Regions group Bezirke. Population in million (approximate, 1970). centroid = [lon, lat]. See docs/MAP_INTERFACE.md for geometry.",
+ "regions": [
+  {
+   "id": "BER",
+   "name": "Berlin",
+   "population_1970": 1.09,
+   "centroid": [
+    13.4,
+    52.52
+   ],
+   "pollution_base": 10,
+   "bezirke": [
+    "BER"
+   ]
+  },
+  {
+   "id": "KUE",
+   "name": "Coast",
+   "population_1970": 2.08,
+   "centroid": [
+    12.3,
+    53.8
+   ],
+   "pollution_base": 5,
+   "bezirke": [
+    "ROS",
+    "SCH",
+    "NBG"
+   ]
+  },
+  {
+   "id": "BRB",
+   "name": "Brandenburg",
+   "population_1970": 1.8,
+   "centroid": [
+    12.75,
+    52.85
+   ],
+   "pollution_base": 8,
+   "bezirke": [
+    "POT",
+    "FFO"
+   ]
+  },
+  {
+   "id": "LAU",
+   "name": "Lusatia",
+   "population_1970": 0.86,
+   "centroid": [
+    14.2,
+    51.7
+   ],
+   "pollution_base": 20,
+   "bezirke": [
+    "COT"
+   ]
+  },
+  {
+   "id": "CHE",
+   "name": "Chemical triangle",
+   "population_1970": 3.23,
+   "centroid": [
+    11.9,
+    51.8
+   ],
+   "pollution_base": 25,
+   "bezirke": [
+    "MAG",
+    "HAL"
+   ]
+  },
+  {
+   "id": "SAX",
+   "name": "Saxony",
+   "population_1970": 5.39,
+   "centroid": [
+    12.9,
+    51.0
+   ],
+   "pollution_base": 15,
+   "bezirke": [
+    "LEI",
+    "DRE",
+    "KMS"
+   ]
+  },
+  {
+   "id": "THU",
+   "name": "Thuringia",
+   "population_1970": 2.55,
+   "centroid": [
+    11.1,
+    50.8
+   ],
+   "pollution_base": 10,
+   "bezirke": [
+    "ERF",
+    "GER",
+    "SUH"
+   ]
+  }
+ ],
+ "bezirke": [
+  {
+   "id": "BER",
+   "name": "Berlin (Ost)",
+   "region": "BER",
+   "centroid": [
+    13.4,
+    52.52
+   ]
+  },
+  {
+   "id": "ROS",
+   "name": "Rostock",
+   "region": "KUE",
+   "centroid": [
+    12.1,
+    54.09
+   ]
+  },
+  {
+   "id": "SCH",
+   "name": "Schwerin",
+   "region": "KUE",
+   "centroid": [
+    11.41,
+    53.63
+   ]
+  },
+  {
+   "id": "NBG",
+   "name": "Neubrandenburg",
+   "region": "KUE",
+   "centroid": [
+    13.26,
+    53.56
+   ]
+  },
+  {
+   "id": "POT",
+   "name": "Potsdam",
+   "region": "BRB",
+   "centroid": [
+    12.9,
+    52.6
+   ]
+  },
+  {
+   "id": "FFO",
+   "name": "Frankfurt (Oder)",
+   "region": "BRB",
+   "centroid": [
+    14.3,
+    52.6
+   ]
+  },
+  {
+   "id": "COT",
+   "name": "Cottbus",
+   "region": "LAU",
+   "centroid": [
+    14.33,
+    51.76
+   ]
+  },
+  {
+   "id": "MAG",
+   "name": "Magdeburg",
+   "region": "CHE",
+   "centroid": [
+    11.63,
+    52.3
+   ]
+  },
+  {
+   "id": "HAL",
+   "name": "Halle",
+   "region": "CHE",
+   "centroid": [
+    11.97,
+    51.48
+   ]
+  },
+  {
+   "id": "LEI",
+   "name": "Leipzig",
+   "region": "SAX",
+   "centroid": [
+    12.4,
+    51.3
+   ]
+  },
+  {
+   "id": "DRE",
+   "name": "Dresden",
+   "region": "SAX",
+   "centroid": [
+    13.74,
+    51.05
+   ]
+  },
+  {
+   "id": "KMS",
+   "name": "Karl-Marx-Stadt",
+   "region": "SAX",
+   "centroid": [
+    12.8,
+    50.7
+   ]
+  },
+  {
+   "id": "ERF",
+   "name": "Erfurt",
+   "region": "THU",
+   "centroid": [
+    11.03,
+    51.05
+   ]
+  },
+  {
+   "id": "GER",
+   "name": "Gera",
+   "region": "THU",
+   "centroid": [
+    11.9,
+    50.75
+   ]
+  },
+  {
+   "id": "SUH",
+   "name": "Suhl",
+   "region": "THU",
+   "centroid": [
+    10.6,
+    50.6
+   ]
+  }
+ ]
+}

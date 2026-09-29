@@ -1,0 +1,123 @@
+extends Node
+## Player-facing game scene: creates the backend, the game clock and wires map + HUD.
+## Time runs in days (Clock); the economy is simulated at the end of each year.
+##   World/MapView  – the map (world space)
+##   World/Camera   – pan & zoom
+##   HUD/Root       – all UI above the map (CanvasLayer)
+
+const Game := preload("res://core/game.gd")
+const LawsPanel := preload("res://ui/panels/laws_panel.gd")
+const GameClock := preload("res://ui/game/game_clock.gd")
+const Events := preload("res://core/events.gd")
+const EventPopup := preload("res://ui/game/event_popup.gd")
+const Settings := preload("res://ui/game/settings.gd")
+
+var game
+var pol
+var clock
+var events
+var popup
+var resume_speed := 0
+
+
+const SEA := Color("#c8d6e0")   # background = sea colour of the natural Europe map
+
+
+func _ready() -> void:
+	RenderingServer.set_default_clear_color(SEA)
+	game = Game.new()
+	pol = LawsPanel.Politics.new(game)
+	var map_view = $World/MapView
+	map_view.setup(game)
+	$World/Camera.setup(map_view)
+	clock = GameClock.new(); clock.name = "Clock"; add_child(clock)
+	clock.setup(game)
+	$HUD/Root.setup(game, pol, map_view, clock)
+	game.year_advanced.connect(_on_year)
+	events = Events.new(game)
+	popup = EventPopup.new(); $HUD.add_child(popup); popup.setup()
+	popup.chosen.connect(func(e, i): events.choose(e, i))
+	popup.all_closed.connect(func(): if resume_speed > 0: clock.set_speed(resume_speed))
+	clock.day_passed.connect(_on_day)
+	if game.weekly().is_empty():
+		game.sample_week(0.0)            # starting point of all charts
+	$HUD/Root.app = self
+	Settings.load_all()
+	apply_settings()
+	_check_events()
+
+
+func apply_settings() -> void:
+	Settings.apply(get_tree(), $HUD/Root, $World/MapView)
+
+
+# ---------------- saving & loading ----------------
+func _slot_path(slot: int) -> String:
+	return "user://save_autosave.json" if slot == 0 else "user://save_slot_%d.json" % slot
+
+
+func save_slot(slot: int) -> void:
+	var data := {"meta": {"date": clock.date_text(), "status": game.macro()["status"],
+		"saved_at": Time.get_datetime_string_from_system(false, true)}, "state": game.save_game()}
+	FileAccess.open(_slot_path(slot), FileAccess.WRITE).store_string(JSON.stringify(data))
+
+
+func slot_info(slot: int) -> Dictionary:
+	if not FileAccess.file_exists(_slot_path(slot)): return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(slot)))
+	return d["meta"] if d is Dictionary and d.has("meta") else {}
+
+
+func load_slot(slot: int) -> bool:
+	if not FileAccess.file_exists(_slot_path(slot)): return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(_slot_path(slot)))
+	if not (d is Dictionary and d.has("state")): return false
+	game.load_game(d["state"])
+	pol.ensure_state()
+	$World/MapView.refresh()
+	$HUD/Root.notify("Game loaded", d["meta"]["date"], "good")
+	$HUD/Root.refresh()
+	return true
+
+
+func new_game() -> void:
+	game.new_game()
+	pol.ensure_state()
+	game.sample_week(0.0)
+	$World/MapView.refresh()
+	$HUD/Root.notify("New game", "Started in January 1971", "good")
+	$HUD/Root.refresh()
+
+
+## Every 7 days: weekly estimate for statistics and charts, then events.
+func _on_day(date: Dictionary) -> void:
+	var d: int = clock.day_of_year()
+	if d % 7 == 0:
+		game.sample_week(d / 365.0)      # d = 0 is the settled year-end
+		_check_events()
+
+
+func _check_events() -> void:
+	var due: Array = events.check(clock.date())
+	if due.is_empty(): return
+	if not popup.visible and Settings.get_value("pause_on_events"):
+		resume_speed = clock.speed
+		clock.set_speed(0)
+	for e in due:
+		popup.push(e, clock.date_text())
+
+
+func _on_year(snap: Dictionary) -> void:
+	if Settings.get_value("autosave"):
+		call_deferred("save_slot", 0)
+	var before: Dictionary = {}
+	for f in pol.st()["factions"]: before[f] = pol.st()["factions"][f]["demand"].is_empty()
+	for b in pol.new_year():
+		$HUD/Root.notify("Law in force", (game.reg.module(b["key"]) if b["is_module"] else game.reg.policy(b["key"]))["name"], "good")
+	for f in pol.st()["factions"]:
+		if before[f] and not pol.st()["factions"][f]["demand"].is_empty():
+			$HUD/Root.notify("Politbüro", "%s: %s" % [pol.faction_name(f), pol.st()["factions"][f]["demand"]["item"]["text"]], "politburo",
+				func(): $HUD/Root.open("politburo", "demands"))
+	$HUD/Root.notify("Year %d settled" % snap.get("year", game.year()), "NI %.1f bn, growth %+.1f %%, plan %.0f %%" % [snap["NI"], snap["g"] * 100.0, float(snap.get("PE", 1.0)) * 100.0],
+		"good" if float(snap.get("PE", 1.0)) >= 1.0 else "bad", func(): $HUD/Root.open("economy", "income"))
+	$HUD/Root.refresh()

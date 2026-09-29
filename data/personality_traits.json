@@ -1,0 +1,119 @@
+{
+ "_note": "Personality traits. Modifiers are added to chances (0.15 = +15 percentage points) or multiply effects. stance_shift adds to the faction stance for a policy kind (-2..+2 scale). Add traits here; members reference them by id.",
+ "traits": {
+  "technocrat": {
+   "name": "Technocrat",
+   "description": "Judges reforms by numbers, not doctrine.",
+   "modifiers": {
+    "persuade": 0.1,
+    "stance_shift": {
+     "Economic reform": 1,
+     "Hard currency": 1
+    }
+   }
+  },
+  "dogmatic": {
+   "name": "Dogmatic",
+   "description": "Hard to move with arguments.",
+   "modifiers": {
+    "persuade": -0.15,
+    "stance_scale": 1.25
+   }
+  },
+  "pragmatic": {
+   "name": "Pragmatic",
+   "description": "Open to deals and compromises.",
+   "modifiers": {
+    "persuade": 0.15,
+    "patronage": 0.05
+   }
+  },
+  "ambitious": {
+   "name": "Ambitious",
+   "description": "Wants posts and influence; responds to patronage, expects more later.",
+   "modifiers": {
+    "patronage": 0.1,
+    "loyalty_drift": -1.0
+   }
+  },
+  "old_guard": {
+   "name": "Old guard",
+   "description": "Distrusts anything that looks like market economy.",
+   "modifiers": {
+    "stance_shift": {
+     "Structural reform": -1,
+     "Ownership": -1
+    }
+   }
+  },
+  "hardliner": {
+   "name": "Hardliner",
+   "description": "Security first.",
+   "modifiers": {
+    "stance_shift": {
+     "Hardline": 1,
+     "Social policy": -1
+    }
+   }
+  },
+  "keeper_of_files": {
+   "name": "Keeper of files",
+   "description": "Controls the files himself: cannot be blackmailed, blackmail against his faction backfires more often.",
+   "modifiers": {
+    "blackmailable": false,
+    "faction_backlash_mult": 1.5
+   }
+  },
+  "moscow_connected": {
+   "name": "Moscow connected",
+   "description": "Listens when Moscow calls.",
+   "modifiers": {
+    "moscow": 0.25
+   }
+  },
+  "loyal_follower": {
+   "name": "Loyal follower",
+   "description": "Votes with the faction leader.",
+   "modifiers": {
+    "discipline": 0.3
+   }
+  },
+  "independent": {
+   "name": "Independent",
+   "description": "Makes up his own mind.",
+   "modifiers": {
+    "discipline": -0.3,
+    "persuade": 0.05
+   }
+  },
+  "corruptible": {
+   "name": "Corruptible",
+   "description": "Privileges work well.",
+   "modifiers": {
+    "patronage": 0.15
+   }
+  },
+  "has_secrets": {
+   "name": "Has secrets",
+   "description": "A Stasi file exists: can be blackmailed.",
+   "modifiers": {
+    "blackmailable": true
+   }
+  },
+  "vindictive": {
+   "name": "Vindictive",
+   "description": "Never forgets pressure.",
+   "modifiers": {
+    "backlash_mult": 2.0,
+    "grudge_mult": 2.0
+   }
+  },
+  "vain": {
+   "name": "Vain",
+   "description": "Flattery works.",
+   "modifiers": {
+    "persuade": 0.1
+   }
+  }
+ }
+}

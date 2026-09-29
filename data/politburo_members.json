@@ -1,0 +1,424 @@
+{
+ "_note": "Politbüro members. Only faction leaders (and you) are real people; everyone else is a placeholder. Real people get no invented compromising traits. loyalty = toward you (0–100), discipline = tendency to vote with the faction leader. Faction stances per policy kind come from data/politburo.json. agenda = demands the faction raises under pressure. conditions = state of the country that raises discontent (checked yearly).",
+ "factions": {
+  "ECON": {
+   "leader": "MITTAG",
+   "agenda": [
+    {
+     "text": "Fewer plan targets",
+     "key": "AUT",
+     "module": false,
+     "op": ">=",
+     "level": 1
+    },
+    {
+     "text": "Contract production for hard currency",
+     "key": "GEST",
+     "module": true,
+     "op": ">=",
+     "level": 1
+    },
+    {
+     "text": "Energy & material saving",
+     "key": "MAT",
+     "module": false,
+     "op": ">=",
+     "level": 1
+    }
+   ],
+   "conditions": [
+    {
+     "text": "Growth below 3%",
+     "stat": "g",
+     "op": "<",
+     "value": 0.03,
+     "discontent": 8
+    }
+   ]
+  },
+  "SEC": {
+   "leader": "MIELKE",
+   "agenda": [
+    {
+     "text": "More control: less enterprise self-financing",
+     "key": "SELF",
+     "module": true,
+     "op": "<=",
+     "level": 0
+    },
+    {
+     "text": "Expand surveillance",
+     "key": "REP",
+     "module": false,
+     "op": ">=",
+     "level": 1
+    },
+    {
+     "text": "No travel easing",
+     "key": "TRAV",
+     "module": false,
+     "op": "<=",
+     "level": 0
+    }
+   ],
+   "conditions": [
+    {
+     "text": "Unrest risk (satisfaction below 45)",
+     "stat": "Z",
+     "op": "<",
+     "value": 45,
+     "discontent": 8
+    }
+   ]
+  },
+  "IDEO": {
+   "leader": "HAGER",
+   "agenda": [
+    {
+     "text": "No private firms",
+     "key": "MIT",
+     "module": true,
+     "op": "<=",
+     "level": 0
+    },
+    {
+     "text": "Social programme",
+     "key": "SOZ",
+     "module": false,
+     "op": ">=",
+     "level": 2
+    },
+    {
+     "text": "Close Exquisit & Delikat shops",
+     "key": "EXQ",
+     "module": true,
+     "op": "<=",
+     "level": 0
+    }
+   ],
+   "conditions": [
+    {
+     "text": "Loyalty below 45",
+     "stat": "Loy",
+     "op": "<",
+     "value": 45,
+     "discontent": 8
+    }
+   ]
+  },
+  "MOS": {
+   "leader": "STOPH",
+   "agenda": [
+    {
+     "text": "No oil re-export",
+     "key": "OIL",
+     "module": true,
+     "op": "<=",
+     "level": 0
+    },
+    {
+     "text": "Tighter central planning",
+     "key": "CEN",
+     "module": false,
+     "op": ">=",
+     "level": 1
+    },
+    {
+     "text": "Less self-financing",
+     "key": "SELF",
+     "module": true,
+     "op": "<=",
+     "level": 1
+    }
+   ],
+   "conditions": [
+    {
+     "text": "Moscow relations below 55",
+     "stat": "MB",
+     "op": "<",
+     "value": 55,
+     "discontent": 10
+    }
+   ]
+  }
+ },
+ "members": [
+  {
+   "id": "HONECKER",
+   "name": "Erich Honecker (you)",
+   "faction": "LEADER",
+   "real": true,
+   "traits": [],
+   "loyalty": 100,
+   "discipline": 1.0
+  },
+  {
+   "id": "MITTAG",
+   "name": "Günter Mittag",
+   "faction": "ECON",
+   "real": true,
+   "traits": [
+    "technocrat",
+    "ambitious"
+   ],
+   "loyalty": 55,
+   "discipline": 0.8
+  },
+  {
+   "id": "ECON_2",
+   "name": "[Placeholder] Planning commission chief",
+   "faction": "ECON",
+   "real": false,
+   "traits": [
+    "pragmatic"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "ECON_3",
+   "name": "[Placeholder] Minister for industry",
+   "faction": "ECON",
+   "real": false,
+   "traits": [
+    "corruptible",
+    "has_secrets"
+   ],
+   "loyalty": 45,
+   "discipline": 0.5
+  },
+  {
+   "id": "ECON_4",
+   "name": "[Placeholder] Foreign trade secretary",
+   "faction": "ECON",
+   "real": false,
+   "traits": [
+    "technocrat"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "ECON_5",
+   "name": "[Placeholder] Bezirk first secretary (Halle)",
+   "faction": "ECON",
+   "real": false,
+   "traits": [
+    "ambitious"
+   ],
+   "loyalty": 45,
+   "discipline": 0.4
+  },
+  {
+   "id": "MIELKE",
+   "name": "Erich Mielke",
+   "faction": "SEC",
+   "real": true,
+   "traits": [
+    "keeper_of_files",
+    "hardliner"
+   ],
+   "loyalty": 50,
+   "discipline": 0.9
+  },
+  {
+   "id": "SEC_2",
+   "name": "[Placeholder] Defence minister",
+   "faction": "SEC",
+   "real": false,
+   "traits": [
+    "loyal_follower"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "SEC_3",
+   "name": "[Placeholder] Security secretary",
+   "faction": "SEC",
+   "real": false,
+   "traits": [
+    "hardliner",
+    "vindictive"
+   ],
+   "loyalty": 45,
+   "discipline": 0.6
+  },
+  {
+   "id": "SEC_4",
+   "name": "[Placeholder] Interior minister",
+   "faction": "SEC",
+   "real": false,
+   "traits": [
+    "corruptible",
+    "has_secrets"
+   ],
+   "loyalty": 50,
+   "discipline": 0.5
+  },
+  {
+   "id": "HAGER",
+   "name": "Kurt Hager",
+   "faction": "IDEO",
+   "real": true,
+   "traits": [
+    "dogmatic",
+    "old_guard"
+   ],
+   "loyalty": 50,
+   "discipline": 0.8
+  },
+  {
+   "id": "IDEO_2",
+   "name": "[Placeholder] Agitation secretary",
+   "faction": "IDEO",
+   "real": false,
+   "traits": [
+    "dogmatic"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "IDEO_3",
+   "name": "[Placeholder] Youth & FDJ chief",
+   "faction": "IDEO",
+   "real": false,
+   "traits": [
+    "ambitious",
+    "vain"
+   ],
+   "loyalty": 55,
+   "discipline": 0.5
+  },
+  {
+   "id": "IDEO_4",
+   "name": "[Placeholder] Culture secretary",
+   "faction": "IDEO",
+   "real": false,
+   "traits": [
+    "independent",
+    "has_secrets"
+   ],
+   "loyalty": 45,
+   "discipline": 0.6
+  },
+  {
+   "id": "IDEO_5",
+   "name": "[Placeholder] Trade union chief (FDGB)",
+   "faction": "IDEO",
+   "real": false,
+   "traits": [
+    "pragmatic"
+   ],
+   "loyalty": 55,
+   "discipline": 0.5
+  },
+  {
+   "id": "IDEO_6",
+   "name": "[Placeholder] Bezirk first secretary (Berlin)",
+   "faction": "IDEO",
+   "real": false,
+   "traits": [
+    "loyal_follower"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "STOPH",
+   "name": "Willi Stoph",
+   "faction": "MOS",
+   "real": true,
+   "traits": [
+    "moscow_connected",
+    "pragmatic"
+   ],
+   "loyalty": 45,
+   "discipline": 0.8
+  },
+  {
+   "id": "MOS_2",
+   "name": "[Placeholder] Council of Ministers deputy",
+   "faction": "MOS",
+   "real": false,
+   "traits": [
+    "moscow_connected",
+    "has_secrets"
+   ],
+   "loyalty": 45,
+   "discipline": 0.6
+  },
+  {
+   "id": "MOS_3",
+   "name": "[Placeholder] Liaison to the CPSU",
+   "faction": "MOS",
+   "real": false,
+   "traits": [
+    "moscow_connected",
+    "vindictive"
+   ],
+   "loyalty": 40,
+   "discipline": 0.6
+  },
+  {
+   "id": "MOS_4",
+   "name": "[Placeholder] Planning deputy",
+   "faction": "MOS",
+   "real": false,
+   "traits": [
+    "old_guard"
+   ],
+   "loyalty": 50,
+   "discipline": 0.6
+  },
+  {
+   "id": "MOS_5",
+   "name": "[Placeholder] Bezirk first secretary (Frankfurt/O.)",
+   "faction": "MOS",
+   "real": false,
+   "traits": [
+    "independent"
+   ],
+   "loyalty": 50,
+   "discipline": 0.4
+  }
+ ],
+ "params": {
+  "sessions_per_year": 3,
+  "start_discontent": 30,
+  "discontent_memory": 0.6,
+  "discontent_base": 30,
+  "grievance_per_level": 4.0,
+  "comfort_per_level": 1.5,
+  "demand_discontent": 65,
+  "demand_majority_seats": 11,
+  "demand_majority_discontent": 40,
+  "demand_ignored_discontent": 15,
+  "demand_ignored_loyalty": -8,
+  "demand_fulfilled_discontent": -15,
+  "demand_fulfilled_loyalty": 6,
+  "persuade_base": 0.45,
+  "persuade_cost_backing": 1.0,
+  "persuade_fail_loyalty": -2,
+  "patronage_base": 0.8,
+  "patronage_cost_raw": 0.3,
+  "blackmail_base": 0.85,
+  "blackmail_backlash": 0.2,
+  "backlash_loyalty": -30,
+  "backlash_discontent": 15,
+  "backlash_backing": -5,
+  "moscow_base": 0.5,
+  "moscow_faction_bonus": 0.3,
+  "moscow_cost_relations": 4.0,
+  "follow_threshold": 1.5,
+  "discipline_follow": 0.6,
+  "loser_loyalty": -3,
+  "winner_loyalty": 1,
+  "files_start": 1,
+  "files_per_year": 1,
+  "files_per_repression": 3,
+  "coup_backing": 25,
+  "coup_factions": 2
+ }
+}

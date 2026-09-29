@@ -1,0 +1,220 @@
+{
+ "_note": "Cold War, military and Eastern bloc. All effects are deviations from the historical baseline (defence level 2, border level 2, historical tension, bloc relations at their base), so the calibration stays intact. Values are design guesses.",
+ "tension_history": {
+  "1971": 55,
+  "1972": 45,
+  "1973": 40,
+  "1974": 38,
+  "1975": 35,
+  "1976": 38,
+  "1977": 42,
+  "1978": 45,
+  "1979": 60,
+  "1980": 65,
+  "1981": 70,
+  "1982": 72,
+  "1983": 85,
+  "1984": 75,
+  "1985": 60,
+  "1986": 50,
+  "1987": 40,
+  "1988": 35,
+  "1989": 30
+ },
+ "tension": {
+  "offset_decay": 0.7,
+  "interest_per_point": 0.0006,
+  "vk_per_point": -0.4
+ },
+ "defence": {
+  "baseline_share": 0.06,
+  "levels": [
+   {
+    "name": "Reduced",
+    "text": "Defence spending −20%: money for the economy, Moscow and the security apparatus object",
+    "mult": 0.8,
+    "MB": -6,
+    "PB": -3,
+    "tension": -3,
+    "sec_discontent": 8,
+    "arms_export_share": 0.55
+   },
+   {
+    "name": "Pact minimum",
+    "text": "Only what the Warsaw Pact demands (−10%)",
+    "mult": 0.9,
+    "MB": -2,
+    "PB": -1,
+    "tension": -1,
+    "sec_discontent": 3,
+    "arms_export_share": 0.45
+   },
+   {
+    "name": "Standard",
+    "text": "Historical level (≈6% of national income)",
+    "mult": 1.0,
+    "MB": 0,
+    "PB": 0,
+    "tension": 0,
+    "sec_discontent": 0,
+    "arms_export_share": 0.3
+   },
+   {
+    "name": "Build-up",
+    "text": "Defence spending +20%: Moscow pleased, the West alarmed",
+    "mult": 1.2,
+    "MB": 3,
+    "PB": 2,
+    "tension": 4,
+    "sec_discontent": -5,
+    "arms_export_share": 0.15
+   }
+  ]
+ },
+ "border": {
+  "levels": [
+   {
+    "name": "Eased",
+    "text": "Many travel permits, fewer controls",
+    "EMIG": 0.35,
+    "COST": -0.004,
+    "VK": 15,
+    "SAT": 3,
+    "tension": -2
+   },
+   {
+    "name": "Relaxed",
+    "text": "More family visits to the West",
+    "EMIG": 0.15,
+    "COST": -0.002,
+    "VK": 7,
+    "SAT": 1.5,
+    "tension": -1
+   },
+   {
+    "name": "Standard",
+    "text": "Historical border regime",
+    "EMIG": 0.0,
+    "COST": 0.0,
+    "VK": 0,
+    "SAT": 0,
+    "tension": 0
+   },
+   {
+    "name": "Hermetic",
+    "text": "More fortifications, stricter orders",
+    "EMIG": -0.2,
+    "COST": 0.003,
+    "VK": -8,
+    "SAT": -2,
+    "tension": 2
+   }
+  ]
+ },
+ "intervention": {
+  "mb_threshold": 40,
+  "per_point": 1.5,
+  "decay": 5,
+  "limit": 100,
+  "warning": 50,
+  "gorbachev_year": 1985,
+  "gorbachev_mb_per_reform": 3,
+  "reform_policies": [
+   "AUT",
+   "LOHN",
+   "PRI",
+   "TRAV"
+  ],
+  "reform_modules": [
+   "SELF",
+   "MIT"
+  ],
+  "bloc_influence_relief": 0.05
+ },
+ "bloc": {
+  "base_relation": 60,
+  "drift": 0.1,
+  "ideology_per_reform": 4,
+  "influence_decay": 0.05,
+  "mb_per_point": 0.05,
+  "rgw_price_per_point": -0.004,
+  "countries": [
+   {
+    "id": "POL",
+    "name": "Poland",
+    "leader": "Edward Gierek (from 1970)",
+    "stance": 0.0,
+    "relation": 60,
+    "note": "Unstable – the 1980 crisis looms"
+   },
+   {
+    "id": "CSR",
+    "name": "Czechoslovakia",
+    "leader": "Gustáv Husák",
+    "stance": -1.0,
+    "relation": 65,
+    "note": "Orthodox since 1968 – distrusts reforms"
+   },
+   {
+    "id": "HUN",
+    "name": "Hungary",
+    "leader": "János Kádár",
+    "stance": 1.0,
+    "relation": 58,
+    "note": "'Goulash communism' – likes reforms"
+   },
+   {
+    "id": "ROM",
+    "name": "Romania",
+    "leader": "Nicolae Ceaușescu",
+    "stance": -0.5,
+    "relation": 50,
+    "note": "Goes its own way, cool towards Moscow"
+   },
+   {
+    "id": "BUL",
+    "name": "Bulgaria",
+    "leader": "Todor Zhivkov",
+    "stance": -1.0,
+    "relation": 62,
+    "note": "Loyal to Moscow"
+   }
+  ],
+  "actions": [
+   {
+    "id": "econ",
+    "name": "Economic cooperation",
+    "text": "Joint projects and delivery contracts",
+    "cost": {
+     "xtr": 0.3
+    },
+    "relation": 8,
+    "influence": 2
+   },
+   {
+    "id": "party",
+    "name": "Party & cultural exchange",
+    "text": "Delegations, youth exchange, party schools",
+    "cost": {
+     "backing": 1.0
+    },
+    "relation": 5,
+    "influence": 4
+   },
+   {
+    "id": "tech",
+    "name": "Technology aid",
+    "text": "Send engineers and machines",
+    "cost": {
+     "machines": 0.3
+    },
+    "relation": 3,
+    "influence": 10
+   }
+  ]
+ },
+ "arms": {
+  "vk_decay": 0.7,
+  "note": "Arms works output × arms_export_share (by defence level) goes into the export stock each year; the rest equips the NVA."
+ }
+}

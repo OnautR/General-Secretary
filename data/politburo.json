@@ -1,0 +1,67 @@
+{
+ "_note": "Factions vote on policy changes. stance per policy kind: -2 (strongly against) .. +2 (strongly for). Only used when params.politburo_gate is true; otherwise support is shown but not enforced.",
+ "factions": [
+  {
+   "id": "ECON",
+   "name": "Economic apparatus",
+   "seats": 6,
+   "stance": {
+    "Economic reform": 1,
+    "Structural reform": 1,
+    "Ownership": 0,
+    "Hard currency": 2,
+    "Purchasing power": 1,
+    "Programme": 2,
+    "Social policy": 0,
+    "Hardline": -1
+   }
+  },
+  {
+   "id": "SEC",
+   "name": "Security apparatus",
+   "seats": 5,
+   "stance": {
+    "Economic reform": -1,
+    "Structural reform": -1,
+    "Ownership": -2,
+    "Hard currency": 1,
+    "Purchasing power": 0,
+    "Programme": 0,
+    "Social policy": 0,
+    "Hardline": 2
+   }
+  },
+  {
+   "id": "IDEO",
+   "name": "Party & ideology",
+   "seats": 6,
+   "stance": {
+    "Economic reform": -1,
+    "Structural reform": -2,
+    "Ownership": -2,
+    "Hard currency": -1,
+    "Purchasing power": -1,
+    "Programme": 1,
+    "Social policy": 2,
+    "Hardline": 1
+   }
+  },
+  {
+   "id": "MOS",
+   "name": "Moscow loyalists",
+   "seats": 4,
+   "stance": {
+    "Economic reform": -1,
+    "Structural reform": -1,
+    "Ownership": -2,
+    "Hard currency": -1,
+    "Purchasing power": 0,
+    "Programme": 0,
+    "Social policy": 0,
+    "Hardline": 1
+   }
+  }
+ ],
+ "backing_weight": 0.04,
+ "moscow_weight": 0.03
+}

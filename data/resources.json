@@ -1,0 +1,123 @@
+{
+ "_note": "Resources. Deposits belong to a Bezirk. Plan imports (RGW contracts) cover the 1970 deficit and grow with the economy; extra needs are bought on RGW contract terms up to extra_contract_share of demand, the rest is a shortage that cuts output of consuming works.",
+ "resources": [
+  {
+   "id": "lignite",
+   "name": "Lignite",
+   "unit": "Mt",
+   "lot": 5.0,
+   "contract_price_xtr": 0.004
+  },
+  {
+   "id": "hard_coal",
+   "name": "Hard coal & coke",
+   "unit": "Mt",
+   "lot": 0.5,
+   "contract_price_xtr": 0.02
+  },
+  {
+   "id": "iron_ore",
+   "name": "Iron ore",
+   "unit": "Mt",
+   "lot": 0.5,
+   "contract_price_xtr": 0.012
+  },
+  {
+   "id": "oil",
+   "name": "Crude oil",
+   "unit": "Mt",
+   "lot": 1.0,
+   "contract_price_xtr": 0.04
+  },
+  {
+   "id": "gas",
+   "name": "Natural gas",
+   "unit": "bn m³",
+   "lot": 0.5,
+   "contract_price_xtr": 0.03
+  },
+  {
+   "id": "copper",
+   "name": "Copper",
+   "unit": "kt",
+   "lot": 5.0,
+   "contract_price_xtr": 0.0015
+  },
+  {
+   "id": "potash",
+   "name": "Potash",
+   "unit": "Mt",
+   "lot": 0.5,
+   "contract_price_xtr": 0.03
+  }
+ ],
+ "deposits": [
+  {
+   "id": "LAUSITZ",
+   "name": "Lusatian lignite field",
+   "resource": "lignite",
+   "bezirk": "COT",
+   "capacity": 480.0,
+   "reserves": 15000.0
+  },
+  {
+   "id": "MITTELDT",
+   "name": "Central German lignite field",
+   "resource": "lignite",
+   "bezirk": "LEI",
+   "capacity": 300.0,
+   "reserves": 9000.0
+  },
+  {
+   "id": "ZWICKAU",
+   "name": "Zwickau–Oelsnitz hard coal",
+   "resource": "hard_coal",
+   "bezirk": "KMS",
+   "capacity": 4.5,
+   "reserves": 30.0
+  },
+  {
+   "id": "SCHMIEDEFELD",
+   "name": "Thuringian iron ore",
+   "resource": "iron_ore",
+   "bezirk": "SUH",
+   "capacity": 0.9,
+   "reserves": 12.0
+  },
+  {
+   "id": "ALTMARK",
+   "name": "Altmark natural gas",
+   "resource": "gas",
+   "bezirk": "MAG",
+   "capacity": 12.0,
+   "reserves": 150.0
+  },
+  {
+   "id": "MANSFELD_CU",
+   "name": "Mansfeld copper shale",
+   "resource": "copper",
+   "bezirk": "HAL",
+   "capacity": 75.0,
+   "reserves": 600.0
+  },
+  {
+   "id": "WERRA",
+   "name": "Werra potash",
+   "resource": "potash",
+   "bezirk": "SUH",
+   "capacity": 4.8,
+   "reserves": 150.0
+  },
+  {
+   "id": "ZIELITZ_K",
+   "name": "Zielitz potash",
+   "resource": "potash",
+   "bezirk": "MAG",
+   "capacity": 2.4,
+   "reserves": 150.0
+  }
+ ],
+ "extra_contract_share": 0.15,
+ "stock_cap_share": 0.25,
+ "noncritical_severity": 0.3
+}

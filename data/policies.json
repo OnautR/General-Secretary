@@ -1,0 +1,210 @@
+{
+ "_note": "Simple reforms: effects per channel at full level. Level 0..3 scales them by level_intensity.",
+ "channels": [
+  "TFP",
+  "MI",
+  "UTIL",
+  "MODEFF",
+  "RENT",
+  "REV",
+  "SUBCUT",
+  "SUPPLY",
+  "LOG",
+  "SAT",
+  "EXP",
+  "LOY",
+  "PB",
+  "MB",
+  "VK",
+  "EMIG",
+  "THR",
+  "COST"
+ ],
+ "level_names": [
+  "Off",
+  "Pilot",
+  "Broad",
+  "Full"
+ ],
+ "level_intensity": [
+  0.0,
+  0.3333333333,
+  0.6666666667,
+  1.0
+ ],
+ "policies": [
+  {
+   "key": "AUT",
+   "name": "Fewer plan targets (input autonomy)",
+   "kind": "Economic reform",
+   "description": "Directors choose inputs and suppliers themselves instead of following dozens of plan indicators",
+   "effects": {
+    "TFP": 0.006,
+    "MI": -0.015,
+    "MODEFF": 0.2,
+    "RENT": 0.01,
+    "REV": 0.015,
+    "LOG": 2,
+    "SAT": -3,
+    "EXP": 2,
+    "LOY": 1,
+    "PB": -8,
+    "MB": -6,
+    "VK": 4
+   },
+   "lag": 1,
+   "speed": 0.5
+  },
+  {
+   "key": "PRI",
+   "name": "Price reform",
+   "kind": "Economic reform",
+   "description": "Consumer and industrial prices moved toward real costs",
+   "effects": {
+    "MI": -0.005,
+    "REV": 0.01,
+    "SUBCUT": 0.3,
+    "SAT": -20,
+    "LOY": -1,
+    "PB": -6,
+    "VK": 2
+   },
+   "lag": 0,
+   "speed": 1.0
+  },
+  {
+   "key": "LOHN",
+   "name": "Performance pay",
+   "kind": "Economic reform",
+   "description": "Wages tied to output and quality instead of flat tariffs",
+   "effects": {
+    "TFP": 0.007,
+    "SAT": -2,
+    "EXP": 1,
+    "PB": -3,
+    "COST": 0.003
+   },
+   "lag": 1,
+   "speed": 0.6
+  },
+  {
+   "key": "DEX",
+   "name": "Direct export rights for Kombinate",
+   "kind": "Economic reform",
+   "description": "Kombinate sell abroad themselves and keep part of the hard currency",
+   "effects": {
+    "RENT": 0.02,
+    "TFP": 0.002,
+    "PB": -3,
+    "MB": -1
+   },
+   "lag": 1,
+   "speed": 0.5
+  },
+  {
+   "key": "FOR",
+   "name": "Research–production contracts",
+   "kind": "Programme",
+   "description": "Institutes paid by Kombinate for results that reach production",
+   "effects": {
+    "MODEFF": 0.3,
+    "TFP": 0.002,
+    "COST": 0.005
+   },
+   "lag": 2,
+   "speed": 0.5
+  },
+  {
+   "key": "MAT",
+   "name": "Energy & material saving programme",
+   "kind": "Programme",
+   "description": "Targets and bonuses for lower energy and material use",
+   "effects": {
+    "MI": -0.01,
+    "LOG": 1,
+    "COST": 0.004
+   },
+   "lag": 1,
+   "speed": 0.4
+  },
+  {
+   "key": "SHIFT",
+   "name": "Multi-shift system",
+   "kind": "Programme",
+   "description": "Machines run in two or three shifts",
+   "effects": {
+    "UTIL": 0.03,
+    "SAT": -5,
+    "LOY": -1.5,
+    "PB": 1
+   },
+   "lag": 0,
+   "speed": 1.0
+  },
+  {
+   "key": "SOZ",
+   "name": "Social programme",
+   "kind": "Social policy",
+   "description": "Higher pensions, child benefits, longer holidays",
+   "effects": {
+    "SAT": 6,
+    "EXP": 1,
+    "LOY": 1.5,
+    "PB": 2,
+    "COST": 0.015
+   },
+   "lag": 0,
+   "speed": 1.0
+  },
+  {
+   "key": "TRAV",
+   "name": "Travel easing",
+   "kind": "Social policy",
+   "description": "More permits for visits to the West",
+   "effects": {
+    "SAT": 5,
+    "EXP": 2,
+    "LOY": 1,
+    "PB": -6,
+    "MB": -4,
+    "VK": 8,
+    "EMIG": 0.1
+   },
+   "lag": 0,
+   "speed": 1.0
+  },
+  {
+   "key": "CEN",
+   "name": "Centralisation & tighter plans",
+   "kind": "Hardline",
+   "description": "More plan indicators, less room for enterprises",
+   "effects": {
+    "TFP": -0.003,
+    "MI": 0.005,
+    "LOY": -0.5,
+    "PB": 4,
+    "MB": 3
+   },
+   "lag": 0,
+   "speed": 1.0
+  },
+  {
+   "key": "REP",
+   "name": "Surveillance build-up (repression)",
+   "kind": "Hardline",
+   "description": "More Stasi staff, border and informer network",
+   "effects": {
+    "SAT": -8,
+    "LOY": -4,
+    "PB": 8,
+    "MB": 1,
+    "VK": -40,
+    "EMIG": -0.6,
+    "THR": -15,
+    "COST": 0.01
+   },
+   "lag": 0,
+   "speed": 1.0
+  }
+ ]
+}
