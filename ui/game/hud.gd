@@ -4,7 +4,7 @@ extends Control
 ##   TopBar        – paper strip: menu, state budget, Western debt, date, mood | coat of arms |
 ##                   national income, plan, Moscow, Politbüro | commander's clock = game speed
 ##   LeftBar       – seven section buttons with badges and a paper hover bubble
-##   BuildRing     – paper quarter disc lower left: BUILD + four lenses
+##   BuildRing     – paper quarter disc lower left: BUILD
 ##   Hints         – round alert buttons at the bottom (shortages, demands, plan …)
 ##   Notifications – paper cards on the right under the clock
 ##   MapModes      – paper panel lower right: current mode, legend, seven mode buttons
@@ -41,13 +41,6 @@ const LEFT_BAR := [
 	["defence", "Defence", "foreign", "military", "side_defence"],
 	["trade", "Trade", "trade", "", "side_trade"],
 	["population", "Population", "economy", "living", "side_population"],
-]
-# Lenses around BUILD: title, screen, page, icon, position in the ring
-const LENSES := [
-	["Politics – new bill", "politburo", "new", "lens_politics", Vector2(82, -7)],
-	["Diplomacy – Eastern bloc", "foreign", "bloc", "lens_diplomacy", Vector2(140, 13)],
-	["Security – military & border", "foreign", "military", "lens_security", Vector2(180, 59)],
-	["Economy – resource balance", "resources", "", "lens_economy", Vector2(192, 119)],
 ]
 # Map mode buttons: title, icon, modes (clicking the active button again switches to the next one)
 const MAP_BUTTONS := [
@@ -93,7 +86,6 @@ var left_buttons := {}
 var bubble: Control
 var bubble_title: Label
 var bubble_text: Label
-var lens_buttons := []
 var build_button
 var hint_row: Control
 var hint_sig := ""
@@ -187,43 +179,46 @@ func _frame_button(frame: String, frame_on: String, glyph: String, glyph_size: f
 
 
 # ======================= top bar =======================
+const TOP_H := 72.0          # height of the paper strip (prototype: 62, enlarged for readability)
+
+
 func _top_bar() -> void:
 	var top := Panel.new(); add_child(top)
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); top.offset_bottom = 62
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE); top.offset_bottom = TOP_H
 	var pb := PaperBox.new(0); pb.only_bottom = true; pb.ragged_bottom = Vector2(5.0, 2.6)
 	pb.shadow = Vector2(0, 4); pb.glow = false
 	top.add_theme_stylebox_override("panel", pb)
 	# left group
-	var menu := _frame_button("", "", "menu", 36, open_settings, "Menu & settings (Esc)")
-	_at(top, menu, Vector2(12, 12), Vector2(36, 36))
-	budget = _money_stat(top, "Bal", Vector2(60, 7))
-	debt = _money_stat(top, "D", Vector2(302, 7))
-	var dbox := _stat_area(top, "date", Vector2(548, 9), Vector2(180, 42))
-	date_label = _field_label(dbox, Vector2.ZERO, Vector2(180, 30), 19, HORIZONTAL_ALIGNMENT_CENTER)
-	date_ticks = Control.new(); _at(dbox, date_ticks, Vector2(0, 34), Vector2(180, 6))
+	var menu := _frame_button("", "", "menu", 42, open_settings, "Menu & settings (Esc)")
+	_at(top, menu, Vector2(12, 14), Vector2(42, 42))
+	budget = _money_stat(top, "Bal", Vector2(66, 12))
+	debt = _money_stat(top, "D", Vector2(292, 12))
+	var dbox := _stat_area(top, "date", Vector2(518, 12), Vector2(200, 46))
+	date_label = _field_label(dbox, Vector2.ZERO, Vector2(200, 34), 21, HORIZONTAL_ALIGNMENT_CENTER)
+	date_ticks = Control.new(); _at(dbox, date_ticks, Vector2(0, 39), Vector2(200, 7))
 	date_ticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	date_ticks.draw.connect(_draw_ticks)
-	var mbox := _stat_area(top, "Z", Vector2(740, 11), Vector2(114, 34))
-	_place_icon(mbox, "plattenbau_tile", 34, Vector2.ZERO)
-	mood_label = _field_label(mbox, Vector2(42, 2), Vector2(72, 30))
+	var mbox := _stat_area(top, "Z", Vector2(730, 16), Vector2(128, 38))
+	_place_icon(mbox, "plattenbau_tile", 38, Vector2.ZERO)
+	mood_label = _field_label(mbox, Vector2(46, 2), Vector2(82, 34), 21)
 	# right-of-centre group (x relative to the screen centre)
 	var mid := Control.new(); add_child(mid); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mid.anchor_left = 0.5; mid.anchor_right = 0.5; mid.offset_left = 0; mid.offset_right = 0; mid.offset_top = 0
-	var nbox := _stat_area(mid, "NI", Vector2(100, 11), Vector2(230, 38))
-	_place_icon(nbox, "national_income", 38, Vector2.ZERO)
-	ni_label = T.label_bold("", 20); ni_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ni_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _at(nbox, ni_label, Vector2(46, 5), Vector2(96, 28))
-	ni_delta = T.label_bold("", 15, T.GOOD); ni_delta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_at(nbox, ni_delta, Vector2(150, 5), Vector2(80, 28))
-	var pbox := _stat_area(mid, "PE", Vector2(346, 11), Vector2(146, 34))
-	_place_icon(pbox, "plan_disc", 34, Vector2.ZERO)
-	plan_label = _field_label(pbox, Vector2(42, 2), Vector2(104, 30))
-	var mobox := _stat_area(mid, "MB", Vector2(504, 11), Vector2(102, 34))
-	_place_icon(mobox, "moscow", 34, Vector2.ZERO)
-	moscow_label = _field_label(mobox, Vector2(42, 2), Vector2(60, 30))
-	var pbbox := _stat_area(mid, "PB", Vector2(620, 11), Vector2(102, 34))
-	_place_icon(pbbox, "politburo_top", 34, Vector2.ZERO)
-	pb_label = _field_label(pbbox, Vector2(42, 2), Vector2(60, 30))
+	var nbox := _stat_area(mid, "NI", Vector2(100, 14), Vector2(248, 42))
+	_place_icon(nbox, "national_income", 42, Vector2.ZERO)
+	ni_label = T.label_bold("", 23); ni_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ni_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _at(nbox, ni_label, Vector2(48, 5), Vector2(104, 32))
+	ni_delta = T.label_bold("", 17, T.GOOD); ni_delta.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_at(nbox, ni_delta, Vector2(160, 5), Vector2(88, 32))
+	var pbox := _stat_area(mid, "PE", Vector2(358, 16), Vector2(148, 38))
+	_place_icon(pbox, "plan_disc", 38, Vector2.ZERO)
+	plan_label = _field_label(pbox, Vector2(44, 2), Vector2(104, 34), 21)
+	var mobox := _stat_area(mid, "MB", Vector2(516, 16), Vector2(110, 38))
+	_place_icon(mobox, "moscow", 38, Vector2.ZERO)
+	moscow_label = _field_label(mobox, Vector2(44, 2), Vector2(66, 34), 21)
+	var pbbox := _stat_area(mid, "PB", Vector2(636, 16), Vector2(110, 38))
+	_place_icon(pbbox, "politburo_top", 38, Vector2.ZERO)
+	pb_label = _field_label(pbbox, Vector2(44, 2), Vector2(66, 34), 21)
 	# coat of arms, centred and reaching over the bar
 	var arms := Control.new(); add_child(arms); arms.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	arms.anchor_left = 0.5; arms.anchor_right = 0.5; arms.offset_left = -87; arms.offset_right = 87
@@ -236,7 +231,7 @@ func _top_bar() -> void:
 	# commander's clock = game speed (top right)
 	clock_box = Control.new(); add_child(clock_box); clock_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_box.anchor_left = 1.0; clock_box.anchor_right = 1.0
-	clock_box.offset_left = -176; clock_box.offset_right = -6; clock_box.offset_top = 4; clock_box.offset_bottom = 223
+	clock_box.offset_left = -193; clock_box.offset_right = -6; clock_box.offset_top = 4; clock_box.offset_bottom = 245
 	var clock_tex := T.ui_tex("clock")
 	clock_box.draw.connect(func():
 		clock_box.draw_texture_rect(clock_tex, Rect2(Vector2(2, 5), clock_box.size), false, Color(0, 0, 0, 0.35))
@@ -245,34 +240,37 @@ func _top_bar() -> void:
 			var b: Button = speed_buttons[i]
 			var c := b.position + b.size * 0.5
 			if _speed_slot(clock.speed) == i:
-				clock_box.draw_arc(c, 22.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.35, 0.35), 5.0, true)
-				clock_box.draw_arc(c, 20.5, 0.0, TAU, 40, Color("#f2c56b"), 2.0, true)
+				clock_box.draw_arc(c, 25.0, 0.0, TAU, 40, Color(1.0, 0.8, 0.35, 0.35), 5.0, true)
+				clock_box.draw_arc(c, 23.5, 0.0, TAU, 40, Color("#f2c56b"), 2.0, true)
 			elif b.is_hovered():
-				clock_box.draw_arc(c, 20.5, 0.0, TAU, 40, Color(0.95, 0.85, 0.6, 0.55), 1.5, true))
+				clock_box.draw_arc(c, 23.5, 0.0, TAU, 40, Color(0.95, 0.85, 0.6, 0.55), 1.5, true))
 	var tips := ["Pause (Space)", "Normal speed (1)", "Fast (2) – click again: very fast (3)"]
-	var xs := [15, 66, 118]
+	var xs := [16, 72, 130]      # clock image scaled by 1.1: button centres 37 / 93 / 151, y 197
 	for i in 3:
 		var b := _frame_button("", "", "", 0, _speed_pressed.bind(i), tips[i])
-		_at(clock_box, b, Vector2(xs[i], 160), Vector2(38, 38))
+		_at(clock_box, b, Vector2(xs[i], 176), Vector2(42, 42))
 		b.mouse_entered.connect(clock_box.queue_redraw); b.mouse_exited.connect(clock_box.queue_redraw)
 		speed_buttons.append(b)
 
 
+## Money figure of the top bar: brass M, centred on the value and the bar below it.
 func _money_stat(parent: Control, key: String, pos: Vector2) -> Dictionary:
-	var c := _stat_area(parent, key, pos, Vector2(200, 44))
-	_place_icon(c, "money_m", 32, Vector2.ZERO)
-	var val := T.label_bold("", 20); val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _at(c, val, Vector2(40, 0), Vector2(104, 28))
-	var bar := ProtoBar.new("gold", Vector2(104, 9)); _at(c, bar, Vector2(40, 32), Vector2(104, 9))
-	var d := T.label_bold("", 15, T.GOOD); _at(c, d, Vector2(152, 3))
+	var c := _stat_area(parent, key, pos, Vector2(216, 46))
+	_place_icon(c, "money_m", 42, Vector2(0, 7))      # glyph centre = middle of value + bar
+	var val := T.label_bold("", 23); val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; _at(c, val, Vector2(44, 0), Vector2(120, 32))
+	var bar := ProtoBar.new("gold", Vector2(120, 10)); _at(c, bar, Vector2(44, 35), Vector2(120, 10))
+	var d := T.label_bold("", 17, T.GOOD); d.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_at(c, d, Vector2(170, 0), Vector2(46, 32))
 	return {"value": val, "bar": bar, "delta": d}
 
 
 func _draw_ticks() -> void:
 	var n := 40
+	var step := date_ticks.size.x / n
 	var done := int(floor(clock.date()["progress"] * n + 0.001))
 	for i in n:
-		date_ticks.draw_rect(Rect2(i * 4.5, 0, 2, 6), Color("#3a2f24") if i < done else Color("#b9ab90"))
+		date_ticks.draw_rect(Rect2(i * step, 0, step * 0.45, date_ticks.size.y), Color("#3a2f24") if i < done else Color("#b9ab90"))
 
 
 func _speed_slot(s: int) -> int:
@@ -287,14 +285,17 @@ func _speed_pressed(i: int) -> void:
 
 
 # ======================= left bar =======================
+const LEFT_W := 104.0        # visible width of the left bar (prototype: 90); side panels open right of it
+
+
 func _left_bar() -> void:
 	var bar := Panel.new(); add_child(bar)
-	bar.position = Vector2(-6, 88); bar.size = Vector2(96, 560)
+	bar.position = Vector2(-6, TOP_H + 24); bar.size = Vector2(LEFT_W + 6, 40 + LEFT_BAR.size() * 84 - 12)
 	bar.add_theme_stylebox_override("panel", PaperBox.new(0))
 	for i in LEFT_BAR.size():
 		var e: Array = LEFT_BAR[i]
-		var b := _frame_button("side", "side_on", e[4], 31, open.bind(e[2], e[3]))
-		_at(bar, b, Vector2(18, 20 + i * 76), Vector2(62, 62))
+		var b := _frame_button("side", "side_on", e[4], 36, open.bind(e[2], e[3]))
+		_at(bar, b, Vector2(20, 20 + i * 84), Vector2(72, 72))
 		b.mouse_entered.connect(_show_bubble.bind(b, i)); b.mouse_exited.connect(func(): bubble.visible = false)
 		left_buttons[e[0]] = b
 
@@ -316,7 +317,7 @@ func _bubble() -> void:
 func _show_bubble(b: Control, i: int) -> void:
 	bubble_title.text = LEFT_BAR[i][1].to_upper()
 	bubble_text.text = _left_hint(LEFT_BAR[i][0])
-	bubble.position = Vector2(90, b.global_position.y - get_global_rect().position.y + 1)
+	bubble.position = Vector2(LEFT_W, b.global_position.y - get_global_rect().position.y + 1)
 	bubble.visible = true
 
 
@@ -340,17 +341,14 @@ func _left_hint(id: String) -> String:
 # ======================= build ring =======================
 func _build_ring() -> void:
 	var ring := BuildRing.new(); add_child(ring)
-	ring.anchor_top = 1.0; ring.anchor_bottom = 1.0; ring.offset_top = -224; ring.offset_bottom = 0
-	ring.offset_left = 0; ring.offset_right = 224
-	for l in LENSES:
-		var b := _frame_button("round52", "round52_on", l[3], 29, open.bind(l[1], l[2]), l[0])
-		_at(ring, b, l[4], Vector2(52, 52)); lens_buttons.append(b)
-	build_button = _frame_button("round116_on", "round116_on", "build", 64, open.bind("industry", "kombinate"),
+	ring.anchor_top = 1.0; ring.anchor_bottom = 1.0; ring.offset_top = -BuildRing.R; ring.offset_bottom = 0
+	ring.offset_left = 0; ring.offset_right = BuildRing.R
+	build_button = _frame_button("round116_on", "round116_on", "build", 72, open.bind("industry", "kombinate"),
 		"Build: expand and modernise Kombinate")
-	_at(ring, build_button, Vector2(22, 79), Vector2(116, 116))
-	var lbl := T.head("BUILD", 14, T.BAND); lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_at(ring, build_button, Vector2(20, 38), Vector2(128, 128))
+	var lbl := T.head("BUILD", 16, T.BAND); lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_constant_override("outline_size", 0)
-	_at(ring, lbl, Vector2(22, 199), Vector2(116, 20))
+	_at(ring, lbl, Vector2(20, 170), Vector2(128, 22))
 
 
 # ======================= hints =======================
@@ -400,7 +398,7 @@ func _notifications() -> void:
 	notif_box = VBoxContainer.new(); add_child(notif_box); right_bar = notif_box
 	notif_box.add_theme_constant_override("separation", 10)
 	notif_box.anchor_left = 1.0; notif_box.anchor_right = 1.0
-	notif_box.offset_left = -220; notif_box.offset_right = -10; notif_box.offset_top = 240
+	notif_box.offset_left = -220; notif_box.offset_right = -10; notif_box.offset_top = 262
 	notif_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
@@ -504,10 +502,10 @@ func close_info() -> void:
 		info_window.queue_free(); info_window = null
 
 
-## Kombinat window (prototype "Fenster: Kombinat"). back: callable for the « button.
-func open_kombinat(id: String, back: Callable = Callable()) -> void:
+## Kombinat window (prototype "Fenster: Kombinat").
+func open_kombinat(id: String) -> void:
 	var w = KombinatWindow.new()
-	w.setup(self, id, back)
+	w.setup(self, id)
 	_show_info(w)
 
 
@@ -599,9 +597,6 @@ func _update_active() -> void:
 			var pg: String = open_screen.current if "current" in open_screen else ""
 			on = e[3] == pg or (e[3] == "" and not _page_claimed(e[2], pg))
 		left_buttons[e[0]].active = on
-	for i in LENSES.size():
-		var l: Array = LENSES[i]
-		lens_buttons[i].active = (l[1] == side_id and side_panel != null) or (l[1] == open_id and open_screen != null and l[2] != "" and open_screen.current == l[2])
 
 
 ## True if another left-bar button owns this page (e.g. foreign/military belongs to Defence).

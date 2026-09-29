@@ -1,6 +1,6 @@
 extends Panel
 ## Info window of the prototype ("Fenster"): 560 px paper panel, dark red title band,
-## tab row with a « back button, content drawn with absolute positions like the prototype.
+## tab row, content drawn with absolute positions like the prototype.
 ## Subclasses implement build_content(y) and set `tab_names`.
 
 signal closed
@@ -15,7 +15,6 @@ var game
 var title := ""
 var tab_names: Array = []
 var tab := 0
-var back: Callable = Callable()
 var body: Control
 
 
@@ -24,8 +23,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-func base_setup(h, window_title: String, back_cb: Callable = Callable()) -> void:
-	hud = h; game = h.game; title = window_title; back = back_cb
+func base_setup(h, window_title: String) -> void:
+	hud = h; game = h.game; title = window_title
 	size = Vector2(W, 568); custom_minimum_size = size
 	refresh()
 
@@ -36,16 +35,8 @@ func refresh() -> void:
 	band.get_child(0).add_child(T.close_button(func(): closed.emit()))
 	at(self, band, Vector2(8, 8), Vector2(544, 44))
 	var y := 64.0
-	if tab_names.size() > 0 or back.is_valid():
-		var bk := Button.new(); bk.text = "«"; bk.disabled = not back.is_valid(); bk.focus_mode = Control.FOCUS_NONE
-		bk.add_theme_stylebox_override("normal", T.field(T.PAPER, T.PAPER_LINE, 0, 0))
-		bk.add_theme_stylebox_override("hover", T.field(Color("#f6ecd9"), T.GOLD, 0, 0))
-		bk.add_theme_stylebox_override("disabled", T.field(T.PAPER, T.PAPER_LINE, 0, 0))
-		bk.add_theme_font_override("font", T.font("bold")); bk.add_theme_font_size_override("font_size", 22)
-		bk.add_theme_color_override("font_color", T.MUTED); bk.add_theme_color_override("font_disabled_color", Color("#b9ab90"))
-		bk.tooltip_text = "Back"
-		bk.pressed.connect(func(): if back.is_valid(): back.call())
-		at(self, bk, Vector2(16, 64), Vector2(56, 44))
+	if tab_names.size() > 0:
+		var tw := (W - 32.0 - 4.0 * (tab_names.size() - 1)) / tab_names.size()
 		for i in tab_names.size():
 			var b := Button.new(); b.text = tab_names[i]; b.focus_mode = Control.FOCUS_NONE
 			var on := i == tab
@@ -54,7 +45,7 @@ func refresh() -> void:
 			b.add_theme_font_override("font", T.font("bold" if on else "body")); b.add_theme_font_size_override("font_size", 15)
 			b.add_theme_color_override("font_color", T.INK if on else T.FADED); b.add_theme_color_override("font_hover_color", T.INK)
 			b.pressed.connect(func(): tab = i; refresh())
-			at(self, b, Vector2(78 + i * 116, 64), Vector2(112, 34))
+			at(self, b, Vector2(16 + i * (tw + 4.0), 64), Vector2(tw, 34))
 		y = 125.0
 	var h := build_content(y)
 	size.y = maxf(h, 200.0); custom_minimum_size.y = size.y

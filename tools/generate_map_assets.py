@@ -144,7 +144,8 @@ def main():
         "geo": {"lon_a": a_, "lon_b": b, "lat_c": c, "lat_d": d,
                 "note": "x = (lon - lon_a) / lon_b ; y = (lat_c - lat) / lat_d"},
         "europe": {"size": [eu.width, eu.height], "scale": round(s, 4), "position": [round(float(pos[0]), 1), round(float(pos[1]), 1)]},
-        "zoom": {"europe_below": 0.13, "gdr_above": 0.19},
+        # crossfade above the camera's minimum zoom (~0.21 at 16:9, where the view fills the Europe map)
+        "zoom": {"europe_below": 0.23, "gdr_above": 0.29},
         "frame_pad_px": FRAME_PAD, "west_berlin_px": wb,
         "sea_color": SEA_HEX, "sea_color_political": "#e9ebef", "muted_alpha": 0.92,
         "neighbour_labels": [["FEDERAL REPUBLIC OF GERMANY", [9.55, 52.55]], ["POLAND", [15.75, 52.6]],

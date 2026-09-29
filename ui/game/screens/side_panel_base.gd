@@ -7,7 +7,7 @@ signal closed
 
 const T := preload("res://ui/game/game_theme.gd")
 const WIDTH := 640.0
-const LEFT := 100.0        # right edge of the HUD's left bar (prototype: 90 px)
+const LEFT := 114.0        # right edge of the HUD's left bar (hud.LEFT_W) + 10 px gap
 const SLIDE_TIME := 0.18
 
 var game
@@ -28,7 +28,7 @@ var msg_ok := true
 func setup(g, politics) -> void:
 	game = g; pol = politics
 	anchor_top = 0.0; anchor_bottom = 1.0; anchor_left = 0.0; anchor_right = 0.0
-	offset_top = 80; offset_bottom = -236   # between top bar and build ring
+	offset_top = 90; offset_bottom = -212   # between top bar and build ring
 	offset_left = -WIDTH; offset_right = 0.0
 	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 12); add_child(outer)
 	var head := HBoxContainer.new(); outer.add_child(head)

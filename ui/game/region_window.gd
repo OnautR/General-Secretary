@@ -43,7 +43,7 @@ func build_content(y: float) -> float:
 		b.clip_text = true; b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", 14); b.tooltip_text = "Open Kombinat window"
 		var kid: String = f["kombinat"]
-		b.pressed.connect(func(): hud.open_kombinat(kid, hud.show_region.bind(rid)))
+		b.pressed.connect(func(): hud.open_kombinat(kid))
 		at(self, b, Vector2(20, yy), Vector2(520, 28)); yy += 32.0
 	yy = maxf(yy + 14.0, 380.0)
 	var col := 20.0

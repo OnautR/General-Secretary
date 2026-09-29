@@ -21,9 +21,6 @@ func _initialize() -> void:
 		hud.open(e[2], e[3]); await process_frame
 		check(hud.left_buttons[e[0]].active, "left bar %s opens and is marked" % e[0])
 		hud.close_screen(); hud.close_side(); await process_frame
-	for i in hud.lens_buttons.size():
-		hud.lens_buttons[i].pressed.emit(); await process_frame
-		check(hud.open_screen != null or hud.side_panel != null, "lens %d opens a window" % i)
 		hud.close_screen(); hud.close_side()
 	hud._mode_pressed(1)
 	check(hud.map_view.mode_id == "output", "Industry button: output")
@@ -55,6 +52,16 @@ func _initialize() -> void:
 	check(hud.notif_box.get_child_count() <= hud.MAX_NOTIFICATIONS, "notifications capped at %d" % hud.MAX_NOTIFICATIONS)
 	var pe: float = hud._plan()
 	check(pe > 0.9 and pe < 1.1, "plan fulfilment estimate %.3f" % pe)
+	# camera: zoom-out stops inside the Europe map; at the start zoom the centre cannot drift off the GDR
+	var cam = main.get_node("World/Camera")
+	var start: Vector2 = cam.position
+	for i in 60: cam._zoom_at(1.0 / 1.12)
+	var half: Vector2 = cam.get_viewport_rect().size * 0.5 / cam.zoom.x
+	var view := Rect2(cam.position - half, half * 2.0)
+	check(is_equal_approx(cam.zoom.x, cam.zoom_min()) and hud.map_view.europe_rect.grow(0.5).encloses(view),
+		"zoom stops at %.3f with the view inside the map" % cam.zoom.x)
+	cam.zoom = Vector2.ONE * cam.START_ZOOM; cam.position = start + Vector2(2000, 1500); cam._after_move()
+	check(cam.position.distance_to(start) < 1.0, "no drift at start zoom: %s" % (cam.position - start))
 	hud._speed_pressed(2); check(main.clock.speed == 2, "clock: fast")
 	hud._speed_pressed(2); check(main.clock.speed == 3, "clock: fast again = very fast")
 	hud._speed_pressed(0); check(main.clock.speed == 0, "clock: pause")

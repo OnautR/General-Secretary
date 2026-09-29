@@ -1,9 +1,9 @@
 extends Control
 ## Quarter disc of paper in the lower left corner (prototype "Bau-Menü"): holds the
-## big BUILD button and the four lens buttons. Only the disc itself catches the mouse.
+## big BUILD button. Only the disc itself catches the mouse.
 
 const PAPER := preload("res://art/ui/paper.jpg")
-const R := 224.0
+const R := 200.0
 
 
 func _ready() -> void:

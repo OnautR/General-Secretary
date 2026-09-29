@@ -18,15 +18,15 @@ Screenshot of the prototype scene: `docs/screenshots/game_main.png`.
 
 | Area (prototype name) | Content |
 |---|---|
-| Top bar (Kopfleiste) | paper strip, ragged lower edge. Left: menu cog · **state budget** (brass M, this year's balance; gold bar = surplus, red bar = deficit, scale 10 % of revenue; change vs. last year) · **Western debt** (red bar = debt ratio of the credit freeze at 1.5; change this year) · date field with 40 year ticks · mood (Plattenbau). Right of centre: national income (M in wreath) + growth · plan fulfilment (plan "5") · Moscow · Politbüro. All values: weekly estimate; tooltips explain. |
+| Top bar (Kopfleiste) | paper strip (72 px, enlarged from the prototype's 62), ragged lower edge. Left: menu cog · **state budget** (brass M centred on the value and its bar; this year's balance; gold bar = surplus, red bar = deficit, scale 10 % of revenue; change vs. last year) · **Western debt** (red bar = debt ratio of the credit freeze at 1.5; change this year) · date field with 40 year ticks · mood (Plattenbau). Right of centre: national income (M in wreath) + growth · plan fulfilment (plan "5") · Moscow · Politbüro. All values: weekly estimate; tooltips explain. |
 | Coat of arms | centred, reaching over the bar (not clickable) |
-| Commander's clock | top right = game speed: pause · normal · fast (click again: very fast). Active button has an amber ring. |
-| Left bar | seven buttons: Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living). Red badges: works below capacity, Politbüro demands, tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
-| Build ring | lower left: BUILD (→ Industry/Kombinate) and four lenses: Politics (new bill), Diplomacy (Eastern bloc), Security (military & border), Economy (resource balance). |
+| Commander's clock | top right (scaled 1.1× from the prototype) = game speed: pause · normal · fast (click again: very fast). Active button has an amber ring. |
+| Left bar | seven 72 px buttons (prototype: 62 px): Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living). Red badges: works below capacity, Politbüro demands, tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
+| Build ring | lower left: the big BUILD button (→ Industry/Kombinate). The prototype's four lens buttons were removed – the left bar opens the same screens. |
 | Hints | round buttons bottom centre: resource shortage, bill demanded, credit freeze, plan fulfilled / behind, bad status. Click opens the matching screen. |
 | Notifications | paper cards under the clock (max. 6, newest on top); `hud.notify(title, text, kind, action)`, kind = bad · good · politburo · info. |
 | Map modes | panel lower right: "Map: …", legend (14 swatches or categories), seven buttons: Plan fulfilment · Industry (output → leading industry → modernisation → productivity) · Resources · Energy (energy & fuels → pollution) · Transport · Population · Security (mood). Clicking the active button again switches to its next mode. |
-| Kombinat window | `kombinat_window.gd`, prototype "Fenster: Kombinat" (560 px, right of centre). Tabs Overview · Production · Workforce · Expansion, « back. Overview: output + change per year, plan fulfilment, workforce bar (= capacity in use), demand per input (covered / from reserves / short), expansion under way with striped progress, actions **Expand** (largest free works) and **Modernise** (most outdated free works), ✓ closes. Opened from Industry → Details and from the region window. |
+| Kombinat window | `kombinat_window.gd`, prototype "Fenster: Kombinat" (560 px, right of centre). Tabs Overview · Production · Workforce · Expansion. Overview: output + change per year, plan fulfilment, workforce bar (= capacity in use), demand per input (covered / from reserves / short), expansion under way with striped progress, actions **Expand** (largest free works) and **Modernise** (most outdated free works), ✓ closes. Opened from Industry → Details and from the region window. |
 | Region window | `region_window.gd`, same frame; opens on a map click: output, plan, workforce, population & mood, transport bar, Kombinate (click → Kombinat window), regional projects. |
 | Screens | modal (centred) and side panels (slide in right of the left bar, between top bar and build ring); Esc closes the top-most window. |
 
@@ -125,5 +125,8 @@ Two layers, cross-faded by zoom (thresholds in `art/map/map_layout.json`):
   its region's map-mode colour (palette texture, one colour per Bezirk) and highlights the Bezirk under the mouse.
   Clicking reads the mask → exact Bezirk → region. Works and deposits are placed by lon/lat (rough fit).
 - **Zoomed out** (mouse wheel back): the Europe overview. Not clickable; the GDR map fades out.
+- **Camera** (`map_camera.gd`): the wheel zooms towards the cursor. Zoom-out stops where the view still fills the
+  Europe map (no map edge visible). The camera centre stays over the GDR (+300 world units); that area shrinks as you
+  zoom out, so zooming in at one spot and out at another cannot walk the view across the map. Drag / WASD still pan.
   Both maps are aligned, so zooming is continuous. The faded Europe map also frames the GDR when zoomed in.
 Signals: `region_clicked(id)`, `region_hovered(id)`, `bezirk_clicked(id)`. Assets: `art/map/README.md`.

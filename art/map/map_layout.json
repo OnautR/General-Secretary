@@ -133,8 +133,8 @@
   ]
  },
  "zoom": {
-  "europe_below": 0.13,
-  "gdr_above": 0.19
+  "europe_below": 0.23,
+  "gdr_above": 0.29
  },
  "frame_pad_px": 24,
  "west_berlin_px": [

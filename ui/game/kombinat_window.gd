@@ -10,10 +10,10 @@ const TYPE_NAMES := {"modernise": "Modernisation", "expand": "Expansion"}
 var kid := ""
 
 
-func setup(h, kombinat_id: String, back_cb: Callable = Callable()) -> void:
+func setup(h, kombinat_id: String) -> void:
 	kid = kombinat_id
 	tab_names = ["Overview", "Production", "Workforce", "Expansion"]
-	base_setup(h, _k(h.game)["name"], back_cb)
+	base_setup(h, _k(h.game)["name"])
 
 
 func _k(g = null) -> Dictionary:
