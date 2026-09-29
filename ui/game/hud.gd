@@ -225,9 +225,19 @@ func _top_bar() -> void:
 	arms.offset_top = 2; arms.offset_bottom = 177
 	var arms_tex := T.ui_tex("wappen")
 	arms.draw.connect(func():
+		var hov: bool = arms.get_meta("hover", false)
+		if hov: arms.draw_circle(arms.size * 0.5, arms.size.x * 0.5 + 2.0, Color(1.0, 0.82, 0.4, 0.35))
 		arms.draw_texture_rect(arms_tex, Rect2(Vector2(0, 3), arms.size), false, Color(0, 0, 0, 0.3))
-		arms.draw_texture_rect(arms_tex, Rect2(Vector2.ZERO, arms.size), false))
-	arms.tooltip_text = ""
+		arms.draw_texture_rect(arms_tex, Rect2(Vector2.ZERO, arms.size), false, Color(1.08, 1.05, 1.0) if hov else Color.WHITE))
+	# the coat of arms opens the Politbüro chamber
+	arms.mouse_filter = Control.MOUSE_FILTER_STOP; arms.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	arms.tooltip_text = "Politbüro – the chamber, bills and factions"
+	arms.mouse_entered.connect(func(): arms.set_meta("hover", true); arms.queue_redraw())
+	arms.mouse_exited.connect(func(): arms.set_meta("hover", false); arms.queue_redraw())
+	arms.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT \
+			and e.position.distance_to(arms.size * 0.5) <= arms.size.x * 0.5:
+			open("politburo", "chamber"); arms.accept_event())
 	# commander's clock = game speed (top right)
 	clock_box = Control.new(); add_child(clock_box); clock_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clock_box.anchor_left = 1.0; clock_box.anchor_right = 1.0
@@ -330,7 +340,10 @@ func _left_hint(id: String) -> String:
 		"economy": return "National income %s bn M, growth %s %%" % [T.money(cur.get("NI", 0.0)), T.signed(float(cur.get("g", 0.0)) * 100.0)]
 		"politburo":
 			var d := _demands()
-			return ("%d member%s demand%s a bill" % [d, "" if d == 1 else "s", "s" if d == 1 else ""]) if d > 0 else "Bills, policies and members"
+			if d > 0: return "%d faction%s demand%s a bill" % [d, "" if d == 1 else "s", "s" if d == 1 else ""]
+			var act: Array = pol.active_bills()
+			if act.size() > 0: return "%d bill%s – session %s" % [act.size(), "" if act.size() == 1 else "s", pol.date_text(int(act[0]["session"]))]
+			return "The chamber, bills and factions"
 		"foreign": return "Cold War tension %.0f of 100" % float(cur.get("tension", 0.0))
 		"defence": return "Military and border (tension %.0f)" % float(cur.get("tension", 0.0))
 		"trade": return "Debt ratio %.2f – credit freeze at 1.50" % float(cur.get("DQ", 0.0))

@@ -92,9 +92,17 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
 - **Resources** (side): tabs Balance (one stacked bar per resource: domestic, plan import, extra RGW, from stock, shortage) and Deposits (grouped by resource, reserves bar, years left, Bezirk).
 - **Trade** (side): one tab per market; account tiles (debt/reserves or clearing balance), trade size in lots, goods and resources as cards with Buy/Sell (+ Export from production for consumer goods). Prices in tooltips.
 
-- **Politbüro** (`screens/politburo_screen.gd`): Overview · Bills · New bill · Policies in force · Members · Demands.
-  Each page shows one thing: bill list left + detail right; lobbying is folded per faction;
-  new bills go category → policy → target level.
+- **Politbüro** (`screens/politburo_screen.gd`, logic `core/politics.gd`): opens from the left bar **or a click on the
+  coat of arms**. Pages: Chamber · Draft a bill · Cadres · Pledges & demands · Laws.
+  - *Chamber*: seat diagram (`proto/hemicycle.gd`) – the 20 Politbüro members in the two inner rings (initials,
+    clickable), the 150 Central Committee seats in six outer rings, one wedge per faction (Economists, Ideologues,
+    your cadres, Moscow loyalists, Security; left → right), you on the podium with the tally. With a bill:
+    filled seat = for, hollow = against; gold dot = won over, black tag = Stasi file, red cross = enemy.
+    Key figures (backing, climate of fear, Stasi capacity, Moscow, your ZK cadres), faction legend, the bill card
+    (stage track `proto/stage_track.gd`, expected tally, ZK forecast, session date, convene / postpone / withdraw,
+    faction deals) and the member card of the clicked seat (projected vote with reasons, lobbying with chances and costs).
+  - *Draft a bill*: category → policy → target level → framing, with a live preview of the vote in the diagram.
+  - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
   Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions).
 - **Economy** (modal): Overview (tiles + national income, growth, satisfaction/loyalty with unrest line, debt ratio with credit-freeze line) · Income & growth (output, consumption vs. investment, modernisation & logistics, plan fulfilment, growth sources as bars) · Budget & debt (revenue vs. spending, balance & overhang, debt vs. export earnings, subsidies) · Population & living (population, emigration, living conditions vs. expectations, housing) · Plan & levers (the six core levers with explanations).

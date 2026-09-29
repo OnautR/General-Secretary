@@ -1,5 +1,5 @@
 {
- "_note": "Politbüro members. Only faction leaders (and you) are real people; everyone else is a placeholder. Real people get no invented compromising traits. loyalty = toward you (0–100), discipline = tendency to vote with the faction leader. Faction stances per policy kind come from data/politburo.json. agenda = demands the faction raises under pressure. conditions = state of the country that raises discontent (checked yearly).",
+ "_note": "Politbüro members. Only faction leaders (and you) are real people; everyone else is a placeholder. Real people get no invented compromising traits. loyalty = toward you (0–100), discipline = tendency to vote with the faction leader. Faction stances per policy kind come from data/politburo.json. agenda = demands the faction raises under pressure. conditions = state of the country that raises discontent (checked yearly). framings = the argument a bill is presented with (appeal per faction; weaker if the policy kind is not in fits). zk = Central Committee seats per faction (GS = the General Secretary's own cadres) and party congress years. Tuning: see core/politics.gd.",
  "factions": {
   "ECON": {
    "leader": "MITTAG",
@@ -385,7 +385,6 @@
   }
  ],
  "params": {
-  "sessions_per_year": 3,
   "start_discontent": 30,
   "discontent_memory": 0.6,
   "discontent_base": 30,
@@ -399,12 +398,7 @@
   "demand_fulfilled_discontent": -15,
   "demand_fulfilled_loyalty": 6,
   "persuade_base": 0.45,
-  "persuade_cost_backing": 1.0,
   "persuade_fail_loyalty": -2,
-  "patronage_base": 0.8,
-  "patronage_cost_raw": 0.3,
-  "blackmail_base": 0.85,
-  "blackmail_backlash": 0.2,
   "backlash_loyalty": -30,
   "backlash_discontent": 15,
   "backlash_backing": -5,
@@ -413,12 +407,137 @@
   "moscow_cost_relations": 4.0,
   "follow_threshold": 1.5,
   "discipline_follow": 0.6,
-  "loser_loyalty": -3,
   "winner_loyalty": 1,
-  "files_start": 1,
-  "files_per_year": 1,
-  "files_per_repression": 3,
   "coup_backing": 25,
-  "coup_factions": 2
+  "coup_factions": 2,
+  "session_every": 28,
+  "session_offset": 20,
+  "session_lead": 10,
+  "max_open_bills": 3,
+  "persuade_cost_backing": 2,
+  "favour_base": 0.7,
+  "favour_cost_vm": 0.02,
+  "kompromat_success": 0.95,
+  "kompromat_loyalty": -10,
+  "kompromat_climate": 12,
+  "kompromat_backlash": 0.2,
+  "framing_misfit": 0.4,
+  "deal_bonus": 2.5,
+  "climate_start": 10,
+  "climate_decay": 10,
+  "climate_persuade_div": 400,
+  "stasi_start": 2,
+  "stasi_per_year": 1,
+  "stasi_per_repression": 3,
+  "stasi_max": 6,
+  "stasi_find_secrets": 0.9,
+  "stasi_find_other": 0.3,
+  "stasi_warn": 0.35,
+  "stasi_warn_loyalty": 40,
+  "stasi_warn_penalty": -8,
+  "postpone_cost": 2,
+  "convene_cost": 4,
+  "defeat_backing": -4,
+  "zk_defeat_backing": -8,
+  "dissent_loyalty": -3,
+  "law_against_line": 5,
+  "promote_seats": 3,
+  "promote_cost": 5,
+  "promote_discontent": 6,
+  "zk_min_seats": 6,
+  "retire_cost": 10,
+  "retire_climate": 15,
+  "retire_discontent": 12,
+  "successor_loyalty": 70,
+  "congress_pb_div": 200,
+  "pledge_kept_discontent": -10,
+  "pledge_kept_loyalty": 4,
+  "pledge_broken_discontent": 25,
+  "pledge_broken_loyalty": -10
+ },
+ "framings": [
+  {
+   "id": "none",
+   "name": "Plain proposal",
+   "description": "No particular argument.",
+   "appeal": {},
+   "fits": []
+  },
+  {
+   "id": "necessity",
+   "name": "Economic necessity",
+   "description": "Numbers, efficiency, the plan. Wins the economists, irritates the ideologues.",
+   "appeal": {
+    "ECON": 1.0,
+    "IDEO": -0.5
+   },
+   "fits": [
+    "Economic reform",
+    "Structural reform",
+    "Hard currency",
+    "Programme",
+    "Purchasing power",
+    "Ownership"
+   ]
+  },
+  {
+   "id": "principle",
+   "name": "Socialist principle",
+   "description": "The party line and the working class. Wins the ideologues, bores the economists.",
+   "appeal": {
+    "IDEO": 1.0,
+    "ECON": -0.5
+   },
+   "fits": [
+    "Social policy",
+    "Programme",
+    "Hardline",
+    "Ownership"
+   ]
+  },
+  {
+   "id": "security",
+   "name": "State security",
+   "description": "Order, vigilance, the class enemy. Wins the security apparatus, worries the economists.",
+   "appeal": {
+    "SEC": 1.0,
+    "ECON": -0.5
+   },
+   "fits": [
+    "Hardline",
+    "Hard currency",
+    "Social policy"
+   ]
+  },
+  {
+   "id": "fraternal",
+   "name": "The Soviet example",
+   "description": "As practised by our Soviet friends. Wins the Moscow loyalists.",
+   "appeal": {
+    "MOS": 1.0,
+    "SEC": 0.25,
+    "ECON": -0.25
+   },
+   "fits": [
+    "Hardline",
+    "Programme",
+    "Structural reform",
+    "Social policy"
+   ]
+  }
+ ],
+ "zk": {
+  "seats": {
+   "ECON": 32,
+   "IDEO": 40,
+   "GS": 28,
+   "MOS": 22,
+   "SEC": 28
+  },
+  "congress_years": [
+   1976,
+   1981,
+   1986
+  ]
  }
 }

@@ -1,252 +1,544 @@
 extends "res://ui/game/screens/screen_base.gd"
-## Politbüro & policy screen. Submenus keep each view small:
-##   Overview  – your standing, factions (backing, discontent, demands)
-##   Bills     – bill list (left) + selected bill (right): vote by faction, lobby per faction
-##   New bill  – category → policy → target level → draft
-##   Policies  – what is in force now
-##   Members   – all members, filter by faction, detail with traits
-##   Demands   – open faction demands
-## Logic lives in the Politics class (ui/panels/laws_panel.gd) and core/game.gd.
+## Politbüro screen. Pages:
+##   Chamber      – seat diagram (Politbüro + Central Committee by faction), the bill under way with its
+##                  stages, tally and session date, faction deals, and the member card of the clicked seat
+##                  (projected vote with reasons, persuade / favours / Moscow / Stasi / kompromat)
+##   Draft a bill – category → policy → target level → framing, with a live preview of the vote
+##   Cadres       – Central Committee seats (promote your cadres), members (retire "for health reasons")
+##   Pledges & demands
+##   Laws         – policies in force and the history of bills
+## Logic: core/politics.gd.
 
-const ACTION_NAMES := {"persuade": "Persuade", "patronage": "Favours", "blackmail": "Blackmail", "moscow": "Moscow"}
+const Politics := preload("res://core/politics.gd")
+const Hemicycle := preload("res://ui/game/proto/hemicycle.gd")
+const StageTrack := preload("res://ui/game/proto/stage_track.gd")
 const KIND_ORDER := ["Structural reform", "Ownership", "Hard currency", "Purchasing power", "Economic reform", "Programme", "Social policy", "Hardline"]
+const SHORT := {"ECON": "Economists", "IDEO": "Ideologues", "GS": "Your cadres", "MOS": "Moscow loyalists", "SEC": "Security"}
+const ACTION_TIPS := {
+	"persuade": "Arguments over a cognac in Wandlitz. Costs backing; fails more often the harder he is against it and the more fearful the climate.",
+	"favour": "A Volvo, a dacha, a son's university place – paid in Western goods (hard currency). Ambitious members expect more.",
+	"moscow": "The Soviet ambassador gives him a call. Only for members close to Moscow; once per bill; costs Moscow relations.",
+	"kompromat": "Put the Stasi file on the table. Almost certain – but he will hate you, the climate of fear rises, and it may backfire."}
 
 var sel_bill := -1
-var open_faction := ""
+var sel_member := ""
 var sel_kind := ""
 var sel_topic := []        # [key, is_module]
 var sel_level := 1
-var member_filter := ""
-var sel_member := ""
+var sel_framing := "none"
 var msg := ""
+var msg_ok := true
+var _sig := ""
+var _anim := ""
+var _session_label: Label
 
 
 func build() -> void:
 	title = "Politbüro"; icon_name = "politburo"; subtitle = "Central Committee of the SED – bills, factions and members"
-	add_page("overview", "Overview", _overview)
-	add_page("bills", "Bills", _bills)
-	add_page("new", "New bill", _new_bill)
-	add_page("policies", "Policies in force", _policies)
-	add_page("members", "Members", _members)
-	add_page("demands", "Demands", _demands)
+	custom_minimum_size = Vector2(1600, 900)
+	add_page("chamber", "Chamber", _chamber)
+	add_page("new", "Draft a bill", _new_bill)
+	add_page("cadres", "Cadres", _cadres)
+	add_page("demands", "Pledges & demands", _demands)
+	add_page("laws", "Laws", _laws)
+
+
+## Rebuild only when something visible changed (the HUD refreshes every game week).
+func refresh() -> void:
+	var sg := _signature()
+	if sg == _sig:
+		_update_live(); return
+	_sig = sg
+	super.refresh()
+
+
+func _signature() -> String:
+	var s: Dictionary = pol.st()
+	var loy := []
+	for id in s["members"]: loy.append(roundi(float(s["members"][id]["loyalty"])))
+	var bills := []
+	for b in s["bills"]: bills.append([b["id"], b["stage"], b["won"].size(), b["tried"].size(), b["deals"].size(), b["session"]])
+	var f := []
+	for k in s["factions"]: f.append([roundi(float(s["factions"][k]["discontent"])), s["factions"][k]["demand"].is_empty()])
+	return JSON.stringify([current, sel_bill, sel_member, sel_kind, sel_topic, sel_level, sel_framing, msg, loy, bills, f, s["zk"],
+		s["pledges"].size(), roundi(float(s["climate"])), s["stasi"], roundi(float(game.macro()["PB"])), roundi(float(game.macro()["MB"])), game.year()])
+
+
+func _update_live() -> void:
+	if is_instance_valid(_session_label):
+		var b := _current_bill()
+		if not b.is_empty() and b["stage"] == "consultation": _session_label.text = _session_text(b)
 
 
 func _act(r: Dictionary) -> void:
-	if r.has("success"): msg = "Success." if r["success"] else "Failed."
-	else: msg = "" if r["ok"] else r["error"]
+	if r.has("success"):
+		msg_ok = r["success"]
+		msg = "Success." if r["success"] else ("It backfired!" if r.get("backlash", false) else "No luck.")
+	elif r.has("found"):
+		msg_ok = r["found"]
+		msg = "The Stasi opened a file." if r["found"] else ("Mielke warned him!" if r.get("leaked", false) else "The Stasi found nothing.")
+	else:
+		msg_ok = r["ok"]; msg = "" if r["ok"] else str(r["error"])
 	game.state_changed.emit()
 
 
-func _draft(key: String, is_module: bool, level: int) -> void:
-	var r: Dictionary = pol.draft(key, is_module, level)
-	if r["ok"]:
-		sel_bill = int(pol.st()["bills"][-1]["id"])
-		show_page("bills")
-		game.state_changed.emit()
-	else:
-		_act(r)
+func _current_bill() -> Dictionary:
+	var b: Dictionary = pol.bill(sel_bill)
+	if not b.is_empty(): return b
+	var act: Array = pol.active_bills()
+	if act.size() > 0:
+		sel_bill = int(act[0]["id"]); return act[0]
+	return {}
+
+
+func _session_text(b: Dictionary) -> String:
+	var days: int = int(b["session"]) - pol.now()
+	return "Politbüro session on Tuesday, %s – %s" % [pol.date_text(int(b["session"])), "today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)]
+
+
+# ---------------- small building blocks ----------------
+func _card(parent: Control, stripe: Color = Color.TRANSPARENT) -> VBoxContainer:
+	var p := PanelContainer.new()
+	var sb: StyleBox = T.field(T.PAPER_DARK, T.PAPER_LINE, 14, 12)
+	p.add_theme_stylebox_override("panel", sb)
+	parent.add_child(p)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); p.add_child(h)
+	if stripe != Color.TRANSPARENT:
+		var r := ColorRect.new(); r.color = stripe; r.custom_minimum_size.x = 4; h.add_child(r)
+	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); h.add_child(v)
+	return v
+
+
+func _portrait(id: String, d: float) -> Control:
+	var c := Control.new(); c.custom_minimum_size = Vector2(d, d); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f: String = pol.member_def(id)["faction"]
+	var col: Color = Hemicycle.color(f)
+	var tx: String = pol.initials(id)
+	c.draw.connect(func():
+		var m := Vector2(d, d) * 0.5
+		c.draw_circle(m + Vector2(0, 2), d * 0.5, Color(0, 0, 0, 0.18))
+		c.draw_circle(m, d * 0.5, col)
+		c.draw_arc(m, d * 0.5 - 1.5, 0, TAU, 48, col.darkened(0.35), 2.0, true)
+		c.draw_arc(m, d * 0.5 - 5.0, 0, TAU, 48, Color(1, 1, 1, 0.25), 1.0, true)
+		var fs := int(d * 0.36)
+		c.draw_string(T.font("head"), Vector2(0, m.y + fs * 0.36), tx, HORIZONTAL_ALIGNMENT_CENTER, d, fs, T.CREAM))
+	return c
+
+
+func _chip(text: String, col: Color, tip: String = "") -> Label:
+	var l := T.label(text, 12, col)
+	l.add_theme_stylebox_override("normal", T.field(Color(col, 0.08), Color(col, 0.55), 7, 1))
+	l.add_theme_font_override("font", T.font("bold"))
+	if tip != "": l.tooltip_text = tip; l.mouse_filter = Control.MOUSE_FILTER_STOP
+	return l
+
+
+## Button that keeps its own width inside a VBox.
+func _add_button(parent: Control, b: Button) -> Button:
+	var h := HBoxContainer.new(); parent.add_child(h); h.add_child(b)
+	return b
+
+
+func _small_button(text: String, cb: Callable, tip: String = "", primary: bool = false) -> Button:
+	var b := T.action_button(text, cb, primary, 0, 34)
+	b.add_theme_font_size_override("font_size", 14); b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip
+	return b
 
 
 func _message(parent: Control) -> void:
 	if msg != "":
-		parent.add_child(T.label(msg, 14, T.BAD if msg != "Success." else T.GOOD))
+		parent.add_child(T.label_bold(msg, 15, T.GOOD if msg_ok else T.BAD))
 		msg = ""
 
 
-func _topic_def(key: String, is_module: bool) -> Dictionary:
-	return game.reg.module(key) if is_module else game.reg.policy(key)
-
-
-# ---------------- Overview ----------------
-func _overview(c: Control) -> void:
+# ---------------- Chamber ----------------
+func _chamber(c: Control) -> void:
 	var s: Dictionary = pol.st()
-	var head := T.rich("Your backing (political capital): [b]%.0f[/b]    Sessions left in %d: [b]%d[/b]    Stasi files: [b]%.0f[/b]    Moscow relations: [b]%.0f[/b]" % [
-		game.macro()["PB"], game.year() + 1, pol.sessions_left(), s["files"], game.macro()["MB"]], 15)
-	c.add_child(head)
+	var b := _current_bill()
 	if pol.coup_risk():
-		c.add_child(T.label("Coup risk: several factions have turned against you.", 16, T.BAD))
-	section(c, "Factions")
-	var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 16); c.add_child(grid)
-	for f in pol.cfg["factions"]:
-		var card := PanelContainer.new(); card.custom_minimum_size = Vector2(420, 150); grid.add_child(card)
-		var v := VBoxContainer.new(); card.add_child(v)
-		v.add_child(T.label(pol.faction_name(f), 17))
-		v.add_child(T.label("Leader: %s · %d members" % [pol.member_def(pol.cfg["factions"][f]["leader"])["name"], pol.faction_members(f).size()], 13, T.MUTED))
-		var fs: Dictionary = s["factions"][f]
-		for row in [["Backing", pol.faction_backing(f), T.GOOD], ["Discontent", float(fs["discontent"]), T.BAD]]:
-			var h := HBoxContainer.new(); v.add_child(h)
-			var l := T.label("%s %.0f" % [row[0], row[1]], 13); l.custom_minimum_size.x = 120; h.add_child(l)
-			h.add_child(T.bar(row[1], 100.0, row[2], 240))
-		if not fs["demand"].is_empty():
-			v.add_child(T.label("Demand: " + fs["demand"]["item"]["text"], 13, T.BAD))
-		var b := HBoxContainer.new(); v.add_child(b)
-		b.add_child(T.button("Members", func(): member_filter = f; show_page("members")))
-		if not fs["demand"].is_empty():
-			b.add_child(T.button("Demands", func(): show_page("demands")))
-
-
-# ---------------- Bills ----------------
-func _bills(c: Control) -> void:
-	_message(c)
-	var bills: Array = pol.st()["bills"]
-	if bills.is_empty():
-		c.add_child(T.label("No bills yet.", 14, T.MUTED))
-		c.add_child(T.button("Draft a new bill", func(): show_page("new")))
-		return
-	if sel_bill == -1 or not bills.any(func(b): return int(b["id"]) == sel_bill):
-		sel_bill = int(bills[-1]["id"])
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16); c.add_child(row)
-	var list := VBoxContainer.new(); list.custom_minimum_size.x = 260; row.add_child(list)
-	var rev := bills.duplicate(); rev.reverse()
-	for b in rev:
-		var name: String = _topic_def(b["key"], b["is_module"])["name"]
-		var btn := T.button("#%d %s\n→ level %d · %s" % [b["id"], name.left(26), b["level"], b["stage"]], func(): sel_bill = int(b["id"]); open_faction = ""; refresh())
-		btn.toggle_mode = true; btn.set_pressed_no_signal(int(b["id"]) == sel_bill); btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		list.add_child(btn)
-	var detail := VBoxContainer.new(); detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(detail)
-	for b in bills:
-		if int(b["id"]) == sel_bill: _bill_detail(detail, b)
-
-
-func _bill_detail(c: Control, b: Dictionary) -> void:
-	var d := _topic_def(b["key"], b["is_module"])
-	c.add_child(T.label("%s → level %d" % [d["name"], b["level"]], 18))
-	c.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), d["description"]], 13))
-	c.add_child(T.label("Stage: " + b["stage"].to_upper(), 14, T.ACCENT))
-	if b["stage"] != "draft":
-		c.add_child(T.rich(" · ".join(b["log"]), 13))
-		return
-	var v: Dictionary = pol.votes(b)
-	var yes := 0
-	for id in v: if v[id]: yes += 1
-	c.add_child(T.rich("Expected vote: [b]%d / %d[/b] (needs %d)" % [yes, v.size(), v.size() / 2 + 1], 15))
-	c.add_child(T.bar(yes, v.size(), T.GOOD if yes * 2 > v.size() else T.BAD, 420))
-	for f in pol.cfg["factions"]:
+		c.add_child(T.label_bold("Coup risk: several factions have turned against you.", 16, T.BAD))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 22); c.add_child(row)
+	var left := VBoxContainer.new(); left.custom_minimum_size.x = 800; left.add_theme_constant_override("separation", 10); row.add_child(left)
+	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 12); row.add_child(right)
+	# key figures
+	var strip := HBoxContainer.new(); strip.add_theme_constant_override("separation", 10); left.add_child(strip)
+	var clim := float(s["climate"])
+	var tiles := [
+		["Backing", "%.0f" % float(game.macro()["PB"]), T.INK, "Your political capital. Spent on persuasion, extraordinary sessions, cadre policy."],
+		["Climate of fear", "%.0f" % clim, T.BAD if clim >= 50.0 else (T.WARN if clim >= 25.0 else T.GOOD), "Kompromat and purges raise it (−%d a year). The more fearful the Politbüro, the less arguments work." % int(pol.p["climate_decay"])],
+		["Stasi capacity", "%d / %d" % [int(s["stasi"]), int(pol.p["stasi_max"])], T.INK, "Investigations left. +%d a year, more with the surveillance build-up." % int(pol.p["stasi_per_year"])],
+		["Moscow", "%.0f" % float(game.macro()["MB"]), T.INK, "Relations with Moscow. A call from Moscow costs %d." % int(pol.p["moscow_cost_relations"])],
+		["ZK cadres", "%d / %d" % [int(s["zk"]["GS"]), pol.zk_total()], Hemicycle.color("GS").darkened(0.3), "Central Committee seats held by your own cadres – they always vote for you."]]
+	for t in tiles:
+		var tl := T.tile(t[0], t[1], t[2], 146); tl.tooltip_text = t[3]; strip.add_child(tl)
+	# seat diagram
+	var hc := Hemicycle.new(); hc.pol = pol; hc.custom_minimum_size = Vector2(800, 440)
+	if not b.is_empty():
+		var v: Dictionary = b["result"]["votes"] if b["stage"] != "consultation" and b["result"].has("votes") else pol.votes(b)
+		hc.votes = v
+		hc.zk_yes = b["result"]["zk"] if b["result"].has("zk") and b["stage"] != "consultation" else pol.zk_votes(v)
+	hc.selected = sel_member
+	hc.seat_clicked.connect(func(id): sel_member = "" if sel_member == id else id; refresh())
+	var ak := "%d:%s" % [int(b.get("id", -1)), b.get("stage", "")]
+	if ak != _anim:
+		_anim = ak; hc.animate()
+	left.add_child(hc)
+	# faction legend
+	var leg := HBoxContainer.new(); leg.add_theme_constant_override("separation", 8); left.add_child(leg)
+	var v2: Dictionary = hc.votes
+	for f in Hemicycle.ORDER:
+		var col: Color = Hemicycle.color(f)
+		var card := _card(leg, col); card.get_parent().get_parent().custom_minimum_size.x = 153
+		card.get_parent().get_parent().tooltip_text = pol.faction_name(f) + ("" if f == "GS" else "\nLeader: " + pol.member_name(pol.faction_leader(f)))
+		card.add_child(T.label_bold(SHORT[f], 14, col.darkened(0.2)))
 		var ids: Array = pol.faction_members(f)
-		var fy := 0
-		for id in ids: if v[id]: fy += 1
-		var h := HBoxContainer.new(); c.add_child(h)
-		var l := T.label("%s: %d / %d for" % [pol.faction_name(f), fy, ids.size()], 14, T.GOOD if fy * 2 > ids.size() else T.BAD)
-		l.custom_minimum_size.x = 300; h.add_child(l)
-		if fy < ids.size():
-			h.add_child(T.button("Hide lobbying" if open_faction == f else "Lobby this faction", func(): open_faction = "" if open_faction == f else f; refresh()))
-		if open_faction == f:
-			for id in ids:
-				if v[id] or pol.st()["members"][id]["enemy"]: continue
-				var mrow := HBoxContainer.new(); c.add_child(mrow)
-				var ml := T.label("      %s (loyalty %.0f)" % [pol.member_def(id)["name"], pol.st()["members"][id]["loyalty"]], 13); ml.custom_minimum_size.x = 380; mrow.add_child(ml)
-				var ch: Dictionary = pol.chances(id, b)
-				for a in ["persuade", "patronage", "blackmail", "moscow"]:
-					if ch[a] < 0.0 or b["tried"].has(id + ":" + a): continue
-					mrow.add_child(T.button("%s %d%%" % [ACTION_NAMES[a], roundi(ch[a] * 100.0)], func(): _act(pol.lobby(b, id, a))))
-	var actions := HBoxContainer.new(); c.add_child(actions)
-	actions.add_child(T.button("Put to vote", func(): _act(pol.vote(b)), 160))
-	actions.add_child(T.button("Withdraw", func(): b["stage"] = "rejected"; b["log"].append("Withdrawn"); _act({"ok": true})))
-	c.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), " · ".join(b["log"])], 12))
+		var line := "ZK %d" % int(s["zk"].get(f, 0))
+		if ids.size() > 0: line = "PB %d · " % ids.size() + line
+		card.add_child(T.label(line, 13, T.MUTED))
+		if not v2.is_empty() and ids.size() > 0:
+			var y := 0
+			for id in ids: if v2.get(id, false): y += 1
+			card.add_child(T.label_bold("%d of %d for" % [y, ids.size()], 13, T.GOOD if y * 2 > ids.size() else T.BAD))
+		if f != "GS":
+			var disc := float(s["factions"][f]["discontent"])
+			var db := T.bar(disc, 100.0, T.BAD, 120); db.custom_minimum_size.y = 8; db.tooltip_text = "Discontent %.0f" % disc
+			card.add_child(db)
+			if not s["factions"][f]["demand"].is_empty(): card.add_child(_chip("DEMAND", T.BAD, s["factions"][f]["demand"]["item"]["text"]))
+	# right column: bill and member
+	_message(right)
+	_bill_tabs(right)
+	if b.is_empty():
+		var e := _card(right)
+		e.add_child(T.head("No bill on the agenda", 18))
+		e.add_child(T.rich("[color=#%s]Draft a bill, frame it well, and work on the members before the next session. A unanimous Politbüro is carried by acclamation – a split vote goes to the Central Committee.[/color]" % T.hex(T.MUTED), 14))
+		_add_button(e, _small_button("Draft a bill", show_page.bind("new"), "", true))
+	else:
+		_bill_card(right, b)
+	if sel_member != "":
+		_member_card(right, sel_member, b)
+	else:
+		right.add_child(T.label("Click a seat to see the member and work on him.", 14, T.MUTED))
 
 
-# ---------------- New bill ----------------
+func _bill_tabs(parent: Control) -> void:
+	var s: Dictionary = pol.st()
+	var shown := []
+	for x in s["bills"]:
+		if x["stage"] == "consultation": shown.append(x)
+	var rev: Array = s["bills"].duplicate(); rev.reverse()
+	for x in rev:
+		if x["stage"] != "consultation" and shown.size() < 4: shown.append(x)
+	if shown.is_empty(): return
+	var h := HFlowContainer.new(); h.add_theme_constant_override("h_separation", 6); parent.add_child(h)
+	for x in shown:
+		var id := int(x["id"])
+		var mark: String = {"consultation": "●", "passed": "✔", "enacted": "✔", "rejected": "✘", "withdrawn": "–"}[x["stage"]]
+		var btn := _small_button("%s %s" % [mark, pol.topic_name(x["key"], x["is_module"]).left(22)], func(): sel_bill = id; refresh())
+		btn.toggle_mode = true; btn.set_pressed_no_signal(id == int(_current_bill().get("id", -1)))
+		btn.tooltip_text = pol.bill_name(x) + " – " + x["stage"]
+		h.add_child(btn)
+	h.add_child(_small_button("＋ New bill", show_page.bind("new")))
+
+
+func _bill_card(parent: Control, b: Dictionary) -> void:
+	var v := _card(parent, T.BAND)
+	v.add_child(T.head(pol.topic_name(b["key"], b["is_module"]), 20))
+	v.add_child(T.label("%s → %s · framed as \"%s\"" % [pol.level_name(b["key"], b["is_module"], int(b["from"])), pol.level_name(b["key"], b["is_module"], int(b["level"])), pol.framing(b["framing"])["name"]], 14, T.MUTED))
+	var st := StageTrack.new(); st.set_bill(b); v.add_child(st)
+	if b["stage"] == "consultation":
+		var votes: Dictionary = pol.votes(b)
+		var y: int = pol.tally(votes); var n := votes.size()
+		var h := HBoxContainer.new(); v.add_child(h)
+		h.add_child(T.label_bold("Expected: %d for · %d against" % [y, n - y], 17, T.GOOD if y * 2 > n else T.BAD))
+		h.add_child(T.label("(needs %d)" % (n / 2 + 1), 14, T.MUTED))
+		var zk: Dictionary = pol.zk_votes(votes)
+		var zy := 0
+		for f in zk: zy += int(zk[f])
+		var zt := "Central Committee: acclamation (Politbüro unanimous)" if y == n else \
+			"Central Committee: split vote → %d of %d would follow (needs %d)" % [zy, pol.zk_total(), pol.zk_total() / 2 + 1]
+		v.add_child(T.label(zt, 14, T.INK if y == n or zy * 2 > pol.zk_total() else T.BAD))
+		_session_label = T.label(_session_text(b), 14, T.ACCENT); v.add_child(_session_label)
+		var acts := HBoxContainer.new(); v.add_child(acts)
+		acts.add_child(_small_button("Convene now · −%d backing" % int(pol.p["convene_cost"]), func(): _act(pol.convene(b)), "Extraordinary session: vote today.", true))
+		acts.add_child(_small_button("Postpone · −%d" % int(pol.p["postpone_cost"]), func(): _act(pol.postpone(b)), "Move to the following session – more time to lobby."))
+		acts.add_child(_small_button("Withdraw", func(): _act(pol.withdraw(b)), "Take the bill off the agenda. Deals made for it are void."))
+		# faction deals
+		var deals := []
+		for f in Hemicycle.ORDER:
+			if f == "GS" or b["deals"].has(f): continue
+			var ids: Array = pol.faction_members(f)
+			var fy := 0
+			for id in ids: if votes[id]: fy += 1
+			if fy * 2 > ids.size(): continue
+			var item: Dictionary = pol.deal_item(f)
+			if item.is_empty() or item["key"] == b["key"]: continue
+			deals.append([f, item])
+		if deals.size() > 0:
+			v.add_child(T.label("Deals – the faction backs the bill, you pledge one of its goals (by the end of next year):", 13, T.MUTED))
+			for d in deals:
+				var f: String = d[0]
+				var btn := _small_button("Deal with %s: \"%s\"" % [pol.member_name(pol.faction_leader(f)), d[1]["text"]], func(): _act(pol.deal(b, f)),
+					"%s backs the bill. Keep the pledge: loyalty up. Break it: discontent +%d." % [pol.faction_name(f), int(pol.p["pledge_broken_discontent"])])
+				btn.alignment = HORIZONTAL_ALIGNMENT_LEFT; btn.add_theme_color_override("font_color", Hemicycle.color(f).darkened(0.2))
+				v.add_child(btn)
+		if b["deals"].size() > 0:
+			var dl := HFlowContainer.new(); dl.add_theme_constant_override("h_separation", 6); v.add_child(dl)
+			for f in b["deals"]: dl.add_child(_chip("Deal: %s back it" % SHORT[f].to_lower(), Hemicycle.color(f)))
+	else:
+		var r: Dictionary = b["result"]
+		if r.has("pb_yes"):
+			var line := "Politbüro %d : %d%s" % [int(r["pb_yes"]), int(r["pb_total"]) - int(r["pb_yes"]), " (unanimous)" if r["unanimous"] else ""]
+			if r.has("zk_yes"): line += " · Central Committee %s" % ("acclamation" if r["unanimous"] else "%d / %d" % [int(r["zk_yes"]), int(r["zk_total"])])
+			v.add_child(T.label_bold(line, 16, T.GOOD if b["stage"] in ["passed", "enacted"] else T.BAD))
+	var lg: Array = b["log"].slice(maxi(0, b["log"].size() - 4))
+	v.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.FADED), "\n".join(lg)], 12))
+
+
+func _member_card(parent: Control, id: String, b: Dictionary) -> void:
+	var md: Dictionary = pol.member_def(id)
+	var v := _card(parent, Hemicycle.color(md["faction"]))
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); v.add_child(top)
+	top.add_child(_portrait(id, 64))
+	var nv := VBoxContainer.new(); nv.add_theme_constant_override("separation", 2); top.add_child(nv)
+	nv.add_child(T.head(pol.member_name(id), 19, T.INK))
+	if id == "HONECKER":
+		nv.add_child(T.label("General Secretary of the SED – you chair the Politbüro.", 14, T.MUTED)); return
+	var ms: Dictionary = pol.st()["members"][id]
+	var role: String = pol.faction_name(md["faction"])
+	if id == pol.faction_leader(md["faction"]): role += " · faction leader"
+	nv.add_child(T.label(role, 14, Hemicycle.color(md["faction"]).darkened(0.2)))
+	var chips := HFlowContainer.new(); chips.add_theme_constant_override("h_separation", 5); nv.add_child(chips)
+	for t in md["traits"]: chips.add_child(_chip(pol.traits[t]["name"], T.MUTED, pol.traits[t]["description"]))
+	if ms["file"]: chips.add_child(_chip("Stasi file", T.INK, "Kompromat is available."))
+	if ms["enemy"]: chips.add_child(_chip("Enemy", T.BAD, "Votes against you, whatever you do."))
+	var lh := HBoxContainer.new(); v.add_child(lh)
+	var loy := float(ms["loyalty"])
+	var ll := T.label("Loyalty %.0f" % loy, 14); ll.custom_minimum_size.x = 100; lh.add_child(ll)
+	lh.add_child(T.bar(loy, 100.0, T.GOOD if loy >= 50.0 else T.WARN, 220))
+	lh.add_child(T.label("discipline %.1f" % float(md["discipline"]), 13, T.MUTED))
+	if b.is_empty() or b["stage"] != "consultation":
+		_investigate_row(v, id); return
+	var votes: Dictionary = pol.votes(b)
+	var yes: bool = votes[id]
+	var head := "Votes FOR" if yes else "Votes AGAINST"
+	if b["won"].has(id): head += " – won over (%s)" % str(Politics.ACTION_NAMES.get(b["won"][id], "")).to_lower()
+	elif not yes and pol.score(id, b) > -1.5 and pol.score(id, b) <= 0.0: head += " – wavering"
+	var lead: String = pol.faction_leader(md["faction"])
+	if not b["won"].has(id) and absf(pol.score(id, b)) < float(pol.p["follow_threshold"]) and id != lead and \
+		clampf(float(md["discipline"]) + float(pol.mod(id, "discipline")), 0.0, 1.0) >= float(pol.p["discipline_follow"]):
+		head += " – follows %s" % pol.member_name(lead)
+	v.add_child(T.label_bold(head, 16, T.GOOD if yes else T.BAD))
+	var rs := ""
+	for r in pol.reasons(id, b):
+		if absf(float(r[1])) < 0.05: continue
+		rs += "[color=#%s]%s %.1f[/color]  %s\n" % [T.hex(T.GOOD if float(r[1]) > 0.0 else T.BAD), "+" if float(r[1]) > 0.0 else "−", absf(float(r[1])), r[0]]
+	v.add_child(T.rich(rs.strip_edges(), 13))
+	if not b["won"].has(id) and not ms["enemy"]:
+		var ch: Dictionary = pol.chances(id, b)
+		var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6)
+		v.add_child(grid)
+		for a in Politics.ACTIONS:
+			if float(ch[a]) < 0.0 or b["tried"].has(id + ":" + a): continue
+			var btn := _small_button("%s  %d%%" % [Politics.ACTION_NAMES[a], roundi(float(ch[a]) * 100.0)], func(): _act(pol.lobby(b, id, a)),
+				"%s\nCost: %s" % [ACTION_TIPS[a], pol.cost_text(id, a)], a == "kompromat")
+			btn.custom_minimum_size.x = 200; grid.add_child(btn)
+	_investigate_row(v, id)
+
+
+func _investigate_row(v: Control, id: String) -> void:
+	var ms: Dictionary = pol.st()["members"][id]
+	if pol.can_investigate(id) and not ms["file"]:
+		var btn := _small_button("Stasi: investigate him  (%d left)" % int(pol.st()["stasi"]), func(): _act(pol.investigate(id)),
+			"Look for compromising material. Members with secrets are easy. If Mielke is disloyal (below %d) he may warn the target." % int(pol.p["stasi_warn_loyalty"]))
+		btn.disabled = float(pol.st()["stasi"]) < 1.0
+		_add_button(v, btn)
+	elif not pol.can_investigate(id):
+		v.add_child(T.label("The Stasi has nothing on him.", 13, T.FADED))
+
+
+# ---------------- Draft a bill ----------------
 func _new_bill(c: Control) -> void:
 	_message(c)
-	c.add_child(T.label("Sessions left in %d: %d" % [game.year() + 1, pol.sessions_left()], 14, T.MUTED))
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16); c.add_child(row)
-	var kinds := VBoxContainer.new(); kinds.custom_minimum_size.x = 180; row.add_child(kinds)
+	c.add_child(T.label("Bills in consultation: %d of %d · the next session with time for lobbying: %s" % [pol.active_bills().size(), int(pol.p["max_open_bills"]), pol.date_text(pol.next_session())], 14, T.MUTED))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); c.add_child(row)
+	var kinds := VBoxContainer.new(); kinds.custom_minimum_size.x = 190; row.add_child(kinds)
 	for k in KIND_ORDER:
 		var b := T.button(k, func(): sel_kind = k; sel_topic = []; refresh()); b.toggle_mode = true
-		b.set_pressed_no_signal(k == sel_kind); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; kinds.add_child(b)
-	var topics := VBoxContainer.new(); topics.custom_minimum_size.x = 300; row.add_child(topics)
+		b.set_pressed_no_signal(k == sel_kind); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.focus_mode = Control.FOCUS_NONE; kinds.add_child(b)
+	var topics := VBoxContainer.new(); topics.custom_minimum_size.x = 330; row.add_child(topics)
 	if sel_kind == "":
 		topics.add_child(T.label("Choose a category.", 14, T.MUTED))
 	for m in game.reg.modules + game.reg.policies:
 		if m["kind"] != sel_kind: continue
 		var is_mod: bool = m.has("levels")
 		var key: String = m["key"]
-		var b := T.button("%s  (now %d)" % [m["name"], pol.level_of(key, is_mod)], func(): sel_topic = [key, is_mod]; sel_level = mini(pol.level_of(key, is_mod) + 1, 3); refresh())
-		b.toggle_mode = true; b.set_pressed_no_signal(sel_topic.size() > 0 and sel_topic[0] == key)
+		var lvl: int = pol.level_of(key, is_mod)
+		var b := T.button("%s  (now %s)" % [m["name"], pol.level_name(key, is_mod, lvl)], func(): sel_topic = [key, is_mod]; sel_level = 1 if lvl == 0 else (lvl - 1 if lvl == 3 else lvl + 1); refresh())
+		b.toggle_mode = true; b.set_pressed_no_signal(sel_topic.size() > 0 and sel_topic[0] == key); b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; topics.add_child(b)
 	var detail := VBoxContainer.new(); detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(detail)
 	if sel_topic.is_empty():
 		return
-	var d := _topic_def(sel_topic[0], sel_topic[1])
-	var cur: int = pol.level_of(sel_topic[0], sel_topic[1])
-	detail.add_child(T.label(d["name"], 17))
-	detail.add_child(T.rich(d["description"], 13))
-	if sel_topic[1]:
-		for i in 4:
-			detail.add_child(T.rich("%s%d: %s" % ["[b]" if i == sel_level else "", i, d["levels"][i] + ("[/b]" if i == sel_level else "")], 12))
+	var key: String = sel_topic[0]; var is_mod: bool = sel_topic[1]
+	var d: Dictionary = game.reg.module(key) if is_mod else game.reg.policy(key)
+	var cur: int = pol.level_of(key, is_mod)
+	detail.add_child(T.head(d["name"], 19))
+	detail.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), d["description"]], 14))
 	var lv := HBoxContainer.new(); detail.add_child(lv)
-	lv.add_child(T.label("Target level: ", 14))
+	lv.add_child(T.label("Target level ", 14))
 	for i in 4:
-		var b := T.button(str(i), func(): sel_level = i; refresh(), 44); b.toggle_mode = true
-		b.set_pressed_no_signal(i == sel_level); b.disabled = i == cur; lv.add_child(b)
-	var preview := {"key": sel_topic[0], "is_module": sel_topic[1], "level": sel_level, "won": {}, "tried": {}}
-	var v: Dictionary = pol.votes(preview)
-	var yes := 0
-	for id in v: if v[id]: yes += 1
-	detail.add_child(T.rich("Expected support today: [b]%d / %d[/b]" % [yes, v.size()], 14))
-	detail.add_child(T.bar(yes, v.size(), T.GOOD if yes * 2 > v.size() else T.BAD, 300))
-	detail.add_child(T.button("Draft bill", _draft.bind(sel_topic[0], sel_topic[1], sel_level), 200))
+		var b := T.button(pol.level_name(key, is_mod, i) if not is_mod else str(i), func(): sel_level = i; refresh()); b.toggle_mode = true
+		b.set_pressed_no_signal(i == sel_level); b.disabled = i == cur; b.focus_mode = Control.FOCUS_NONE
+		if is_mod: b.tooltip_text = d["levels"][i]
+		lv.add_child(b)
+	if is_mod: detail.add_child(T.label("%d: %s" % [sel_level, d["levels"][sel_level]], 13, T.INK_SOFT))
+	# framing
+	detail.add_child(T.label("Framing – the argument you lead with", 15, T.ACCENT))
+	var fr := HFlowContainer.new(); fr.add_theme_constant_override("h_separation", 6); detail.add_child(fr)
+	for f in pol.cfg["framings"]:
+		var fid: String = f["id"]
+		var b := T.button(f["name"], func(): sel_framing = fid; refresh()); b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE
+		b.set_pressed_no_signal(fid == sel_framing); b.tooltip_text = f["description"]; fr.add_child(b)
+	var kind: String = d["kind"]
+	var fx := HFlowContainer.new(); fx.add_theme_constant_override("h_separation", 6); detail.add_child(fx)
+	var ff: Dictionary = pol.framing(sel_framing)
+	if not ff["fits"].is_empty() and not kind in ff["fits"]:
+		detail.add_child(T.label("Hardly convincing for %s – the effect is weak." % kind.to_lower(), 13, T.WARN))
+	for f in Hemicycle.ORDER:
+		var bonus: float = pol.framing_bonus(sel_framing, f, kind)
+		if absf(bonus) > 0.01: fx.add_child(_chip("%s %s%.1f" % [SHORT[f], "+" if bonus > 0.0 else "−", absf(bonus)], T.GOOD if bonus > 0.0 else T.BAD))
+	# preview
+	var preview := {"key": key, "is_module": is_mod, "level": sel_level, "framing": sel_framing, "won": {}, "tried": {}, "deals": {}}
+	var votes: Dictionary = pol.votes(preview)
+	var hc := Hemicycle.new(); hc.pol = pol; hc.custom_minimum_size = Vector2(640, 350); hc.votes = votes; hc.zk_yes = pol.zk_votes(votes)
+	detail.add_child(hc)
+	var y: int = pol.tally(votes)
+	detail.add_child(T.label_bold("Support today: %d of %d (needs %d)" % [y, votes.size(), votes.size() / 2 + 1], 15, T.GOOD if y * 2 > votes.size() else T.BAD))
+	var go := _small_button("Table the bill – session %s" % pol.date_text(pol.next_session()), _table.bind(key, is_mod), "", true)
+	go.disabled = sel_level == cur
+	_add_button(detail, go)
 
 
-# ---------------- Policies in force ----------------
-func _policies(c: Control) -> void:
+# ---------------- Cadres ----------------
+func _cadres(c: Control) -> void:
+	_message(c)
+	var s: Dictionary = pol.st()
+	var nc: int = pol.next_congress()
+	c.add_child(T.rich("The Central Committee has [b]%d[/b] seats; [b]%d[/b] are your own cadres. %s" % [pol.zk_total(), int(s["zk"]["GS"]),
+		("The next party congress (%d) re-elects it: your cadres grow with your backing, restless factions mobilise." % nc) if nc > 0 else ""], 15))
+	# stacked seat bar
+	var bar := Control.new(); bar.custom_minimum_size = Vector2(0, 34); c.add_child(bar)
+	bar.draw.connect(func():
+		var x := 0.0
+		for f in Hemicycle.ORDER:
+			var w: float = bar.size.x * float(s["zk"].get(f, 0)) / float(pol.zk_total())
+			bar.draw_rect(Rect2(x, 0, w - 2.0, 34), Hemicycle.color(f))
+			bar.draw_string(T.font("bold"), Vector2(x, 23), "%s %d" % [SHORT[f], int(s["zk"].get(f, 0))], HORIZONTAL_ALIGNMENT_CENTER, w, 14, T.CREAM)
+			x += w)
+	section(c, "Cadre policy in the Central Committee")
+	c.add_child(T.label("Promote your own people into vacant posts: %d seats of a faction go to your cadres (−%d backing, the faction's discontent +%d, once per faction and year)." % [int(pol.p["promote_seats"]), int(pol.p["promote_cost"]), int(pol.p["promote_discontent"])], 14, T.MUTED))
+	var pr := HFlowContainer.new(); pr.add_theme_constant_override("h_separation", 8); c.add_child(pr)
+	for f in Hemicycle.ORDER:
+		if f == "GS": continue
+		var why: String = pol.can_promote(f)
+		var b := _small_button("Promote cadres against the %s" % SHORT[f].to_lower(), func(): _act(pol.promote(f)), why)
+		b.disabled = why != ""; b.add_theme_color_override("font_color", Hemicycle.color(f).darkened(0.2)); pr.add_child(b)
+	section(c, "Politbüro members")
+	c.add_child(T.label("Retire a member \"for health reasons\": a loyal successor takes the seat (−%d backing, climate of fear +%d, the faction's discontent +%d, once a year, not faction leaders)." % [int(pol.p["retire_cost"]), int(pol.p["retire_climate"]), int(pol.p["retire_discontent"])], 14, T.MUTED))
+	var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 14); grid.add_theme_constant_override("v_separation", 10); c.add_child(grid)
+	for f in Hemicycle.ORDER:
+		for id in pol.faction_members(f):
+			var v := _card(grid, Hemicycle.color(f)); v.get_parent().get_parent().custom_minimum_size.x = 640
+			var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); v.add_child(h)
+			h.add_child(_portrait(id, 44))
+			var nv := VBoxContainer.new(); nv.add_theme_constant_override("separation", 2); nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(nv)
+			nv.add_child(T.label_bold(pol.member_name(id), 15))
+			var tr := []
+			for t in pol.member_def(id)["traits"]: tr.append(pol.traits[t]["name"])
+			nv.add_child(T.label("%s · loyalty %.0f%s" % [SHORT[f], float(pol.st()["members"][id]["loyalty"]), (" · " + ", ".join(tr)) if tr.size() > 0 else ""], 13, T.MUTED))
+			var why: String = pol.can_retire(id)
+			if why != "Faction leaders cannot be retired":
+				var b := _small_button("Retire", func(): _act(pol.retire(id)), why)
+				b.disabled = why != ""; h.add_child(b)
+			var sb := _small_button("Seat", _show_seat.bind(id), "Show in the chamber")
+			h.add_child(sb)
+
+
+# ---------------- Pledges & demands ----------------
+func _demands(c: Control) -> void:
+	_message(c)
+	var s: Dictionary = pol.st()
+	section(c, "Your pledges")
+	if s["pledges"].is_empty():
+		c.add_child(T.label("No open pledges. Deals with faction leaders create pledges.", 14, T.MUTED))
+	for pl in s["pledges"]:
+		var f: String = pl["faction"]
+		var v := _card(c, Hemicycle.color(f))
+		v.add_child(T.label_bold("%s: %s" % [pol.faction_name(f), pl["item"]["text"]], 16))
+		v.add_child(T.label("Keep it by the end of %d. Kept: loyalty +%d, discontent %d. Broken: discontent +%d, loyalty %d." % [int(pl["due"]),
+			int(pol.p["pledge_kept_loyalty"]), int(pol.p["pledge_kept_discontent"]), int(pol.p["pledge_broken_discontent"]), int(pol.p["pledge_broken_loyalty"])], 13, T.MUTED))
+		var it: Dictionary = pl["item"]
+		_add_button(v, _small_button("Draft it", func(): _prefill(it), "", true))
+	section(c, "Faction demands")
+	var any := false
+	for f in pol.cfg["factions"]:
+		var dem: Dictionary = s["factions"][f]["demand"]
+		if dem.is_empty(): continue
+		any = true
+		var v := _card(c, Hemicycle.color(f))
+		v.add_child(T.label_bold("%s: %s" % [pol.faction_name(f), dem["item"]["text"]], 16))
+		v.add_child(T.label("Deadline: end of %d · raised because of %s. Fulfil it: loyalty up, discontent down. Ignore it: the opposite." % [int(dem["deadline"]) + 1, dem["reason"]], 13, T.MUTED))
+		var it: Dictionary = dem["item"]
+		_add_button(v, _small_button("Draft it", func(): _prefill(it), "", true))
+	if not any:
+		c.add_child(T.label("No open demands. Factions raise demands when discontent is high or when one of their goals has a majority.", 14, T.MUTED))
+
+
+func _show_seat(id: String) -> void:
+	sel_member = id; show_page("chamber")
+
+
+func _table(key: String, is_mod: bool) -> void:
+	var r: Dictionary = pol.draft(key, is_mod, sel_level, sel_framing)
+	if not r["ok"]:
+		_act(r); return
+	sel_bill = int(r["bill"]["id"]); sel_topic = []; sel_framing = "none"
+	show_page("chamber"); game.state_changed.emit()
+
+
+func _prefill(item: Dictionary) -> void:
+	var d: Dictionary = game.reg.module(item["key"]) if item["module"] else game.reg.policy(item["key"])
+	sel_kind = d["kind"]; sel_topic = [item["key"], item["module"]]; sel_level = int(item["level"]); sel_framing = "none"
+	show_page("new")
+
+
+# ---------------- Laws ----------------
+func _laws(c: Control) -> void:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); c.add_child(row)
+	var left := VBoxContainer.new(); left.custom_minimum_size.x = 640; row.add_child(left)
 	for k in KIND_ORDER:
 		var rows := []
 		for m in game.reg.modules + game.reg.policies:
 			if m["kind"] == k: rows.append(m)
 		if rows.is_empty(): continue
-		section(c, k)
+		section(left, k)
 		for m in rows:
 			var is_mod: bool = m.has("levels")
 			var lvl: int = pol.level_of(m["key"], is_mod)
-			var h := HBoxContainer.new(); c.add_child(h)
-			var l := T.label(m["name"], 14, T.INK if lvl > 0 else T.MUTED); l.custom_minimum_size.x = 420; h.add_child(l)
-			h.add_child(T.bar(lvl, 3.0, T.ACCENT, 120))
-			h.add_child(T.label("  " + (m["levels"][lvl] if is_mod else game.reg.level_names[lvl]), 12, T.MUTED))
-
-
-# ---------------- Members ----------------
-func _members(c: Control) -> void:
-	var fl := HBoxContainer.new(); c.add_child(fl)
-	for f in [""] + pol.cfg["factions"].keys():
-		var b := T.button("All" if f == "" else pol.faction_name(f), func(): member_filter = f; refresh())
-		b.toggle_mode = true; b.set_pressed_no_signal(f == member_filter); fl.add_child(b)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16); c.add_child(row)
-	var list := VBoxContainer.new(); list.custom_minimum_size.x = 520; row.add_child(list)
-	for m in pol.cfg["members"]:
-		if member_filter != "" and m["faction"] != member_filter: continue
-		var ms: Dictionary = pol.st()["members"][m["id"]]
-		var h := HBoxContainer.new(); list.add_child(h)
-		var b := T.button(m["name"], func(): sel_member = m["id"]; refresh(), 330)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.toggle_mode = true; b.set_pressed_no_signal(sel_member == m["id"]); h.add_child(b)
-		h.add_child(T.bar(float(ms["loyalty"]), 100.0, T.GOOD if float(ms["loyalty"]) >= 50.0 else T.WARN, 120))
-		if ms["enemy"]: h.add_child(T.label(" enemy", 12, T.BAD))
-	var detail := VBoxContainer.new(); detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(detail)
-	if sel_member == "":
-		detail.add_child(T.label("Select a member.", 14, T.MUTED)); return
-	var md: Dictionary = pol.member_def(sel_member)
-	detail.add_child(T.label(md["name"], 18))
-	detail.add_child(T.label("%s · loyalty %.0f · discipline %.1f%s" % [pol.faction_name(md["faction"]), pol.st()["members"][sel_member]["loyalty"], md["discipline"], " · historical person" if md["real"] else ""], 13, T.MUTED))
-	section(detail, "Traits")
-	if md["traits"].is_empty(): detail.add_child(T.label("None", 13, T.MUTED))
-	for t in md["traits"]:
-		detail.add_child(T.rich("[b]%s[/b] – %s" % [pol.traits[t]["name"], pol.traits[t]["description"]], 13))
-
-
-# ---------------- Demands ----------------
-func _demands(c: Control) -> void:
-	_message(c)
-	var any := false
-	for f in pol.cfg["factions"]:
-		var dem: Dictionary = pol.st()["factions"][f]["demand"]
-		if dem.is_empty(): continue
-		any = true
-		var card := PanelContainer.new(); c.add_child(card)
-		var v := VBoxContainer.new(); card.add_child(v)
-		v.add_child(T.label("%s: %s" % [pol.faction_name(f), dem["item"]["text"]], 16))
-		v.add_child(T.label("Deadline: end of %d · raised because of %s" % [dem["deadline"], dem["reason"]], 13, T.MUTED))
-		v.add_child(T.label("Fulfil it: loyalty up, discontent down. Ignore it: the opposite.", 13, T.MUTED))
-		var it: Dictionary = dem["item"]
-		v.add_child(T.button("Put on the agenda (draft bill)", _draft.bind(it["key"], it["module"], int(it["level"]))))
-	if not any:
-		c.add_child(T.label("No open demands. Factions raise demands when discontent is high or when one of their goals has a majority.", 14, T.MUTED))
+			var h := HBoxContainer.new(); left.add_child(h)
+			var l := T.label(m["name"], 14, T.INK if lvl > 0 else T.MUTED); l.custom_minimum_size.x = 330; l.clip_text = true; h.add_child(l)
+			h.add_child(T.bar(lvl, 3.0, T.ACCENT, 90))
+			var ln := T.label(" " + pol.level_name(m["key"], is_mod, lvl), 12, T.MUTED); ln.clip_text = true; ln.custom_minimum_size.x = 180; h.add_child(ln)
+	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(right)
+	section(right, "History of bills")
+	var bills: Array = pol.st()["bills"].duplicate(); bills.reverse()
+	if bills.is_empty(): right.add_child(T.label("No bills yet.", 14, T.MUTED))
+	for b in bills:
+		var col: Color = {"consultation": T.ACCENT, "passed": T.GOOD, "enacted": T.GOOD, "rejected": T.BAD, "withdrawn": T.FADED}[b["stage"]]
+		var v := _card(right, col)
+		v.add_child(T.label_bold("%s – %s" % [pol.bill_name(b), b["stage"]], 14, col))
+		v.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.FADED), "\n".join(b["log"])], 12))
+	section(right, "Politbüro log")
+	var lg: Array = pol.st()["log"].slice(maxi(0, pol.st()["log"].size() - 14)); lg.reverse()
+	right.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), "\n".join(lg)], 12))

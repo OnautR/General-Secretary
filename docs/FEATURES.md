@@ -73,12 +73,38 @@ Region project **rail & road**: raw 0.3 + machines 0.1, 1 year; +6 regional logi
 Extension ideas: factory wear per unit, workforce limits per region, closing works or moving them to
 another Kombinat, new works, environment per region affecting regional satisfaction.
 
-## Politbüro (hook for the later feature)
-`data/politburo.json`: 4 factions with seats and a stance per policy kind (−2..+2).
-`game.politburo_support(key, level, is_module)` → seats for/against per faction; the UI shows it on every row.
-Set `params.politburo_gate = true` to enforce votes (commands then fail with the vote result).
-The later feature (members, relations, sessions, deals) extends `core/politburo.gd`; the Game only calls
-`support()` and `passes()`.
+## Politbüro & law-making (`core/politics.gd`)
+Data: `data/politburo_members.json` (21 members with traits, faction agendas, framings, Central Committee seats,
+party congress years, all tuning in `params`), `data/personality_traits.json`, `data/politburo.json` (stance per policy kind).
+State: `game.state["laws"]` (version 2; saved with the game; random rolls seeded).
+
+**Stages of a bill**
+1. *Draft* – topic, target level and a **framing** (Economic necessity · Socialist principle · State security ·
+   The Soviet example · plain). A framing wins one faction (+1) and irritates its rival (−0.5); only 40 % of the
+   effect if the policy kind does not fit the argument.
+2. *Consultation* – the bill is put on the next Politbüro session (every 4th Tuesday, at least 10 days ahead;
+   max. 3 bills). Until then you lobby (below). Convene an extraordinary session now (−4 backing), postpone (−2) or withdraw.
+3. *Politbüro* – 21 votes, majority needed. Members vote by stance × step + framing + loyalty − faction discontent
+   (+ deal); disciplined members follow their faction leader when they are undecided.
+   **Unanimity culture:** a unanimous vote is carried by acclamation. A split vote exposes the dissenters
+   (−3 loyalty) and goes to the Central Committee.
+4. *Central Committee* – 150 seats; each faction's block votes like its Politbüro members; your own cadres always vote for you.
+5. *Volkskammer* – unanimous; the law is in force on 1 January.
+Defeat costs backing (−4 in the Politbüro, −8 in the Central Committee).
+
+**Influence on members** (once per member and bill): *Persuade* (backing; harder against the member's line and in a
+fearful climate) · *Favours* (Western goods paid in hard currency; ambitious members cost more) · *Call from Moscow*
+(members close to Moscow; once per bill; Moscow relations) · *Kompromat* (needs a Stasi file; near-certain; −10 loyalty,
+climate of fear +12, may backfire and make an enemy). *Stasi investigation* uses capacity (+1 a year, more with repression);
+never on real people; a disloyal Mielke may warn the target.
+**Deals** with a faction leader: the faction backs the bill, you pledge one of its agenda items by the end of next
+year. Kept: loyalty up, discontent down. Broken: discontent +25. Deals for withdrawn or failed bills are void.
+
+**Power over time**: *climate of fear* (0–100, −10 a year) · *cadre policy* (3 ZK seats of a faction → your cadres,
+−5 backing, once per faction and year) · *retirement for health reasons* (a loyal successor, −10 backing, climate +15,
+once a year, not faction leaders) · *party congresses* 1976 / 1981 / 1986 re-elect the ZK (your cadres ∝ backing,
+restless factions mobilise) · demands from discontented factions and coup risk as before.
+`core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
 ## Balance status
 Magnitudes of trade prices, upgrade costs/effects and Politbüro stances are first guesses.

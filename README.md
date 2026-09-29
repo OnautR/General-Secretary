@@ -28,6 +28,7 @@ Open the folder in Godot 4.3 or newer and press Play.
 | test_industry | upgrade costs, construction time, effects, regional project, machine reserve |
 | test_resources | no shortages without player action, productivity by Kombinat, extra imports, depletion → shortage, market purchase fixes it |
 | test_save_load | save mid-game, load, continue → identical |
+| test_politburo | framing, lobbying, deals & pledges, unanimity → acclamation, split vote → Central Committee, sessions, Stasi & kompromat, cadres, retirement, congress, save/load |
 | test_map_modes | every mode returns every region with colour and legend |
 | test_ui | test bench loads, every tab works |
 

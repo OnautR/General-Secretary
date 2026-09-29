@@ -62,6 +62,28 @@ func _initialize() -> void:
 		"zoom stops at %.3f with the view inside the map" % cam.zoom.x)
 	cam.zoom = Vector2.ONE * cam.START_ZOOM; cam.position = start + Vector2(2000, 1500); cam._after_move()
 	check(cam.position.distance_to(start) < 1.0, "no drift at start zoom: %s" % (cam.position - start))
+	# Politbüro: the coat of arms opens the chamber; every page builds; seats, bill and lobbying work
+	hud.close_screen(); hud.close_info()
+	var arms: Control = null
+	for ch in hud.get_children():
+		if ch is Control and ch.tooltip_text.begins_with("Politbüro"): arms = ch
+	var click := InputEventMouseButton.new(); click.pressed = true; click.button_index = MOUSE_BUTTON_LEFT; click.position = arms.size * 0.5
+	arms.gui_input.emit(click); await process_frame
+	check(hud.open_id == "politburo" and hud.open_screen.current == "chamber", "coat of arms opens the Politbüro chamber")
+	var scr = hud.open_screen
+	for pg in ["new", "cadres", "demands", "laws", "chamber"]:
+		scr.show_page(pg); await process_frame
+		check(scr.content.get_child_count() > 0, "Politbüro page %s" % pg)
+	var bill: Dictionary = main.pol.draft("MAT", false, 1, "necessity")["bill"]
+	scr.sel_bill = int(bill["id"]); scr.sel_member = "ECON_3"; scr.refresh(); await process_frame
+	var n_try: int = bill["tried"].size()
+	scr._act(main.pol.lobby(bill, "ECON_3", "persuade")); await process_frame
+	check(bill["tried"].size() == n_try + 1, "lobbying from the member card")
+	main.game.state["clock_day"] = int(bill["session"]) % 365
+	main._on_day({}); await process_frame
+	check(bill["stage"] != "consultation", "session day votes on the bill (%s)" % bill["stage"])
+	main.game.state["clock_day"] = 0
+	hud.close_screen()
 	hud._speed_pressed(2); check(main.clock.speed == 2, "clock: fast")
 	hud._speed_pressed(2); check(main.clock.speed == 3, "clock: fast again = very fast")
 	hud._speed_pressed(0); check(main.clock.speed == 0, "clock: pause")

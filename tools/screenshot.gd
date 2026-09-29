@@ -1,7 +1,8 @@
 extends SceneTree
 ## Renders the game scene and saves a screenshot (needs a display, e.g. xvfb-run).
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
-##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>"
+##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>",
+##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>"
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -27,6 +28,13 @@ func _initialize() -> void:
 		"region": hud.show_region(arg)
 		"mode": hud.set_map_mode(arg)
 		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)
+		"pbdemo":                                   # chamber with a bill under consultation
+			var pol = main.pol
+			var b: Dictionary = pol.draft("AUT", false, 1, "necessity")["bill"]
+			pol.deal(b, "SEC"); b["won"]["ECON_5"] = "favour"; pol.st()["members"]["IDEO_4"]["file"] = true
+			hud.open("politburo", "chamber")
+			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
+		"pbpage": hud.open("politburo", arg)
 		"event": main.popup.push(main.events.defs[0] if "defs" in main.events else {}, main.clock.date_text())
 		_: hud.open(what, arg)
 	for i in 30: await process_frame

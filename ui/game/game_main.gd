@@ -6,7 +6,7 @@ extends Node
 ##   HUD/Root       – all UI above the map (CanvasLayer)
 
 const Game := preload("res://core/game.gd")
-const LawsPanel := preload("res://ui/panels/laws_panel.gd")
+const Politics := preload("res://core/politics.gd")
 const GameClock := preload("res://ui/game/game_clock.gd")
 const Events := preload("res://core/events.gd")
 const EventPopup := preload("res://ui/game/event_popup.gd")
@@ -26,7 +26,7 @@ const SEA := Color("#c8d6e0")   # background = sea colour of the natural Europe 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(SEA)
 	game = Game.new()
-	pol = LawsPanel.Politics.new(game)
+	pol = Politics.new(game)
 	var map_view = $World/MapView
 	map_view.setup(game)
 	$World/Camera.setup(map_view)
@@ -91,10 +91,18 @@ func new_game() -> void:
 
 ## Every 7 days: weekly estimate for statistics and charts, then events.
 func _on_day(date: Dictionary) -> void:
+	pol.on_day()                         # Politbüro sessions (every 4th Tuesday)
+	_politburo_news()
 	var d: int = clock.day_of_year()
 	if d % 7 == 0:
 		game.sample_week(d / 365.0)      # d = 0 is the settled year-end
 		_check_events()
+
+
+## Session results, pledges, congresses … as notification cards (click opens the Politbüro).
+func _politburo_news() -> void:
+	for n in pol.take_news():
+		$HUD/Root.notify(n[0], n[1], n[2], func(): $HUD/Root.open("politburo", "demands" if n[0].begins_with("Pledge") or n[0].contains("demand") else "chamber"))
 
 
 func _check_events() -> void:
@@ -110,14 +118,9 @@ func _check_events() -> void:
 func _on_year(snap: Dictionary) -> void:
 	if Settings.get_value("autosave"):
 		call_deferred("save_slot", 0)
-	var before: Dictionary = {}
-	for f in pol.st()["factions"]: before[f] = pol.st()["factions"][f]["demand"].is_empty()
 	for b in pol.new_year():
-		$HUD/Root.notify("Law in force", (game.reg.module(b["key"]) if b["is_module"] else game.reg.policy(b["key"]))["name"], "good")
-	for f in pol.st()["factions"]:
-		if before[f] and not pol.st()["factions"][f]["demand"].is_empty():
-			$HUD/Root.notify("Politbüro", "%s: %s" % [pol.faction_name(f), pol.st()["factions"][f]["demand"]["item"]["text"]], "politburo",
-				func(): $HUD/Root.open("politburo", "demands"))
+		$HUD/Root.notify("Law in force", pol.bill_name(b), "good", func(): $HUD/Root.open("politburo", "laws"))
+	_politburo_news()
 	$HUD/Root.notify("Year %d settled" % snap.get("year", game.year()), "NI %.1f bn, growth %+.1f %%, plan %.0f %%" % [snap["NI"], snap["g"] * 100.0, float(snap.get("PE", 1.0)) * 100.0],
 		"good" if float(snap.get("PE", 1.0)) >= 1.0 else "bad", func(): $HUD/Root.open("economy", "income"))
 	$HUD/Root.refresh()

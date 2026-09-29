@@ -10,7 +10,8 @@ core/
   registry.gd    loads + validates data (read-only at runtime)
   state.gd       creates / serialises the mutable state (one Dictionary tree)
   scenario_runner.gd   replays lever scenarios (tests, test bench)
-  politburo.gd   faction votes on policy changes
+  politburo.gd   faction votes on policy changes (simple gate)
+  politics.gd    Politbüro & law-making: members, bills in stages, lobbying, Central Committee, cadres
   map_modes.gd   region values, colours, legends, factory markers for the map
   systems/       stateless functions that transform the state, one per domain
     policy_system.gd      simple reforms: build-up → buff channels
