@@ -27,6 +27,9 @@ Each run takes a few seconds. Options:
 - `set_policy_level` / `set_module_level` are applied **directly, bypassing the Politbüro**, so the run shows the
   economic effect of a law, not whether it would pass. Use the `add-law` skill's `law_probe.gd` for the vote.
 - `--until YEAR` (default 1989, the game's last year).
+- `--data DIR`: load the JSON from a copy of `data/` instead of the repo. Use it to **try a tuning idea without
+  touching the repo**: `cp -r data $S/tune`, edit the copy, run with `--data $S/tune`, and compare with the
+  baseline.
 
 To check a **data or code change**, run the baseline once on the old version and once on the new one. Use
 `git stash`, or a worktree of `main`, to get the "before" run. Label both clearly.
@@ -58,7 +61,8 @@ politically." Then:
 - the few numbers that matter for the question (not the whole table, unless asked)
 - the flags that are new or worse compared with the baseline
 - a concrete tuning suggestion with the JSON path, e.g. `data/policies.json → AUT.effects.PB: -8 → -5`,
-  when something looks off. Then rerun to show the effect of the suggestion before recommending it.
+  when something looks off. Test the suggestion with `--data` on a copy before recommending it, and show its
+  numbers too.
 
 Game-design judgement belongs to the user. Present trade-offs and suggestions; change numbers in `data/` only
 when asked. If you do change data, run `./run_tests.sh` afterwards, because some tests check default-path properties

@@ -63,7 +63,8 @@ to the budget). If unsure, ask the user with a one-line explanation of the diffe
 
 ### Module
 - Entry in `data/modules.json`: `key`, `name`, `kind`, `description`, `levels` (4 strings: Off + 3 levels, each
-  saying concretely what happens), `params` (per-level arrays like `[0, 0.04, 0.08, 0.14]` and scalars),
+  saying concretely what happens; keep level 0 short, e.g. "Off", because long labels get cut off on the
+  topic button), `params` (per-level arrays like `[0, 0.04, 0.08, 0.14]` and scalars),
   `summary` (rows `[text, "up"|"down", good_for_player]` for the UI), `script`.
 - `core/modules/<script>.gd`: copy the pattern of `premium_shops.gd`. `extends "res://core/modules/module_base.gd"`,
   set `key` in `_init`, implement `apply_buffs` and/or `flows`, read numbers only via `reg.mp()` / `reg.mpl()`.
@@ -76,9 +77,14 @@ to the budget). If unsure, ask the user with a one-line explanation of the diffe
 - `kind` must be one of the stance keys in `data/politburo.json`: Economic reform, Structural reform,
   Ownership, Hard currency, Purchasing power, Programme, Social policy, Hardline. Pick the one whose faction
   reactions fit the law. That choice *is* the political design.
-- A **new kind** needs a stance (−2…+2) for every faction in `data/politburo.json`, and should appear in the
-  `fits` list of the fitting framings in `data/politburo_members.json`. Otherwise every framing gets the misfit
-  penalty. Also check `personality_traits.json` `stance_shift` entries.
+- Prefer an existing kind. A **new kind** needs three things:
+  - a stance (−2…+2) for every faction in `data/politburo.json`
+  - an entry in the `fits` list of the fitting framings in `data/politburo_members.json`, otherwise every framing
+    gets the misfit penalty
+  - an entry in `KIND_ORDER` in `ui/game/screens/politburo_screen.gd`, otherwise the law **can't be drafted** in
+    the game
+
+  Also check `personality_traits.json` `stance_shift` entries.
 - Optional: make a faction *demand* the law by adding it to that faction's `agenda` in
   `politburo_members.json` (`{"text", "key", "module": bool, "op": ">=", "level": 1}`). This gives it a life in
   the demands/pledges system.
@@ -95,6 +101,7 @@ framing, a deal or lobbying. Not unanimous from day one, not hopeless forever, u
 
 Then run the `balance-check` skill: baseline vs. `set_policy_level`/`set_module_level` at 1 and 3. Look at
 whether the upside is worth the cost and whether it breaks the game (early loss, NaN, runaway growth).
+First guesses are often too strong. Retune and rerun, and report the before/after in your summary.
 
 ## 5. Tests, saves, docs
 

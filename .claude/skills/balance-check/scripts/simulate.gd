@@ -2,7 +2,8 @@ extends SceneTree
 ## Runs the game headless year by year and writes the key numbers as JSON.
 ## Usage (from the project folder):
 ##   godot --headless --path . -s .claude/skills/balance-check/scripts/simulate.gd -- \
-##     --out run.json [--label name] [--until 1989] [--cmd '{"type": "set_policy_level", "key": "AUT", "level": 2}'] ...
+##     --out run.json [--label name] [--until 1989] [--data /path/to/data] [--cmd '{"type": "set_policy_level", "key": "AUT", "level": 2}'] ...
+## --data loads the JSON from another folder (a tuning copy of data/) instead of res://data.
 ## A --cmd may carry "year": N to be executed just before year N is simulated (default: at the start).
 ## set_policy_level / set_module_level bypass the Politbüro gate here (they are applied as intensity / level directly),
 ## so the run shows the economic effect, not whether the bill would pass.
@@ -19,18 +20,20 @@ func _initialize() -> void:
 	var label := "run"
 	var until := 1989
 	var cmds := []
+	var data_dir := "res://data"
 	var i := 0
 	while i < args.size():
 		match args[i]:
 			"--out": out = args[i + 1]; i += 1
 			"--label": label = args[i + 1]; i += 1
 			"--until": until = int(args[i + 1]); i += 1
+			"--data": data_dir = args[i + 1]; i += 1
 			"--cmd":
 				var c = JSON.parse_string(args[i + 1])
 				if not c is Dictionary: printerr("bad --cmd JSON: ", args[i + 1]); quit(2); return
 				cmds.append(c); i += 1
 		i += 1
-	var g = Game.new()
+	var g = Game.new(data_dir)
 	var applied := []
 	var years := []
 	var first_fail := {}
@@ -49,7 +52,7 @@ func _initialize() -> void:
 		row["shortages"] = _shortages(g)
 		years.append(row)
 		if first_fail.is_empty() and g.is_failed(): first_fail = {"year": y, "status": r["status"]}
-	var data := {"label": label, "until": until, "commands": applied, "failed": first_fail, "years": years}
+	var data := {"label": label, "data": data_dir, "until": until, "commands": applied, "failed": first_fail, "years": years}
 	var f := FileAccess.open(out, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data, " "))
 	f.close()
