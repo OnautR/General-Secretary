@@ -18,6 +18,8 @@ var deposits: Array = []
 var resource_cfg: Dictionary = {}
 var goods: Dictionary = {}
 var markets: Array = []
+var market_cfg: Dictionary = {}   # markets.json top level: swing, compare_vm_per_xtr
+var countries: Array = []         # trading partners of all markets (each with "market")
 var map_modes: Array = []
 var politburo: Dictionary = {}
 var coldwar: Dictionary = {}
@@ -42,17 +44,21 @@ func _init(dir: String = "res://data") -> void:
 	resource_cfg = load_json(dir + "/resources.json")
 	resources = resource_cfg["resources"]; deposits = resource_cfg["deposits"]
 	goods = load_json(dir + "/goods.json")["goods"]
-	markets = load_json(dir + "/markets.json")["markets"]
+	market_cfg = load_json(dir + "/markets.json")
+	markets = market_cfg["markets"]
+	for m in markets:
+		for c in m.get("countries", []):
+			c["market"] = m["id"]; countries.append(c)
 	map_modes = load_json(dir + "/map_modes.json")["modes"]
 	politburo = load_json(dir + "/politburo.json")
 	coldwar = load_json(dir + "/coldwar.json")
 	economy = load_json(dir + "/economy.json")
 	construction = load_json(dir + "/construction.json")
 	machinery = load_json(dir + "/machinery.json")
-	for kind in ["policy", "module", "region", "factory", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit",
+	for kind in ["policy", "module", "region", "factory", "market", "country", "map_mode", "kombinat", "bezirk", "resource", "deposit",
 			"setting", "works_action", "bezirk_project", "package"]:
 		var arr: Array = {"policy": policies, "module": modules, "region": regions, "factory": factories,
-			"market": markets, "map_mode": map_modes, "kombinat": kombinate, "bezirk": bezirke, "resource": resources,
+			"market": markets, "country": countries, "map_mode": map_modes, "kombinat": kombinate, "bezirk": bezirke, "resource": resources,
 			"deposit": deposits, "setting": economy["settings"], "works_action": construction["works_actions"],
 			"bezirk_project": construction["bezirk_projects"], "package": machinery["packages"]}[kind]
 		for d in arr:
@@ -66,6 +72,7 @@ func module(key: String) -> Dictionary: return _by_id.get("module:" + key, {})
 func region(id: String) -> Dictionary: return _by_id.get("region:" + id, {})
 func factory(id: String) -> Dictionary: return _by_id.get("factory:" + id, {})
 func market(id: String) -> Dictionary: return _by_id.get("market:" + id, {})
+func country(id: String) -> Dictionary: return _by_id.get("country:" + id, {})
 func map_mode(id: String) -> Dictionary: return _by_id.get("map_mode:" + id, {})
 func kombinat(id: String) -> Dictionary: return _by_id.get("kombinat:" + id, {})
 func bezirk(id: String) -> Dictionary: return _by_id.get("bezirk:" + id, {})
@@ -133,6 +140,10 @@ func validate() -> Array:
 		for g in m["goods"]:
 			if tradeable(g).is_empty():
 				errors.append("market %s: unknown good %s" % [m["id"], g])
+		for c in m.get("countries", []):
+			for g in c.get("goods", []) + c.get("prices", {}).keys():
+				if g != "all" and not m["goods"].has(g):
+					errors.append("country %s: %s is not traded on %s" % [c["id"], g, m["id"]])
 	for pk in machinery["packages"]:
 		for k in pk["kombinate"]:
 			if kombinat(k).is_empty():

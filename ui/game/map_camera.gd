@@ -12,6 +12,9 @@ const GDR_MARGIN := 300.0       # world units the view may reach past the GDR bo
 var dragging := false
 var map_view
 var gdr_rect := Rect2()
+var free_view := false          # framed on Europe (Trade panel): the GDR margin does not apply
+var _saved = null               # [zoom, position] before frame_europe()
+var _tween: Tween
 
 
 func setup(mv) -> void:
@@ -60,6 +63,33 @@ func _process(delta: float) -> void:
 		_after_move()
 
 
+## Zooms out to the whole Europe map, pushed as far west as the map allows, so the routes to
+## the partners stay visible right of a side panel. restore_view() flies back.
+func frame_europe() -> void:
+	if _saved == null: _saved = [zoom.x, position]
+	free_view = true
+	var z := zoom_min()
+	var half := get_viewport_rect().size * 0.5 / z
+	var e: Rect2 = map_view.europe_rect
+	_fly(z, Vector2(e.position.x + half.x, e.get_center().y))
+
+
+func restore_view() -> void:
+	if _saved == null: return
+	var s: Array = _saved
+	_saved = null
+	_fly(float(s[0]), s[1], func(): free_view = false; _after_move())
+
+
+func _fly(z1: float, p1: Vector2, done: Callable = Callable()) -> void:
+	if _tween != null: _tween.kill()
+	var z0 := zoom.x; var p0 := position
+	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_tween.tween_method(func(k: float):
+		zoom = Vector2.ONE * exp(lerpf(log(z0), log(z1), k)); position = p0.lerp(p1, k); _after_move(), 0.0, 1.0, 0.6)
+	if done.is_valid(): _tween.tween_callback(done)
+
+
 ## Keeps the view on the map: the centre may only move as far as the (grown) GDR still reaches the
 ## screen edge, and the visible area never leaves the Europe map.
 func _after_move() -> void:
@@ -67,7 +97,7 @@ func _after_move() -> void:
 	zoom = Vector2.ONE * clampf(zoom.x, zoom_min(), ZOOM_MAX)
 	map_view.set_zoom(zoom.x)
 	var half := get_viewport_rect().size * 0.5 / zoom.x
-	position = _clamp_centre(position, gdr_rect.grow(GDR_MARGIN), half)
+	if not free_view: position = _clamp_centre(position, gdr_rect.grow(GDR_MARGIN), half)
 	position = _clamp_centre(position, map_view.europe_rect, half)
 
 

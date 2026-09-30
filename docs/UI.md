@@ -107,7 +107,17 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
 
 - **Industry** (side): tabs Kombinate (filter by good, cards with colour stripe per good, works folded per Kombinat with tech, wear, Western installations and Expand / Modernise / Overhaul / Install / Western…), Bezirke (cards with logistics / pollution / wear / mood bars and projects under way; Open → Bezirk window), Stockpiles (machines by origin, which machines to install first, raw release).
 - **Resources** (side): tabs Balance (one stacked bar per resource: domestic, plan import, extra RGW, from stock, shortage) and Deposits (grouped by resource, reserves bar, years left, Bezirk).
-- **Trade** (side): one tab per market; account tiles (debt/reserves or clearing balance), trade size in lots, goods and resources as cards with Buy/Sell (+ Export from production for consumer goods). Prices in tooltips.
+- **Trade** (side, `screens/trade_screen.gd`): tabs Goods · Resources · Partners; account tiles (Western debt, reserves,
+  clearing balance) and trade size (×1 … ×10 lots). Each good is one card with a BUY and a SELL line: small flag,
+  partner, price, *best* chip, Buy/Sell (+ Export from production for consumer goods) and **▾** to pick another
+  partner (all offers with flags, best first; a chosen partner shows ✕ = back to the best offer). Prices drift month
+  by month, so the best partner changes. Partners tab: one card per country with flag, capital, this year's trade and
+  what it currently offers best. Flags are drawn from markets.json (`flags.gd`).
+  Opening the panel flies the camera out to the Europe map (`map_camera.frame_europe()`, back on close) and shows the
+  **trade routes** (`trade_routes.gd`): curved dashed lines from East Berlin with a soft glow, gold = West,
+  cream/red = RGW, green = non-aligned; faint for idle partners, brighter and flowing (towards the GDR for imports,
+  away for exports) for partners traded with this or last year; hovering a line or partner card highlights its route.
+  Capitals outside the view end at the edge with an arrow ("→ Moscow").
 
 - **Politbüro** (`screens/politburo_screen.gd`, logic `core/politics.gd`): opens from the left bar **or a click on the
   coat of arms**. Pages: Chamber · Draft a bill · Cadres · Pledges & demands · Laws.

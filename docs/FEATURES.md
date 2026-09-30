@@ -13,8 +13,8 @@ stock are released to the shops at the next tick (more consumption, sales revenu
 purchasing-power overhang). Domestic machine-building output is not stockpiled: it goes to construction projects
 and nationwide modernisation (`docs/ECONOMY.md`).
 
-## Markets (separate tabs)
-`data/markets.json` – one entry per market, each with its own currency and rules:
+## Markets and trading partners
+`data/markets.json` – one entry per market (West, RGW, non-aligned), each with its own currency and rules:
 
 | | West | RGW / East |
 |---|---|---|
@@ -25,7 +25,16 @@ and nationwide modernisation (`docs/ECONOMY.md`).
 | machines | not sold – Western machinery comes as packages (`order_machinery`, `docs/ECONOMY.md`) | Soviet/RGW (quality 0.9) |
 
 Prices rise when buying and fall when selling, relative to each good's reference `volume` per year;
-they reset every year. `game.market_view(id)` gives everything one tab needs.
+they reset every year. `game.market_view(id)` gives one market's plain prices.
+
+**Trading partners.** Every trade goes to one country of a market (`countries` in markets.json: West Germany,
+Netherlands (Rotterdam), Austria, Sweden · Soviet Union, Poland, Czechoslovakia, Hungary · Yugoslavia, India, Syria).
+A partner's price = market price × its leaning (`prices`: per good, `all` = default) × a fluctuation of up to
+±`swing` (10 %) that drifts month by month. The fluctuation is value noise between monthly values from a seeded RNG
+(`trade.seed`), so it is deterministic and survives save/load. `game.trade_offers(good, amount)` lists every
+partner's offer and the best one to buy from (cheapest; RGW prices ranked at `compare_vm_per_xtr`; blocked offers
+last) and to sell to (highest). `buy`/`sell` take an optional `country`; `trade.partners` logs this year's trade
+per partner (`partners_prev` last year) – the map draws the routes from `game.trade_partners()`.
 
 Extension ideas: RGW five-year delivery contracts (fixed quotas), world oil price in the RGW price formula,
 more goods (grain, electronics).

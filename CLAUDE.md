@@ -23,6 +23,7 @@ numbers in `data/*.json`. Read the relevant doc before changing a domain:
 ## Commands
 ```sh
 ./run_tests.sh                                              # all headless tests (prints RESULT per file)
+./run_tests.sh --ui                                         # UI-only changes: just test_ui + test_hud (+ screenshots)
 godot --headless --path . -s tests/test_economy.gd          # one test
 gdlint core ui tests tools                                  # lint (config: gdlintrc)
 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 \

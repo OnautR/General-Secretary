@@ -57,6 +57,7 @@ func _initialize() -> void:
 			root.warp_mouse(pos); root.push_input(ev)
 			await create_timer(1.5).timeout
 		_: hud.open(what, arg)
+	if hud.side_id == "trade": await create_timer(0.9).timeout     # camera flies out to Europe
 	for i in 30: await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_viewport().get_texture().get_image().save_png(out)

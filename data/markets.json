@@ -59,7 +59,98 @@
     "blocked_if_debt_ratio_above": "dq_krit",
     "note": "Buying on credit stops at a credit freeze unless reserves cover the price. Western machinery is not sold loose – order packages through the import office.",
     "no_buy_note": "Western machinery is ordered as complete packages through the import office: Economy → Western machinery, or a works in the Bezirk window."
-   }
+   },
+   "countries": [
+    {
+     "id": "FRG",
+     "name": "West Germany",
+     "capital": "Bonn",
+     "lonlat": [
+      7.1,
+      50.73
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#000000",
+       "#dd0000",
+       "#ffce00"
+      ]
+     },
+     "prices": {
+      "all": 1.05,
+      "CONS": 1.08
+     },
+     "note": "Intra-German trade: no customs, the swing credit – good prices, political strings."
+    },
+    {
+     "id": "NL",
+     "name": "Netherlands",
+     "capital": "Rotterdam",
+     "lonlat": [
+      4.48,
+      51.92
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#ae1c28",
+       "#ffffff",
+       "#21468b"
+      ]
+     },
+     "prices": {
+      "all": 1.0,
+      "oil": 0.93,
+      "RAW": 0.97
+     },
+     "note": "The Rotterdam spot market – oil and bulk goods."
+    },
+    {
+     "id": "AUT",
+     "name": "Austria",
+     "capital": "Vienna",
+     "lonlat": [
+      16.37,
+      48.21
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#c8102e",
+       "#ffffff",
+       "#c8102e"
+      ]
+     },
+     "prices": {
+      "all": 0.98,
+      "CONS": 0.95
+     },
+     "note": "Neutral, discreet, keen on steady business."
+    },
+    {
+     "id": "SWE",
+     "name": "Sweden",
+     "capital": "Stockholm",
+     "lonlat": [
+      18.07,
+      59.33
+     ],
+     "flag": {
+      "type": "nordic",
+      "colors": [
+       "#006aa7",
+       "#fecc00"
+      ]
+     },
+     "prices": {
+      "all": 1.02,
+      "iron_ore": 0.9,
+      "RAW": 0.96
+     },
+     "note": "Kiruna iron ore and timber across the Baltic."
+    }
+   ]
   },
   {
    "id": "EAST",
@@ -123,7 +214,104 @@
    "rules": {
     "rgw_credit_limit": 3.0,
     "note": "Clearing balance in transfer roubles may not fall below -rgw_credit_limit. A deficit beyond rgw_tolerance strains Moscow relations."
-   }
+   },
+   "countries": [
+    {
+     "id": "SU",
+     "name": "Soviet Union",
+     "capital": "Moscow",
+     "lonlat": [
+      37.62,
+      55.75
+     ],
+     "flag": {
+      "type": "plain",
+      "colors": [
+       "#cc0000"
+      ],
+      "emblem": "hammer_sickle",
+      "emblem_color": "#ffd700"
+     },
+     "prices": {
+      "all": 1.0,
+      "oil": 0.9,
+      "gas": 0.88,
+      "iron_ore": 0.92,
+      "MACH": 1.05,
+      "CONS": 1.06
+     },
+     "note": "Oil through the Druzhba pipeline, gas and ore – the backbone of the plan."
+    },
+    {
+     "id": "POL",
+     "name": "Poland",
+     "capital": "Warsaw",
+     "lonlat": [
+      21.01,
+      52.23
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#ffffff",
+       "#dc143c"
+      ]
+     },
+     "prices": {
+      "all": 1.0,
+      "hard_coal": 0.87,
+      "copper": 0.92,
+      "CONS": 0.97
+     },
+     "note": "Silesian coal and copper from Lubin."
+    },
+    {
+     "id": "CSSR",
+     "name": "Czechoslovakia",
+     "capital": "Prague",
+     "lonlat": [
+      14.42,
+      50.09
+     ],
+     "flag": {
+      "type": "triangle",
+      "colors": [
+       "#ffffff",
+       "#d7141a"
+      ],
+      "hoist": "#11457e"
+     },
+     "prices": {
+      "all": 1.0,
+      "MACH": 0.94,
+      "CONS": 1.03
+     },
+     "note": "Škoda machines and precision engineering."
+    },
+    {
+     "id": "HUN",
+     "name": "Hungary",
+     "capital": "Budapest",
+     "lonlat": [
+      19.04,
+      47.5
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#ce2939",
+       "#ffffff",
+       "#477050"
+      ]
+     },
+     "prices": {
+      "all": 1.01,
+      "CONS": 0.94,
+      "RAW": 1.03
+     },
+     "note": "Goulash communism – consumer goods and buses."
+    }
+   ]
   },
   {
    "id": "THIRD",
@@ -158,7 +346,88 @@
      "tension": 1.5
     },
     "note": "Buyers in the Middle East, Africa and Asia pay in hard currency. Arms sales are profitable but hurt the GDR's image in the West."
-   }
+   },
+   "countries": [
+    {
+     "id": "YUG",
+     "name": "Yugoslavia",
+     "capital": "Belgrade",
+     "lonlat": [
+      20.46,
+      44.82
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#003893",
+       "#ffffff",
+       "#de0000"
+      ],
+      "emblem": "star",
+      "emblem_color": "#de0000",
+      "emblem_center": true
+     },
+     "prices": {
+      "all": 0.97,
+      "CONS": 1.05
+     },
+     "note": "Non-aligned, pays in hard currency."
+    },
+    {
+     "id": "IND",
+     "name": "India",
+     "capital": "New Delhi",
+     "lonlat": [
+      77.21,
+      28.61
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#ff9933",
+       "#ffffff",
+       "#138808"
+      ],
+      "emblem": "wheel",
+      "emblem_color": "#000080",
+      "emblem_center": true
+     },
+     "prices": {
+      "all": 1.02,
+      "MACH": 1.06
+     },
+     "note": "Machines and textiles for rupee-clearing and hard currency."
+    },
+    {
+     "id": "SYR",
+     "name": "Syria",
+     "capital": "Damascus",
+     "lonlat": [
+      36.29,
+      33.51
+     ],
+     "flag": {
+      "type": "h",
+      "colors": [
+       "#ce1126",
+       "#ffffff",
+       "#000000"
+      ],
+      "emblem": "star2",
+      "emblem_color": "#007a3d",
+      "emblem_center": true
+     },
+     "prices": {
+      "all": 1.0,
+      "ARMS": 1.1,
+      "MACH": 0.96
+     },
+     "note": "A steady customer for arms – the West takes note."
+    }
+   ]
   }
- ]
+ ],
+ "_note_countries": "Trading partners: every trade goes to one country of a market. Its price = market price × country leaning (prices: per good, 'all' = default) × a fluctuation of up to ±swing that drifts month by month (seeded, deterministic). 'goods' limits what a country trades. compare_vm_per_xtr only ranks offers in different currencies against each other.",
+ "swing": 0.1,
+ "compare_vm_per_xtr": 0.5
 }

@@ -8,15 +8,51 @@ extends RefCounted
 ##   RGW market (XTR):    booked on the clearing balance (may go negative up to a limit).
 ## Prices rise (buying) / fall (selling) with the volume traded this year.
 ## Imported consumer goods are released to the shops at the next year-end tick.
+## Every trade goes to one trading partner (country) of a market: its price = market price ×
+## the country's leaning × a fluctuation that drifts month by month (seeded by trade.seed, so
+## save/load and replays are exact). offers() lists every partner for a good and picks the best.
 
 const Stock := preload("res://core/systems/stock_system.gd")
 
 
-## Price per bn M of domestic value, averaged over the traded amount.
-static func quote(st: Dictionary, reg, market_id: String, good: String, amount: float, side: String) -> Dictionary:
+## Price factor of a trading partner for a good: leaning (prices[good] or prices.all) times a
+## fluctuation of up to ±swing, smoothly interpolated between monthly values.
+static func country_factor(st: Dictionary, reg, country_id: String, good: String) -> float:
+	var c: Dictionary = reg.country(country_id)
+	if c.is_empty(): return 1.0
+	var pr: Dictionary = c.get("prices", {})
+	var base := float(pr.get(good, pr.get("all", 1.0)))
+	var months := (float(st["year"]) + 1.0 - 1971.0) * 12.0 + float(st.get("clock_day", 0)) / (365.0 / 12.0)
+	var m0 := floorf(months)
+	var f := months - m0
+	f = f * f * (3.0 - 2.0 * f)
+	var sd := int(st["trade"].get("seed", 1971))
+	var a := _noise(sd, country_id, good, int(m0))
+	var b := _noise(sd, country_id, good, int(m0) + 1)
+	return base * (1.0 + float(reg.market_cfg.get("swing", 0.0)) * lerpf(a, b, f))
+
+
+## Deterministic value in [-1, 1] per partner, good and month.
+static func _noise(sd: int, country_id: String, good: String, month: int) -> float:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash("%d:%s:%s:%d" % [sd, country_id, good, month])
+	return r.randf_range(-1.0, 1.0)
+
+
+## True if the country belongs to the market and trades the good there.
+static func trades(reg, country_id: String, market_id: String, good: String) -> bool:
+	var c: Dictionary = reg.country(country_id)
+	return not c.is_empty() and c["market"] == market_id and (not c.has("goods") or good in c["goods"])
+
+
+## Price per bn M of domestic value, averaged over the traded amount. With `country`, that
+## partner's price (see country_factor); without, the plain market price.
+static func quote(st: Dictionary, reg, market_id: String, good: String, amount: float, side: String, country: String = "") -> Dictionary:
 	var m: Dictionary = reg.market(market_id)
 	if m.is_empty() or not m["goods"].has(good):
 		return {"ok": false, "error": "Not traded on this market"}
+	if country != "" and not trades(reg, country, market_id, good):
+		return {"ok": false, "error": "%s does not trade this" % reg.country(country).get("name", country)}
 	var gdef: Dictionary = m["goods"][good]
 	var vol: Dictionary = st["trade"]["volume"][market_id][good]
 	var e: float = m["elasticity"]
@@ -27,12 +63,13 @@ static func quote(st: Dictionary, reg, market_id: String, good: String, amount: 
 		price = float(gdef["buy"]) * f * (1.0 + e * (float(vol["bought"]) + amount / 2.0) / ref)
 	else:
 		price = float(gdef["sell"]) / f * maxf(float(m["min_sell_mult"]), 1.0 - e * (float(vol["sold"]) + amount / 2.0) / ref)
+	if country != "": price *= country_factor(st, reg, country, good)
 	return {"ok": true, "unit_price": price, "total": price * amount, "currency": m["currency"]}
 
 
-static func buy(st: Dictionary, reg, market_id: String, good: String, amount: float) -> Dictionary:
+static func buy(st: Dictionary, reg, market_id: String, good: String, amount: float, country: String = "") -> Dictionary:
 	if amount <= 0.0: return {"ok": false, "error": "Amount must be positive"}
-	var q := quote(st, reg, market_id, good, amount, "buy")
+	var q := quote(st, reg, market_id, good, amount, "buy", country)
 	if not q["ok"]: return q
 	var m: Dictionary = reg.market(market_id)
 	if m["rules"].get("sell_only", false): return {"ok": false, "error": "This market only buys from us"}
@@ -53,13 +90,14 @@ static func buy(st: Dictionary, reg, market_id: String, good: String, amount: fl
 		acc["rgw_balance"] = float(acc["rgw_balance"]) - cost
 	Stock.add(st, good, amount, m["machine_origin"])
 	st["trade"]["volume"][market_id][good]["bought"] = float(st["trade"]["volume"][market_id][good]["bought"]) + amount
-	return {"ok": true, "paid": cost, "currency": m["currency"]}
+	_log_partner(st, country, "bought", cost)
+	return {"ok": true, "paid": cost, "currency": m["currency"], "country": country}
 
 
 ## source: "stock" (all goods) or "production" (consumer goods only: taken from this year's shops).
-static func sell(st: Dictionary, reg, market_id: String, good: String, amount: float, source: String = "stock") -> Dictionary:
+static func sell(st: Dictionary, reg, market_id: String, good: String, amount: float, source: String = "stock", country: String = "") -> Dictionary:
 	if amount <= 0.0: return {"ok": false, "error": "Amount must be positive"}
-	var q := quote(st, reg, market_id, good, amount, "sell")
+	var q := quote(st, reg, market_id, good, amount, "sell", country)
 	if not q["ok"]: return q
 	var m: Dictionary = reg.market(market_id)
 	if source == "production":
@@ -88,7 +126,17 @@ static func sell(st: Dictionary, reg, market_id: String, good: String, amount: f
 		cw["arms_sold"] = float(cw.get("arms_sold", 0.0)) + amount
 		cw["offset"] = float(cw["offset"]) + float(fx["tension"]) * amount
 		st["macro"]["MB"] = float(st["macro"]["MB"]) + float(fx["MB"]) * amount
-	return {"ok": true, "received": rev, "currency": m["currency"]}
+	_log_partner(st, country, "sold", rev)
+	return {"ok": true, "received": rev, "currency": m["currency"], "country": country}
+
+
+## This year's trade per partner (in its currency) – the map draws the routes from it.
+static func _log_partner(st: Dictionary, country: String, side: String, value: float) -> void:
+	if country == "": return
+	if not st["trade"].has("partners"): st["trade"]["partners"] = {}
+	var p: Dictionary = st["trade"]["partners"]
+	if not p.has(country): p[country] = {"bought": 0.0, "sold": 0.0}
+	p[country][side] = float(p[country][side]) + value
 
 
 ## Called at the start of the yearly tick: what trade feeds into this year.
@@ -106,6 +154,8 @@ static func end_year(st: Dictionary) -> void:
 			st["trade"]["volume"][mk][g] = {"bought": 0.0, "sold": 0.0}
 	st["trade"]["year_vm_sales"] = 0.0
 	st["trade"]["year_cons_exported"] = 0.0
+	st["trade"]["partners_prev"] = st["trade"].get("partners", {})
+	st["trade"]["partners"] = {}
 
 
 ## Releases raw materials from the state reserve to ease supply bottlenecks this year.
@@ -135,3 +185,69 @@ static func market_view(st: Dictionary, reg, market_id: String) -> Dictionary:
 	var balance := {"VM": {"debt": st["macro"]["D"], "reserves": acc["vm_reserves"]}, "XTR": {"balance": acc["rgw_balance"]}}
 	return {"id": market_id, "name": m["name"], "currency": m["currency"], "goods": rows, "account": balance[m["currency"]],
 		"sell_only": m["rules"].get("sell_only", false), "note": m["rules"].get("note", "")}
+
+
+## Why buying now would fail (credit freeze, clearing limit), "" if it would go through.
+static func _blocked(st: Dictionary, reg, m: Dictionary, cost: float) -> String:
+	var acc: Dictionary = st["accounts"]
+	if m["currency"] == "VM":
+		if cost > float(acc["vm_reserves"]) and float(st["macro"]["DQ"]) >= float(reg.params[m["rules"].get("blocked_if_debt_ratio_above", "dq_krit")]):
+			return "Credit freeze"
+	elif float(acc["rgw_balance"]) - cost < -float(m["rules"].get("rgw_credit_limit", 1e9)):
+		return "Clearing limit"
+	return ""
+
+
+## Every partner's offer for one good (prices for `amount`), and the best one to buy from and
+## to sell to. Offers in transfer roubles are ranked at compare_vm_per_xtr; blocked offers last.
+static func offers(st: Dictionary, reg, good: String, amount: float) -> Dictionary:
+	var td: Dictionary = reg.tradeable(good)
+	var rate := float(reg.market_cfg.get("compare_vm_per_xtr", 1.0))
+	var out := []
+	var best_buy := ""; var best_sell := ""
+	var bb := INF; var bs := -INF
+	for c in reg.countries:
+		var m: Dictionary = reg.market(c["market"])
+		if not trades(reg, c["id"], m["id"], good) or not m["goods"].has(good): continue
+		var r := 1.0 if m["currency"] == "VM" else rate
+		var can_buy: bool = not m["rules"].get("sell_only", false) and float(m["goods"][good]["buy"]) > 0.0
+		var o := {"country": c["id"], "name": c["name"], "capital": c["capital"], "flag": c["flag"], "market": m["id"],
+			"market_name": m["name"], "currency": m["currency"], "buy": -1.0, "buy_total": 0.0, "blocked": "",
+			"sell": 0.0, "sell_total": 0.0}
+		if can_buy:
+			var qb := quote(st, reg, m["id"], good, amount, "buy", c["id"])
+			o["buy"] = qb["unit_price"]; o["buy_total"] = qb["total"]
+			o["blocked"] = _blocked(st, reg, m, qb["total"])
+			var score: float = float(qb["unit_price"]) * r + (1e6 if o["blocked"] != "" else 0.0)
+			if score < bb: bb = score; best_buy = c["id"]
+		var qs := quote(st, reg, m["id"], good, amount, "sell", c["id"])
+		o["sell"] = qs["unit_price"]; o["sell_total"] = qs["total"]
+		if float(qs["unit_price"]) * r > bs: bs = float(qs["unit_price"]) * r; best_sell = c["id"]
+		out.append(o)
+	return {"good": good, "name": td["name"], "unit": td["unit"], "lot": td["lot"], "stock": _stock_amount(st, good),
+		"offers": out, "best_buy": best_buy, "best_sell": best_sell}
+
+
+## Trading partners with this and last year's trade and the goods they currently offer best.
+static func partners_view(st: Dictionary, reg) -> Array:
+	var now: Dictionary = st["trade"].get("partners", {})
+	var prev: Dictionary = st["trade"].get("partners_prev", {})
+	var best := {}
+	var goods := []
+	for m in reg.markets:
+		for g in m["goods"]:
+			if not g in goods: goods.append(g)
+	for g in goods:
+		var o := offers(st, reg, g, 0.0)
+		for k in [["best_buy", "buy"], ["best_sell", "sell"]]:
+			if o[k[0]] == "": continue
+			if not best.has(o[k[0]]): best[o[k[0]]] = {"buy": [], "sell": []}
+			best[o[k[0]]][k[1]].append(o["name"])
+	var out := []
+	for c in reg.countries:
+		var m: Dictionary = reg.market(c["market"])
+		out.append({"id": c["id"], "name": c["name"], "capital": c["capital"], "lonlat": c["lonlat"], "flag": c["flag"],
+			"market": m["id"], "market_name": m["name"], "currency": m["currency"], "note": c.get("note", ""),
+			"now": now.get(c["id"], {"bought": 0.0, "sold": 0.0}), "prev": prev.get(c["id"], {"bought": 0.0, "sold": 0.0}),
+			"best_buy": best.get(c["id"], {}).get("buy", []), "best_sell": best.get(c["id"], {}).get("sell", [])})
+	return out

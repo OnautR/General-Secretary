@@ -33,6 +33,7 @@ func _ready() -> void:
 	clock = GameClock.new(); clock.name = "Clock"; add_child(clock)
 	clock.setup(game)
 	$HUD/Root.setup(game, pol, map_view, clock)
+	$HUD/Root.camera = $World/Camera
 	game.year_advanced.connect(_on_year)
 	events = Events.new(game)
 	popup = EventPopup.new(); $HUD.add_child(popup); popup.setup()

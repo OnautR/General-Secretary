@@ -93,8 +93,8 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `set_policy_level` | `key`, `level` 0–3 | simple reform (Politbüro vote if gate on) |
 | `set_policy_intensity` | `key`, `value` 0–1 | raw intensity (tests) |
 | `set_module_level` | `key`, `level` 0–3 | structural decision (Politbüro vote if gate on) |
-| `buy` | `market`, `good`, `amount` | buys into state stock; pays VM (reserves → debt) or XTR (clearing) |
-| `sell` | `market`, `good`, `amount`, `source` = stock/production | sells from stock, or consumer goods from this year's production |
+| `buy` | `market`, `good`, `amount`, optional `country` (partner price) | buys into state stock; pays VM (reserves → debt) or XTR (clearing) |
+| `sell` | `market`, `good`, `amount`, `source` = stock/production, optional `country` | sells from stock, or consumer goods from this year's production |
 | `release_raw` | `amount` | raw materials from stock ease this year's bottlenecks |
 | `build` | `project`, plus `factory` (expand/modernise/overhaul/install, `origin` for install) or `bezirk` (+ `kombinat` for new_works) | starts a building project, paid from the construction fund |
 | `prioritise_project` | `id` | moves a project to the front of the funding queue |
@@ -106,7 +106,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 ## Queries (read-only)
 `year()`, `macro()`, `history()`, `weekly()`, `is_failed()`, `policy_level(key)`, `module_level(key)`,
 `politburo_support(key, level, is_module)`, `map_modes()`, `map_mode(id)`, `factory_markers()`, `deposit_markers()`,
-`bezirk_metrics()`, `region_metrics()`, `factories_by_region()`, `market_view(market)`, `quote(market, good, amount, side)`,
+`bezirk_metrics()`, `region_metrics()`, `factories_by_region()`, `market_view(market)`, `quote(market, good, amount, side, country)`, `trade_offers(good, amount)`, `trade_partners()`,
 `budget_view()`, `works()`, `work_def(id)`, `works_cost(factory, action)`, `bezirk_options(bezirk)`,
 `construction_view()`, `project_progress(project)`, `machinery_view()`, `machinery_options(factory)`,
 `machinery_quote(package, factory, financing)`, `stock()`, `machines_total()`, `kombinate()`,

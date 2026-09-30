@@ -17,6 +17,7 @@ signal bezirk_clicked(bezirk_id: String)
 
 const LAYOUT := "res://art/map/map_layout.json"
 const Registry := preload("res://core/registry.gd")
+const TradeRoutes := preload("res://ui/game/trade_routes.gd")
 
 var game
 var layout: Dictionary
@@ -36,6 +37,7 @@ var gdr_shadow: Sprite2D
 var gdr_border: Sprite2D
 var gdr: Sprite2D
 var overlay: Node2D
+var routes                              # trade_routes.gd – drawn while the Trade panel is open
 var mask_img: Image
 var palette_img: Image
 var palette_tex: ImageTexture
@@ -92,6 +94,7 @@ func setup(g) -> void:
 	gdr_border.scale = Vector2(world_scale, world_scale)
 	add_child(gdr_border)
 	overlay = Overlay.new(); overlay.view = self; add_child(overlay)
+	routes = TradeRoutes.new(); routes.view = self; add_child(routes)
 	refresh()
 
 
@@ -109,6 +112,7 @@ func refresh() -> void:
 		palette_img.set_pixel(i, 0, col)
 	palette_tex.update(palette_img)
 	overlay.queue_redraw()
+	if routes != null: routes.refresh()
 
 
 ## Called by the camera whenever the zoom changes: cross-fade GDR ↔ Europe.

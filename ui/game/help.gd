@@ -81,6 +81,11 @@ const PAGES := {
 		"regions": "The 15 Bezirke: logistics, pollution, wear and mood",
 		"stock": "Stockpiled machines, raw materials and consumer goods",
 	},
+	"trade": {
+		"goods": "Machines, raw materials, consumer goods and arms – best partner picked for you",
+		"resources": "Oil, gas, coal, ore, copper and potash from your trading partners",
+		"partners": "Your trading partners in West, East and the non-aligned world – hover one to see its route",
+	},
 	"resources": {
 		"balance": "How each raw material was covered last year",
 		"deposits": "Deposits by resource with remaining reserves",

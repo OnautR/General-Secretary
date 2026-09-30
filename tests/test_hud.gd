@@ -155,6 +155,23 @@ func _initialize() -> void:
 			var ok: bool = hud.open_id == link[0] and hud.open_screen.current == link[1]
 			check(ok, "click on %s opens %s → %s" % [key, link[0], link[1]])
 			hud.close_screen()
+	# Trade panel: zooms out to Europe with the routes, every tab builds, a chosen partner is used, close flies back
+	var camera = main.get_node("World/Camera")
+	var z0: float = camera.zoom.x
+	hud.open("trade"); await create_timer(0.8).timeout
+	check(hud.map_view.routes.active and camera.free_view and is_equal_approx(camera.zoom.x, camera.zoom_min()), "Trade zooms out to Europe and shows the routes (zoom %.2f → %.2f)" % [z0, camera.zoom.x])
+	var tp = hud.side_panel
+	for tb in ["goods", "resources", "partners"]:
+		tp.show_tab(tb); await process_frame
+		check(tp.content.get_child_count() > 2, "Trade tab %s" % tb)
+	tp.pick["oil:buy"] = "POL"; tp.show_tab("resources"); await process_frame
+	var d0: float = main.game.state["accounts"]["rgw_balance"]
+	tp.run({"type": "buy", "market": "EAST", "good": "oil", "amount": 1.0, "country": "POL"}); await process_frame
+	var logged := false
+	for tpp in main.game.trade_partners(): logged = logged or (tpp["id"] == "POL" and float(tpp["now"]["bought"]) > 0.0)
+	check(logged and main.game.state["accounts"]["rgw_balance"] < d0, "buying from a chosen partner (Poland) books the trade")
+	hud.close_side(); await create_timer(0.8).timeout
+	check(not hud.map_view.routes.active and not camera.free_view and is_equal_approx(camera.zoom.x, z0), "closing Trade flies back (zoom %.2f)" % camera.zoom.x)
 	var tile: Control = T.tile("Debt ratio", "1.0")
 	check(tile.tooltip_text.contains("credit freeze"), "tiles explain known captions")
 	tile.free()

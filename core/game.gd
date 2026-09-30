@@ -156,8 +156,8 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"set_policy_level": r = _cmd_set_policy(cmd["key"], Policies.level_to_intensity(reg, int(cmd["level"])), true)
 		"set_policy_intensity": r = _cmd_set_policy(cmd["key"], float(cmd["value"]), false)
 		"set_module_level": r = _cmd_set_module(cmd["key"], int(cmd["level"]))
-		"buy": r = Trade.buy(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]))
-		"sell": r = Trade.sell(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]), cmd.get("source", "stock"))
+		"buy": r = Trade.buy(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]), cmd.get("country", ""))
+		"sell": r = Trade.sell(state, reg, cmd["market"], cmd["good"], float(cmd["amount"]), cmd.get("source", "stock"), cmd.get("country", ""))
 		"release_raw": r = Trade.release_raw(state, float(cmd["amount"]))
 		"build": r = Construction.start(state, reg, cmd)
 		"cancel_project": r = Construction.cancel(state, int(cmd["id"]))
@@ -219,8 +219,12 @@ func factory_markers() -> Array: return MapModes.factory_markers(state, reg)
 func deposit_markers() -> Array: return MapModes.deposit_markers(state, reg)
 func region_metrics() -> Dictionary: return Industry.region_metrics(state, reg)
 func market_view(market_id: String) -> Dictionary: return Trade.market_view(state, reg, market_id)
-func quote(market_id: String, good: String, amount: float, side: String) -> Dictionary:
-	return Trade.quote(state, reg, market_id, good, amount, side)
+func quote(market_id: String, good: String, amount: float, side: String, country: String = "") -> Dictionary:
+	return Trade.quote(state, reg, market_id, good, amount, side, country)
+## Every trading partner's offer for a good, with the best to buy from / sell to.
+func trade_offers(good: String, amount: float) -> Dictionary: return Trade.offers(state, reg, good, amount)
+## Trading partners (flags, capitals, this year's trade) for the Trade panel and the map routes.
+func trade_partners() -> Array: return Trade.partners_view(state, reg)
 
 ## Cost of a works action (expand / modernise / overhaul / install): {cost, machines, years}.
 func works_cost(factory_id: String, action_id: String) -> Dictionary:

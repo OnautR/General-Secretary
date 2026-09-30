@@ -20,15 +20,19 @@ Open the folder in Godot 4.3 or newer and press Play.
 
 ## Tests
 ```
-./run_tests.sh [path-to-godot]   # or single: godot --headless --path . -s tests/test_economy.gd
+./run_tests.sh [--ui] [path-to-godot]   # --ui: only the visual tests; or single: godot --headless --path . -s tests/test_economy.gd
 ```
+**Which tests to run.** The backend tests (`test_economy` … `test_map_modes`) check game values; run them only when
+you change something that affects those values (`core/`, `data/*.json`, the generator). For UI-only changes run
+the visual tests – `./run_tests.sh --ui` (`test_ui`, `test_hud`) – and take screenshots (`.claude/skills/ui-screenshot`).
+
 | Test | Checks |
 |---|---|
 | test_economy | 1971–80 baseline, budget and Valuta lines add up, every budget setting's effect, budget view is an estimate, save/load |
 | test_construction | construction fund pays cost ÷ years, overrun without money, queue & prioritise, cancel, expand / modernise / overhaul / install, new works, housing estate, mining field, limits per Bezirk |
 | test_machinery | quotes and conditions, cash / credit / compensation, credit freeze, KoKo price, delay, heat and exposure, spare parts missing, save/load |
 | test_modules | every structural decision at levels 1–3 |
-| test_trade | payments, stock, price response, no Western machines on the market, RGW limit, Moscow reaction, goods reaching shops |
+| test_trade | payments, stock, price response, no Western machines on the market, RGW limit, Moscow reaction, goods reaching shops, trading partners (own drifting prices, deterministic, best offer, partner log) |
 | test_industry | costs scale with capacity, modernisation, wear and breakdowns, Bezirk logistics, Bezirke add up to regions |
 | test_resources | no shortages without player action, productivity by Kombinat, extra imports, depletion → shortage, market purchase fixes it |
 | test_coldwar | tension, defence (spending, consumption, balance), border, intervention, Eastern bloc, arms exports |

@@ -73,6 +73,7 @@ var game
 var pol
 var map_view
 var app                     # game_main.gd (saving, loading, settings)
+var camera                  # map_camera.gd (the Trade panel zooms out to Europe)
 var clock
 # top bar
 var budget := {}
@@ -614,14 +615,24 @@ func open_side(id: String, s: Array, page: String = "") -> void:
 	add_child(scr); move_child(scr, info_host.get_index())
 	side_panel = scr; side_id = id
 	if page != "": scr.show_tab(page)
+	if id == "trade": _trade_view(true)
 	_update_active()
 
 
 func close_side() -> void:
+	if side_id == "trade": _trade_view(false)
 	if side_panel != null:
 		side_panel.slide_out(); side_panel = null
 	side_id = ""
 	_update_active()
+
+
+## Trade panel: zoom out to Europe and draw the routes to the partners (back on close).
+func _trade_view(on: bool) -> void:
+	map_view.routes.set_active(on, 754.0)      # right edge of a side panel (LEFT + WIDTH)
+	if camera == null: return
+	if on: camera.frame_europe()
+	else: camera.restore_view()
 
 
 func close_screen() -> void:
