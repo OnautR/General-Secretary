@@ -294,5 +294,5 @@ func save_game() -> String:
 	return State.to_json(state)
 
 func load_game(text: String) -> void:
-	state = State.from_json(text)
+	state = State.from_json(text, reg)
 	state_changed.emit()

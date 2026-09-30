@@ -36,6 +36,16 @@ func _init() -> void:
 	if a.state["works_extra"].size() != b.state["works_extra"].size() or a.state["machinery"]["heat"] != b.state["machinery"]["heat"]:
 		same = false
 		print("  differs: works or machinery")
+	# an older save without a law that was added later still loads and runs
+	var old: Dictionary = JSON.parse_string(saved)
+	old["policies"]["intensity"].erase("AUT"); old["policies"]["effective"].erase("AUT"); old["policies"]["log"].erase("AUT")
+	old["modules"]["level"].erase("MIT")
+	var c = Game.new()
+	c.load_game(JSON.stringify(old))
+	play(c, 1975, 1976)
+	if c.year() != 1976 or c.module_level("MIT") != 0:
+		same = false
+		print("  differs: old save without AUT/MIT did not load")
 	print("  save size %d bytes, NI 1980 %.3f vs %.3f, %d new works" % [saved.length(), a.macro()["NI"], b.macro()["NI"], a.state["works_extra"].size()])
 	print("RESULT: %s" % ("PASS" if same else "FAIL"))
 	quit(0 if same else 1)

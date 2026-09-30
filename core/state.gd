@@ -83,9 +83,18 @@ static func to_json(st: Dictionary) -> String:
 	return JSON.stringify(st, "", false, true)
 
 
-static func from_json(text: String) -> Dictionary:
+## `reg` (optional) fills in policies and modules added after the save was made.
+static func from_json(text: String, reg = null) -> Dictionary:
 	var st = JSON.parse_string(text)
 	assert(st is Dictionary and int(st.get("version", 0)) == SAVE_VERSION, "Incompatible save")
+	if reg != null:
+		for pol in reg.policies:
+			var k: String = pol["key"]
+			if not st["policies"]["intensity"].has(k):
+				st["policies"]["intensity"][k] = 0.0; st["policies"]["effective"][k] = 0.0
+				st["policies"]["log"][k] = {"1970": 0.0}
+		for m in reg.modules:
+			if not st["modules"]["level"].has(m["key"]): st["modules"]["level"][m["key"]] = 0
 	# JSON turns integers into floats; restore the few that must be ints
 	st["year"] = int(st["year"]); st["next_id"] = int(st["next_id"])
 	for k in st["modules"]["level"]:
