@@ -60,17 +60,17 @@ func build_content(y: float) -> float:
 
 # ---------------- Overview (exactly the prototype layout) ----------------
 func _overview(k: Dictionary, y: float) -> float:
-	var x := key_row(y, 0, "Output", "money_m")
+	var x := key_row(y, 0, "Output", "money_m", "Value of everything the Kombinat produces in a year (bn Mark).")
 	var o: float = k["output"]
 	var l := T.label_bold("%s bn" % T.money(o, 2), 17); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	at(self, l, Vector2(x, y + 4), Vector2(96, 28))
 	var d: float = o - float(k["output_prev"])
 	var dl := T.label_bold("%s / year" % T.signed(d, 2), 15, T.GOOD if d >= 0.0 else T.BAD)
 	dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; at(self, dl, Vector2(x + 106, y + 4), Vector2(140, 28))
-	x = key_row(y + 36, 1, "Plan fulfilment", "plan_disc")
+	x = key_row(y + 36, 1, "Plan fulfilment", "plan_disc", "Output against the plan target. Below 100 % the plan is behind.")
 	var plan: float = k["plan"]
 	field("%.0f %%" % (plan * 100.0), Vector2(x, y + 40), Vector2(280, 28), plan >= 1.0, T.INK if plan >= 1.0 else T.BAD, true, HORIZONTAL_ALIGNMENT_CENTER, 15)
-	x = key_row(y + 72, 2, "Workforce", "workers")
+	x = key_row(y + 72, 2, "Workforce", "workers", "Workers employed. The bar shows how much of the capacity is in use.")
 	var bar := ProtoBar.new("green", Vector2(280, 26))
 	bar.value = o / maxf(float(k["capacity"]), 1e-9)
 	bar.text = "%s workers" % T.thousands(float(k["workers"]) * 1000.0)
@@ -80,6 +80,7 @@ func _overview(k: Dictionary, y: float) -> float:
 	rule(y + 125)
 	var yy := y + 137.0
 	at(self, T.label("Demand", 16, T.ACCENT), Vector2(20, yy))
+	at(self, T.info("Raw materials the works need at full capacity (* = critical: a shortage cuts output in full, other inputs only partly).\ncovered = met by domestic output and plan imports · from reserves = extra RGW imports or stock · short = not covered, output falls", 15.0), Vector2(90, yy + 4), Vector2(15, 15))
 	yy += 26.0
 	var bal := {}
 	for r in game.resource_view()["resources"]: bal[r["id"]] = r
@@ -184,7 +185,7 @@ func _production(k: Dictionary, y: float) -> float:
 
 
 func _workforce(k: Dictionary, y: float) -> float:
-	var x := key_row(y, 0, "Productivity", "workers")
+	var x := key_row(y, 0, "Productivity", "workers", "Output per worker, and against 1970. Modernisation and Western machinery raise it.")
 	field("%.0f k M per worker · %.0f %% of 1970" % [k["productivity"], k["productivity_index"]], Vector2(x, y + 4), Vector2(290, 28), k["productivity_index"] >= 100.0, T.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var yy := y + 48.0
 	for s in k["sites"]:

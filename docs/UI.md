@@ -18,7 +18,7 @@ Screenshot of the prototype scene: `docs/screenshots/game_main.png`.
 
 | Area (prototype name) | Content |
 |---|---|
-| Top bar (Kopfleiste) | paper strip (72 px, enlarged from the prototype's 62), ragged lower edge. Left: menu cog · **state budget** (brass M centred on the value and its bar; this year's balance; gold bar = surplus, red bar = deficit, scale 10 % of revenue; change vs. last year) · **Western debt** (red bar = debt ratio of the credit freeze at 1.5; change this year) · date field with 40 year ticks · mood (Plattenbau). Right of centre: national income (M in wreath) + growth · plan fulfilment (plan "5") · Moscow · Politbüro. All values: weekly estimate; tooltips explain. |
+| Top bar (Kopfleiste) | paper strip (72 px, enlarged from the prototype's 62), ragged lower edge. Left: menu cog · **state budget** (brass M centred on the value and its bar; this year's balance; gold bar = surplus, red bar = deficit, scale 10 % of revenue; change vs. last year) · **Western debt** (red bar = debt ratio of the credit freeze at 1.5; change this year) · date field with 40 year ticks · mood (Plattenbau). Right of centre: national income (M in wreath) + growth · plan fulfilment (plan "5") · Moscow · Politbüro. All values: weekly estimate. **Hover cards**: resting the mouse on a figure shows a card with its breakdown and chart (`hover_cards.gd`, see *Tooltips & hints*); a click opens the matching screen (`STAT_LINKS` in hud.gd). |
 | Coat of arms | centred, reaching over the bar (not clickable) |
 | Commander's clock | top right (scaled 1.1× from the prototype) = game speed: pause · normal · fast (click again: very fast). Active button has an amber ring. |
 | Left bar | seven 72 px buttons (prototype: 62 px): Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living). Red badges: works below capacity, Politbüro demands, tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
@@ -29,6 +29,23 @@ Screenshot of the prototype scene: `docs/screenshots/game_main.png`.
 | Kombinat window | `kombinat_window.gd`, prototype "Fenster: Kombinat" (560 px, right of centre). Tabs Overview · Production · Workforce · Expansion. Overview: output + change per year, plan fulfilment, workforce bar (= capacity in use), demand per input (covered / from reserves / short), project under way with striped progress and its expected finish, actions **Expand** (largest free works) and **Modernise** (most outdated free works), paid from the construction fund, ✓ closes. Expansion tab: Modernise / Expand / Overhaul per works with tech and wear. Opened from Industry → Details and from the Bezirk window. |
 | Bezirk window | `bezirk_window.gd`, same frame; opens on a map click (`hud.show_bezirk(id, tab)`). Tabs: **Overview** (output, plan, workforce, population & mood & flats, transport and pollution, wear and technology, works → Kombinat window) · **Build** (Bezirk projects with cost, years and machine share: rail & road, housing estate, Kaufhalle, filters, power station, mining field; new works of a Kombinat) · **Works** (expand / modernise / overhaul per works; *Western…* opens the machinery offers of that works with Credit / Cash / Compensation, COCOM tag, price, arrival, effects, spare parts, Order) · **Projects** (everything under way in the Bezirk: progress, paid / cost, overrun, years left, *First* = pay first, *Cancel*; Western orders). Commands: `build`, `prioritise_project`, `cancel_project`, `order_machinery`. |
 | Screens | modal (centred) and side panels (slide in right of the left bar, between top bar and build ring); Esc closes the top-most window. |
+
+### Tooltips & hints
+- **Delayed tooltips** everywhere (Godot's tooltip delay, paper `TooltipPanel` from the theme): buttons, bars, tabs and
+  page buttons explain themselves. Page / tab tips come from `help.gd` `PAGES` (keyed by the screen's `icon_name`).
+- **Hover cards** of the top bar (`hover_cards.gd`, shown through `proto/tip_area.gd`, whose `builder` returns a Control):
+  state budget (revenue and expenditure lines, overhang, state debt, revenue & spending chart) · Western debt (debt now and
+  at year end, debt ratio, reserves, hard-currency income and spending, debt-ratio chart) · date (days to settlement, speed,
+  status) · mood (loyalty, living conditions vs. expectations, emigration, housing, satisfaction chart) · national income
+  (consumption/investment, NI chart, sources of last year's growth) · plan (Kombinate furthest behind, plan chart) ·
+  Moscow (pressure, tension, chart) · Politbüro (faction discontent and demands, bills, backing chart). The charts are the
+  same weekly `chart.gd` charts as on the Economy screen.
+- **The little "i"** (`proto/info_dot.gd`, `T.info(text)`) marks things that need an explanation: tile captions
+  (`T.tile` looks the caption up in `help.gd` `TERMS`, or takes `tip`), section heads (`section(parent, text, tip)`),
+  budget columns, key rows of the Kombinat / Bezirk windows (`key_row(…, tip)`), the map-mode title (`help.gd` `MAP_MODES`).
+  `T.with_tip(control, text)` adds a plain tooltip to a label or bar.
+- While time runs, the weekly refresh skips a window under the mouse (it refreshes when the mouse leaves), so tooltips
+  inside screens stay readable; commands still refresh at once.
 
 ### Prototype building blocks (`ui/game/proto/`)
 - `paper_box.gd` – StyleBox: tiled paper (`art/ui/paper.jpg`), ragged edge, hard shadow 2/4 px, rim, inner glow. Theme default for PanelContainer, Panel, tooltips, popups.

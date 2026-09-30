@@ -71,7 +71,7 @@ func _cur() -> Dictionary:
 
 func _tiles(parent: Control, items: Array, w: int = 118) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); parent.add_child(h)
-	for it in items: h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, w, it[3] if it.size() > 3 else ""))
+	for it in items: h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, w, it[3] if it.size() > 3 else "", it[4] if it.size() > 4 else ""))
 
 
 func _setting_text(s: Dictionary, v: float) -> String:
@@ -108,15 +108,18 @@ func _line(parent: Control, name: String, value: float, ni: float, unit: String,
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; h.add_child(v)
 	if ni > 0.0:
 		var sh := T.label("%.1f %%" % (value / ni * 100.0), 12, T.MUTED); sh.custom_minimum_size.x = 50
+		T.with_tip(sh, "Share of national income")
 		sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; h.add_child(sh)
 	if setting_key != "":
 		_stepper(h, _setting(setting_key))
 
 
-func _column(parent: Control, head_text: String) -> VBoxContainer:
+func _column(parent: Control, head_text: String, tip: String = "") -> VBoxContainer:
 	var card := T.card(T.ACCENT); card.size_flags_horizontal = Control.SIZE_EXPAND_FILL; parent.add_child(card)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); card.add_child(v)
-	v.add_child(T.label(head_text, 16, T.ACCENT))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); v.add_child(h)
+	h.add_child(T.label(head_text, 16, T.ACCENT))
+	if tip != "": h.add_child(T.info(tip))
 	return v
 
 
@@ -143,12 +146,14 @@ func _budget(c: Control) -> void:
 		["Overhang", "%.1f bn M" % v["KU"], T.BAD if v["KU"] > 10.0 else T.INK, "consumer"],
 		["State debt", "%.1f bn M" % v["internal_debt"], T.BAD if v["internal_debt"] > 20.0 else T.INK, "debt"]], 170)
 	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 10); c.add_child(cols)
-	var left := _column(cols, "Revenue")
+	var left := _column(cols, "Revenue", "Where the state's money comes from. Hover a line for details; the grey figure is its share of national income.")
 	for l in v["revenue"]:
 		_line(left, l["name"], l["value"], ni, "bn M")
 	left.add_child(HSeparator.new())
 	_line(left, "Total revenue", v["Rev"], ni, "bn M", "", "", T.ACCENT)
-	left.add_child(T.label("Revenue policy", 14, T.ACCENT))
+	var rp := HBoxContainer.new(); rp.add_theme_constant_override("separation", 6); left.add_child(rp)
+	rp.add_child(T.label("Revenue policy", 14, T.ACCENT))
+	rp.add_child(T.info("Profit levy: how much of the enterprises' profit the state takes.\nPrice policy: raising shop prices cuts subsidies and the overhang – but costs mood."))
 	for key in ["levy", "prices"]:
 		var s := _setting(key)
 		var h := HBoxContainer.new(); left.add_child(h)
@@ -156,7 +161,7 @@ func _budget(c: Control) -> void:
 		_stepper(h, s)
 	var lt := T.label("Enterprises keep %.0f %% of their profit for repairs and small upgrades. Price rises cut subsidies and soak up the overhang – and cost mood." % ((1.0 - float(game.state["budget"]["levy"])) * 100.0), 12, T.MUTED)
 	lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; left.add_child(lt)
-	var right := _column(cols, "Expenditure")
+	var right := _column(cols, "Expenditure", "What the state pays for. Lines with −/+ are set by you; the others follow from other decisions (defence level, prices, reforms).")
 	for l in v["spending"]:
 		var tip := ""
 		if l["setting"] != "": tip = _setting(l["setting"])["text"]
@@ -186,7 +191,7 @@ func _valuta(c: Control) -> void:
 	if freeze:
 		c.add_child(T.label("CREDIT FREEZE – no new Western credit. Deficits cut consumer imports, spare parts and finally plan imports.", 14, T.BAD))
 	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 10); c.add_child(cols)
-	var left := _column(cols, "Income (bn VM)")
+	var left := _column(cols, "Income (bn VM)", "Hard currency earned in the West: plan exports, the export drive, special deals and sales on world markets.")
 	var tot := 0.0
 	for l in v["vm_in"]:
 		var setting := "export_push" if l["id"] == "export_push" else ""
@@ -194,7 +199,7 @@ func _valuta(c: Control) -> void:
 		tot += float(l["value"])
 	left.add_child(HSeparator.new())
 	_line(left, "Total income", tot, 0.0, "VM", "", "", T.ACCENT)
-	var right := _column(cols, "Spending (bn VM)")
+	var right := _column(cols, "Spending (bn VM)", "Hard currency paid to the West: plan imports, consumer imports, machinery, spare parts and interest.")
 	tot = 0.0
 	for l in v["vm_out"]:
 		var setting := "cons_imports" if l["id"] == "cons_imports" else ""
@@ -218,7 +223,7 @@ func _machinery(c: Control) -> void:
 	var intro := T.label("Order complete Western packages for a works: pay cash from the reserves, on Western credit (paid on delivery), or in a compensation deal (the works pays back in goods). COCOM-listed technology only comes through KoKo front companies – dearer, slower, and each deal adds heat; at 100 % a deal is exposed. You can also order from a works in the Bezirk window (click a Bezirk on the map → Works).", 12, T.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(intro)
 	if mv["credit_freeze"]: c.add_child(T.label("Credit freeze: only cash and compensation deals are possible.", 13, T.BAD))
-	section(c, "Catalogue")
+	section(c, "Catalogue", "Complete Western packages. Blue stripe = freely available, red = on the COCOM embargo list (only via KoKo).\nHover a Credit / Cash / Compensation button for price, delivery and conditions.")
 	for pkg in mv["packages"]:
 		var card := T.card(T.BAD if pkg["id"] in mv["embargoed"] else T.GOOD_COLORS["MACH"]); c.add_child(card)
 		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 4); card.add_child(v)
@@ -251,7 +256,7 @@ func _machinery(c: Control) -> void:
 				+ ("\nPaid back with goods: %.2f VM a year for %d years" % [q["comp_per_year"], q["comp_years"]] if f[0] == "compensation" else "")
 				+ ("\nKoKo deal: +%.0f %% heat" % (q["risk"] * 100.0) if q["koko"] else "") + ("" if q["ok"] else "\n" + q["error"]))
 			row.add_child(b)
-	section(c, "On order")
+	section(c, "On order", "Packages ordered and not yet delivered. Credit orders are paid on delivery.")
 	if mv["orders"].is_empty(): c.add_child(T.label("Nothing on order.", 13, T.MUTED))
 	for o in mv["orders"]:
 		c.add_child(T.label("%s for %s – arrives end of %d · %.2f bn VM (%s)%s" % [o["name"], o["works"], o["arrive_year"], o["price"], o["financing"], " · KoKo" if o["koko"] else ""], 13))
@@ -260,7 +265,7 @@ func _machinery(c: Control) -> void:
 	for w in mv["installed"]:
 		c.add_child(T.label("%s at %s (since %d) – technology +%.0f · spare parts %.3f VM/yr" % [w["name"], w["works"], w["year"], w["tech"], w["spare"]], 13))
 	if mv["compensation"].size() > 0:
-		section(c, "Compensation deals")
+		section(c, "Compensation deals", "The works pays for its machinery with goods delivered to the West for some years.")
 		for d in mv["compensation"]:
 			c.add_child(T.label("%s: %s pays back goods worth %.2f VM a year, %d more year(s)" % [d["name"], d["works"], d["per_year"], d["years_left"]], 13))
 
@@ -286,7 +291,7 @@ func _construction(c: Control) -> void:
 	var mach: Dictionary = game.macro().get("machines", {})
 	_tiles(c, [["Fund", "%.1f bn M" % fund, T.INK, "budget"], ["Projects need", "%.1f bn M" % need, T.BAD if need > fund else T.INK, "factory"],
 		["Projects", "%d" % projects.size(), T.INK, "industry"], ["Wear of plants", "%.0f %%" % float(m.get("VG", 44.0)), T.BAD if float(m.get("VG", 44.0)) > 50.0 else T.INK, "modernisation"],
-		["Machines", "%.1f bn M" % float(mach.get("supply", 0.0)), T.INK, "machines"]], 150)
+		["Machines", "%.1f bn M" % float(mach.get("supply", 0.0)), T.INK, "machines", "Domestic machines built last year – projects and modernisation need them."]], 150)
 	var hint := T.label("Click a Bezirk on the map (or press BUILD) to start projects there. The fund pays projects in queue order, each at most cost ÷ years; underfunded projects run late and get dearer. The unused rest goes to the ministries' general investment.", 12, T.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(hint)
 	var card := T.card(T.ACCENT); c.add_child(card)
@@ -303,7 +308,7 @@ func _construction(c: Control) -> void:
 		var l := T.label("Domestic machines last year: %.1f of %.1f bn M used (projects %.1f, modernisation %.1f)" % [used, mach["supply"], mach["construction"], mach["modernisation"]], 13)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
 		h.add_child(T.bar(used, maxf(float(mach["supply"]), 0.01), T.GOOD_COLORS["MACH"], 200))
-	section(c, "Projects under way (queue order)")
+	section(c, "Projects under way (queue order)", "The fund pays projects from the top. First moves a project to the top of the queue; Cancel stops it.")
 	if projects.is_empty(): c.add_child(T.label("No projects. Click a Bezirk on the map to build.", 13, T.MUTED))
 	for pr in projects:
 		var pc := T.card(T.GOLD if float(pr["overrun"]) < 0.005 else T.BAD); c.add_child(pc)
@@ -319,9 +324,9 @@ func _construction(c: Control) -> void:
 			float(pr["progress"]) * 100.0, pr["paid"], pr["cost"], pr["annual_need"], "" if float(pr["overrun"]) < 0.005 else " · overrun +%.2f" % pr["overrun"], eta], 12, T.BAD if left < 0.0 else T.MUTED)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(info)
 		var pid: int = int(pr["id"]); var bz: String = pr["bezirk"]
-		row.add_child(T.button("Bezirk", _open_bezirk.bind(bz)))
-		row.add_child(T.button("First", func(): game.execute({"type": "prioritise_project", "id": pid})))
-		row.add_child(T.button("Cancel", func(): game.execute({"type": "cancel_project", "id": pid})))
+		row.add_child(T.with_tip(T.button("Bezirk", _open_bezirk.bind(bz)), "Open the Bezirk window on its Projects tab"))
+		row.add_child(T.with_tip(T.button("First", func(): game.execute({"type": "prioritise_project", "id": pid})), "Pay this project first: move it to the top of the queue"))
+		row.add_child(T.with_tip(T.button("Cancel", func(): game.execute({"type": "cancel_project", "id": pid})), "Stop this project"))
 
 
 func _open_bezirk(bz: String) -> void:
@@ -337,7 +342,7 @@ func _income(c: Control) -> void:
 	_chart(g, "Consumption & investment (bn M)", [_s("C", "consumption", C_ORANGE), _s("I", "productive investment", C_BLUE)])
 	_chart(g, "Technology & wear", [_s("MG", "technology", C_PURPLE), _s("VG", "wear %", C_RED), _s("LS", "logistics", C_GREY)], "%.0f")
 	_chart(g, "Plan fulfilment (%)", [_s("PE", "plan", C_RED, 100.0)], "%.0f", 100.0, "plan target")
-	section(c, "Where growth came from last year (percentage points)")
+	section(c, "Where growth came from last year (percentage points)", "Each bar is one source of last year's growth. Green pushed national income up, red held it back.")
 	var m: Dictionary = game.history()[-1] if game.history().size() > 0 else {}
 	if not m.has("growth_parts"):
 		c.add_child(T.label("Available after the first full year.", 13, T.MUTED)); return

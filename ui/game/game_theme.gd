@@ -6,6 +6,8 @@ extends RefCounted
 
 const PaperBox := preload("res://ui/game/proto/paper_box.gd")
 const FieldBox := preload("res://ui/game/proto/field_box.gd")
+const InfoDot := preload("res://ui/game/proto/info_dot.gd")
+const Help := preload("res://ui/game/help.gd")
 
 # Colour tokens of the UI prototype ("DDR Strategiespiel – UI Papier").
 const PAPER := Color("#efe4cf")        # paper panels
@@ -257,16 +259,34 @@ static func hex(c: Color) -> String:
 	return c.to_html(false)
 
 
-## Statistic tile: optional icon, caption above, big number below.
-static func tile(caption: String, value: String, color: Color = INK, width: int = 120, icon_name: String = "") -> PanelContainer:
+## Statistic tile: optional icon, caption above, big number below. Hovering explains the figure:
+## `tip`, or the caption's entry in help.gd (a small "i" after the caption marks it).
+static func tile(caption: String, value: String, color: Color = INK, width: int = 120, icon_name: String = "", tip: String = "") -> PanelContainer:
 	var p := PanelContainer.new(); p.custom_minimum_size.x = width
 	p.add_theme_stylebox_override("panel", field(PAPER_DARK, PAPER_LINE, 10, 6))
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); p.add_child(h)
 	if icon_name != "": h.add_child(icon(icon_name, 34))
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); h.add_child(v)
-	v.add_child(label(caption, 13, ACCENT))
+	if tip == "": tip = Help.term(caption)
+	var ch := HBoxContainer.new(); ch.add_theme_constant_override("separation", 4); v.add_child(ch)
+	ch.add_child(label(caption, 13, ACCENT))
+	if tip != "":
+		p.tooltip_text = caption + "\n" + tip
+		var dot := info("", 13.0); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; ch.add_child(dot)
 	v.add_child(label_bold(value, 20, color))
 	return p
+
+
+## The little "i": hover shows `tip` (after the tooltip delay).
+static func info(tip: String, d: float = 16.0) -> Control:
+	return InfoDot.new(tip, d)
+
+
+## Makes a label (or any control) show `tip` on hover.
+static func with_tip(c: Control, text: String) -> Control:
+	c.tooltip_text = text
+	if c.mouse_filter == Control.MOUSE_FILTER_IGNORE or c is Label: c.mouse_filter = Control.MOUSE_FILTER_STOP
+	return c
 
 
 static func label_bold(text: String, size: int = 15, color: Color = INK) -> Label:
@@ -306,10 +326,16 @@ static func title_band(text: String, _icon_name: String = "", subtitle: String =
 
 
 ## Section caption (prototype: red PT Sans) with a thin rule above.
-static func section_head(text: String) -> VBoxContainer:
+## With `tip`, a small "i" after the caption explains the section.
+static func section_head(text: String, tip_text: String = "") -> VBoxContainer:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6)
 	var line := ColorRect.new(); line.color = RULE; line.custom_minimum_size = Vector2(0, 1); v.add_child(line)
-	v.add_child(label(text, 16, ACCENT))
+	if tip_text == "":
+		v.add_child(label(text, 16, ACCENT))
+		return v
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); v.add_child(h)
+	h.add_child(label(text, 16, ACCENT))
+	h.add_child(info(tip_text))
 	return v
 
 

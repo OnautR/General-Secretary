@@ -4,6 +4,9 @@ extends "res://ui/game/screens/side_panel_base.gd"
 const SOURCE_COLORS := {"production": Color("#6d4c41"), "plan_import": Color("#1565c0"), "extra_import": Color("#ef6c00"),
 	"from_stock": Color("#9e9e9e"), "shortage": Color("#c62828")}
 const SOURCE_NAMES := {"production": "Domestic", "plan_import": "Plan import", "extra_import": "Extra RGW", "from_stock": "From stock", "shortage": "Shortage"}
+const SOURCE_TIPS := {"production": "Mined or produced in the GDR", "plan_import": "Imports agreed in the plan",
+	"extra_import": "Bought from the RGW on top of the plan – costs transfer roubles", "from_stock": "Taken from the state reserves",
+	"shortage": "Not covered at all – the works that need it produced less"}
 
 
 func build() -> void:
@@ -30,7 +33,8 @@ func _balance(c: VBoxContainer) -> void:
 	var legend := HBoxContainer.new(); c.add_child(legend)
 	for k in SOURCE_NAMES:
 		var sw := ColorRect.new(); sw.color = SOURCE_COLORS[k]; sw.custom_minimum_size = Vector2(12, 12); legend.add_child(sw)
-		legend.add_child(T.label(SOURCE_NAMES[k] + "  ", 11, T.MUTED))
+		sw.tooltip_text = SOURCE_TIPS[k]
+		legend.add_child(T.with_tip(T.label(SOURCE_NAMES[k] + "  ", 11, T.MUTED), SOURCE_TIPS[k]))
 	for r in game.resource_view()["resources"]:
 		var b: Dictionary = r["balance"]
 		if b.is_empty(): continue
@@ -39,7 +43,7 @@ func _balance(c: VBoxContainer) -> void:
 		var top := HBoxContainer.new(); v.add_child(top)
 		top.add_child(T.icon(T.RESOURCE_ICONS.get(r["id"], "resources"), 34))
 		var n := T.label("%s (%s)" % [r["name"], r["unit"]], 16); n.add_theme_font_override("font", T.font("bold")); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
-		top.add_child(T.label("demand %.1f" % b["demand"], 13, T.MUTED))
+		top.add_child(T.with_tip(T.label("demand %.1f" % b["demand"], 13, T.MUTED), "What the works needed last year (%s)" % r["unit"]))
 		v.add_child(_stacked_bar(b))
 		var parts := []
 		for k in SOURCE_NAMES:
@@ -59,7 +63,7 @@ func _stacked_bar(b: Dictionary) -> Control:
 		var w := int(round(560.0 * float(b[k]) / maxf(total, 1e-9)))
 		if w <= 0: continue
 		var seg := ColorRect.new(); seg.color = SOURCE_COLORS[k]; seg.custom_minimum_size = Vector2(w, 16)
-		seg.tooltip_text = "%s %.2f" % [SOURCE_NAMES[k], b[k]]; bar.add_child(seg); used += w
+		seg.tooltip_text = "%s %.2f\n%s" % [SOURCE_NAMES[k], b[k], SOURCE_TIPS[k]]; bar.add_child(seg); used += w
 	return bar
 
 
@@ -78,6 +82,7 @@ func _deposits(c: VBoxContainer) -> void:
 			var n := T.label(d["name"], 14); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
 			top.add_child(T.label("Bezirk " + d["bezirk_name"], 12, T.MUTED))
 			var h := HBoxContainer.new(); v.add_child(h)
-			h.add_child(T.bar(float(d["reserves"]), start, T.GOOD if float(d["reserves"]) / start > 0.3 else T.BAD, 300))
+			h.add_child(T.with_tip(T.bar(float(d["reserves"]), start, T.GOOD if float(d["reserves"]) / start > 0.3 else T.BAD, 300),
+				"Remaining reserves: %.0f %% of the original reserves" % (100.0 * float(d["reserves"]) / maxf(start, 1e-9))))
 			var yl: String = "no extraction" if d["years_left"] < 0.0 else "%.0f years left" % d["years_left"]
 			h.add_child(T.label("  %.0f / %.0f · %s" % [d["reserves"], start, yl], 12, T.BAD if d["years_left"] >= 0.0 and d["years_left"] < 15.0 else T.MUTED))

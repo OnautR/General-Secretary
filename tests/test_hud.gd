@@ -4,6 +4,8 @@ extends SceneTree
 ## Western machinery orders, Economy pages and Industry tabs build; notifications stay capped.
 ## Run:  godot --headless --path . -s tests/test_hud.gd
 
+const T := preload("res://ui/game/game_theme.gd")
+
 var fails := 0
 
 func check(cond: bool, msg: String) -> void:
@@ -140,5 +142,21 @@ func _initialize() -> void:
 	hud._speed_pressed(2); check(main.clock.speed == 2, "clock: fast")
 	hud._speed_pressed(2); check(main.clock.speed == 3, "clock: fast again = very fast")
 	hud._speed_pressed(0); check(main.clock.speed == 0, "clock: pause")
+	# hover cards of the top bar: every figure builds its card; a click opens the linked screen
+	for key in hud.stat_boxes:
+		var box = hud.stat_boxes[key]
+		var card = box._make_custom_tooltip(box.tooltip_text)
+		check(card is Control and card.get_child_count() > 2 and box.tooltip_text != "", "hover card %s builds" % key)
+		if card != null: card.free()
+		if hud.STAT_LINKS.has(key):
+			var ev := InputEventMouseButton.new(); ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = true
+			box.gui_input.emit(ev); await process_frame
+			var link: Array = hud.STAT_LINKS[key]
+			var ok: bool = hud.open_id == link[0] and hud.open_screen.current == link[1]
+			check(ok, "click on %s opens %s → %s" % [key, link[0], link[1]])
+			hud.close_screen()
+	var tile: Control = T.tile("Debt ratio", "1.0")
+	check(tile.tooltip_text.contains("credit freeze"), "tiles explain known captions")
+	tile.free()
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

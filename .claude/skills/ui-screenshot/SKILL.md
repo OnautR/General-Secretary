@@ -35,6 +35,7 @@ Arguments after the output file are passed to `tools/screenshot.gd`: `[what] [ar
 | `mode` | map mode id, e.g. `industry`, `pollution`, `construction` | map in that mode |
 | `bubble` | | hover bubble on a left-bar button |
 | `event` | event id from `data/events.json` (default: the first event) | event popup |
+| `hover` | top-bar key `Bal D date Z NI PE MB PB`, or `x,y`; then `days`, optional screen and page | tooltip / hover card after the tooltip delay, e.g. `hover NI 400` or `hover 1215,310 400 economy budget` |
 
 Page ids: economy `overview budget valuta machinery construction income living` · foreign
 `overview military moscow bloc` · politburo `chamber new cadres demands laws` · settings
