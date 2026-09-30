@@ -49,7 +49,8 @@ exactly. The notes are the spec.
   magnitudes in line with existing events (Z ±2–3, D +0.4, …).
 - Historical events: get the date and facts right; alternatives are fine if framed as choices.
 - Events fire from the in-game clock, not from `advance_year()`. Check yours by grepping `state["events"]` after
-  running days (as tests do), or take an `event` screenshot with the `ui-screenshot` skill.
+  running days (as tests do), or take a screenshot of the popup with the `ui-screenshot` skill (`event <id>`) to check the text and
+  options fit.
 
 ## Politbüro members
 
