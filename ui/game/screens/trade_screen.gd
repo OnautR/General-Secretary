@@ -94,8 +94,11 @@ func _offer_line(v: VBoxContainer, o: Dictionary, side: String, amount: float) -
 	var price: float = off[side]
 	var pl := T.num("%s %s" % [_price(price), off["currency"]], 14, T.INK)
 	pl.custom_minimum_size.x = 96; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	T.with_tip(pl, "%s %s per %s – %s (%s)%s" % [_price(price), off["currency"], unit, off["name"], off["market_name"], _compare_note(off)])
+	T.with_tip(pl, "%s %s per %s – %s (%s)%s%s" % [_price(price), off["currency"], unit, off["name"], off["market_name"], _move_note(off), _compare_note(off)])
 	h.add_child(pl)
+	var mv: float = float(off["market_move"]) + float(off["country_move"])
+	var arrow := T.label("▲" if mv > 0.01 else ("▼" if mv < -0.01 else ""), 11, T.BAD if (mv > 0.0) == (side == "buy") else T.GOOD)
+	arrow.custom_minimum_size.x = 10; h.add_child(T.with_tip(arrow, _move_note(off).strip_edges()) if arrow.text != "" else arrow)
 	if cid == best:
 		h.add_child(_chip("best", T.GOOD, "The best offer right now" + (" – prices drift, check again later" if list.size() > 1 else "")))
 	else:
@@ -217,6 +220,13 @@ func _name_of(list: Array, id: String) -> String:
 	for x in list:
 		if x["country"] == id: return x["name"]
 	return id
+
+
+## How your own trades have moved this price (they fade over the following months).
+func _move_note(off: Dictionary) -> String:
+	var mm := float(off["market_move"]) * 100.0; var cm := float(off["country_move"]) * 100.0
+	if absf(mm) < 0.5 and absf(cm) < 0.5: return ""
+	return "\nYour recent trades moved it: %s market %+.0f %% · %s %+.0f %% (fades over the coming months)" % [off["market_name"], mm, off["name"], cm]
 
 
 func _compare_note(off: Dictionary) -> String:

@@ -1,27 +1,89 @@
 extends RefCounted
 ## Markets: buy and sell machines, raw materials and consumer goods.
-## Each market (West, East/RGW) has its own currency, prices and rules,
-## so the UI can show them as separate tabs.
+## Separate markets for West (VM), East/RGW (XTR) and the non-aligned world (VM, buys only).
 ##
 ## Trades execute immediately during the year:
 ##   Western market (VM): paid from reserves first, the rest is added to debt.
 ##   RGW market (XTR):    booked on the clearing balance (may go negative up to a limit).
-## Prices rise (buying) / fall (selling) with the volume traded this year.
 ## Imported consumer goods are released to the shops at the next year-end tick.
-## Every trade goes to one trading partner (country) of a market: its price = market price ×
-## the country's leaning × a fluctuation that drifts month by month (seeded by trade.seed, so
-## save/load and replays are exact). offers() lists every partner for a good and picks the best.
+##
+## Price of a good with a partner country =
+##   base price × market pressure × leaning × monthly drift × country pressure   (sell: capped, see below)
+##   market pressure  – buying in a market pushes the good's price up there, selling pushes it down:
+##                      1 + elasticity × pressure / volume (volume = depth: bulk goods move less);
+##                      the pressure fades with the market's half_life_days (trade.pressure)
+##   country pressure – the same per partner, stronger: country_elasticity / size, so small countries
+##                      react more than big ones; fades with country_half_life_days (trade.country_pressure)
+##   drift            – ±swing / sqrt(size), smooth between monthly values of a seeded RNG (trade.seed)
+##   sell cap         – no partner pays more than the cheapest partner in the same currency asks,
+##                      minus arbitrage_margin, so buying from one and selling to another never pays.
+## Everything is deterministic and lives in the state, so save/load and replays are exact.
 
 const Stock := preload("res://core/systems/stock_system.gd")
 
 
-## Price factor of a trading partner for a good: leaning (prices[good] or prices.all) times a
-## fluctuation of up to ±swing, smoothly interpolated between monthly values.
+## Days since 1 January 1971 (the running year is state.year + 1).
+static func _today(st: Dictionary) -> float:
+	return (float(st["year"]) + 1.0 - 1971.0) * 365.0 + float(st.get("clock_day", 0))
+
+
+## Pressure left today of a {p, day} record: it halves every `half_life` days.
+static func _faded(rec: Dictionary, half_life: float, today: float) -> float:
+	if rec.is_empty(): return 0.0
+	return float(rec["p"]) * pow(0.5, maxf(0.0, today - float(rec["day"])) / maxf(half_life, 1.0))
+
+
+## Net amount bought (+) / sold (−) of a good in a market, faded to today.
+static func market_pressure(st: Dictionary, reg, market_id: String, good: String) -> float:
+	var rec: Dictionary = st["trade"].get("pressure", {}).get(market_id, {}).get(good, {})
+	return _faded(rec, float(reg.market(market_id).get("half_life_days", 120.0)), _today(st))
+
+
+## The same for one partner country.
+static func country_pressure(st: Dictionary, reg, country_id: String, good: String) -> float:
+	var rec: Dictionary = st["trade"].get("country_pressure", {}).get(country_id, {}).get(good, {})
+	return _faded(rec, float(reg.market_cfg.get("country_half_life_days", 60.0)), _today(st))
+
+
+static func _push(st: Dictionary, bucket: String, key: String, good: String, amount: float, half_life: float) -> void:
+	var tr: Dictionary = st["trade"]
+	if not tr.has(bucket): tr[bucket] = {}
+	if not tr[bucket].has(key): tr[bucket][key] = {}
+	var today := _today(st)
+	tr[bucket][key][good] = {"p": _faded(tr[bucket][key].get(good, {}), half_life, today) + amount, "day": today}
+
+
+## Records a trade: market and (if given) country pressure move by +amount (buy) / −amount (sell).
+static func _record(st: Dictionary, reg, market_id: String, country: String, good: String, amount: float) -> void:
+	_push(st, "pressure", market_id, good, amount, float(reg.market(market_id).get("half_life_days", 120.0)))
+	if country != "":
+		_push(st, "country_pressure", country, good, amount, float(reg.market_cfg.get("country_half_life_days", 60.0)))
+
+
+## Price multiplier of the market for a good at pressure p (plus half the trade being quoted).
+static func market_mult(st: Dictionary, reg, market_id: String, good: String, extra: float = 0.0) -> float:
+	var m: Dictionary = reg.market(market_id)
+	var p := market_pressure(st, reg, market_id, good) + extra
+	return clampf(1.0 + float(m["elasticity"]) * p / float(m["goods"][good]["volume"]),
+		float(m.get("min_sell_mult", 0.5)), float(m.get("max_mult", 2.0)))
+
+
+## Price multiplier of a partner from its own pressure: small countries react more.
+static func country_mult(st: Dictionary, reg, country_id: String, good: String, extra: float = 0.0) -> float:
+	var c: Dictionary = reg.country(country_id)
+	var vol := float(reg.market(c["market"])["goods"][good]["volume"])
+	var e := float(reg.market_cfg.get("country_elasticity", 0.8)) / maxf(float(c.get("size", 1.0)), 0.1)
+	return clampf(1.0 + e * (country_pressure(st, reg, country_id, good) + extra) / vol, 0.6, 2.0)
+
+
+## Leaning (prices[good] or prices.all) times the monthly drift of up to ±swing / sqrt(size),
+## smoothly interpolated between monthly values.
 static func country_factor(st: Dictionary, reg, country_id: String, good: String) -> float:
 	var c: Dictionary = reg.country(country_id)
 	if c.is_empty(): return 1.0
 	var pr: Dictionary = c.get("prices", {})
 	var base := float(pr.get(good, pr.get("all", 1.0)))
+	var swing := float(reg.market_cfg.get("swing", 0.0)) * clampf(1.0 / sqrt(maxf(float(c.get("size", 1.0)), 0.1)), 0.6, 1.6)
 	var months := (float(st["year"]) + 1.0 - 1971.0) * 12.0 + float(st.get("clock_day", 0)) / (365.0 / 12.0)
 	var m0 := floorf(months)
 	var f := months - m0
@@ -29,7 +91,7 @@ static func country_factor(st: Dictionary, reg, country_id: String, good: String
 	var sd := int(st["trade"].get("seed", 1971))
 	var a := _noise(sd, country_id, good, int(m0))
 	var b := _noise(sd, country_id, good, int(m0) + 1)
-	return base * (1.0 + float(reg.market_cfg.get("swing", 0.0)) * lerpf(a, b, f))
+	return base * (1.0 + swing * lerpf(a, b, f))
 
 
 ## Deterministic value in [-1, 1] per partner, good and month.
@@ -45,8 +107,8 @@ static func trades(reg, country_id: String, market_id: String, good: String) -> 
 	return not c.is_empty() and c["market"] == market_id and (not c.has("goods") or good in c["goods"])
 
 
-## Price per bn M of domestic value, averaged over the traded amount. With `country`, that
-## partner's price (see country_factor); without, the plain market price.
+## Price per bn M of domestic value, averaged over the traded amount (the pressure the trade
+## itself adds counts half). With `country`, that partner's price; without, the plain market price.
 static func quote(st: Dictionary, reg, market_id: String, good: String, amount: float, side: String, country: String = "") -> Dictionary:
 	var m: Dictionary = reg.market(market_id)
 	if m.is_empty() or not m["goods"].has(good):
@@ -54,17 +116,24 @@ static func quote(st: Dictionary, reg, market_id: String, good: String, amount: 
 	if country != "" and not trades(reg, country, market_id, good):
 		return {"ok": false, "error": "%s does not trade this" % reg.country(country).get("name", country)}
 	var gdef: Dictionary = m["goods"][good]
-	var vol: Dictionary = st["trade"]["volume"][market_id][good]
-	var e: float = m["elasticity"]
-	var ref: float = gdef["volume"]
-	var price: float
+	var half := amount / 2.0 * (1.0 if side == "buy" else -1.0)
 	var f: float = float(st.get("coldwar", {}).get("rgw_price_factor", 1.0)) if m["currency"] == "XTR" else 1.0
-	if side == "buy":
-		price = float(gdef["buy"]) * f * (1.0 + e * (float(vol["bought"]) + amount / 2.0) / ref)
-	else:
-		price = float(gdef["sell"]) / f * maxf(float(m["min_sell_mult"]), 1.0 - e * (float(vol["sold"]) + amount / 2.0) / ref)
-	if country != "": price *= country_factor(st, reg, country, good)
+	var price: float = (float(gdef["buy"]) * f if side == "buy" else float(gdef["sell"]) / f) * market_mult(st, reg, market_id, good, half)
+	if country != "":
+		price *= country_factor(st, reg, country, good) * country_mult(st, reg, country, good, half)
+		if side == "sell": price = minf(price, _sell_cap(st, reg, m["currency"], good))
 	return {"ok": true, "unit_price": price, "total": price * amount, "currency": m["currency"]}
+
+
+## Highest price any partner pays in this currency: the cheapest partner's asking price minus the margin.
+static func _sell_cap(st: Dictionary, reg, currency: String, good: String) -> float:
+	var cap := INF
+	for c in reg.countries:
+		var m: Dictionary = reg.market(c["market"])
+		if m["currency"] != currency or m["rules"].get("sell_only", false) or not m["goods"].has(good) or not trades(reg, c["id"], m["id"], good): continue
+		if float(m["goods"][good].get("buy", 0.0)) <= 0.0: continue
+		cap = minf(cap, float(quote(st, reg, m["id"], good, 0.0, "buy", c["id"])["unit_price"]))
+	return cap * (1.0 - float(reg.market_cfg.get("arbitrage_margin", 0.0)))
 
 
 static func buy(st: Dictionary, reg, market_id: String, good: String, amount: float, country: String = "") -> Dictionary:
@@ -90,6 +159,7 @@ static func buy(st: Dictionary, reg, market_id: String, good: String, amount: fl
 		acc["rgw_balance"] = float(acc["rgw_balance"]) - cost
 	Stock.add(st, good, amount, m["machine_origin"])
 	st["trade"]["volume"][market_id][good]["bought"] = float(st["trade"]["volume"][market_id][good]["bought"]) + amount
+	_record(st, reg, market_id, country, good, amount)
 	_log_partner(st, country, "bought", cost)
 	return {"ok": true, "paid": cost, "currency": m["currency"], "country": country}
 
@@ -126,6 +196,7 @@ static func sell(st: Dictionary, reg, market_id: String, good: String, amount: f
 		cw["arms_sold"] = float(cw.get("arms_sold", 0.0)) + amount
 		cw["offset"] = float(cw["offset"]) + float(fx["tension"]) * amount
 		st["macro"]["MB"] = float(st["macro"]["MB"]) + float(fx["MB"]) * amount
+	_record(st, reg, market_id, country, good, -amount)
 	_log_partner(st, country, "sold", rev)
 	return {"ok": true, "received": rev, "currency": m["currency"], "country": country}
 
@@ -147,7 +218,7 @@ static func begin_year(st: Dictionary, t: Dictionary) -> void:
 	st["trade"]["raw_released"] = 0.0
 
 
-## Called at the end of the yearly tick: reset yearly volumes (prices recover).
+## Called at the end of the yearly tick: reset this year's trade statistics (prices recover on their own).
 static func end_year(st: Dictionary) -> void:
 	for mk in st["trade"]["volume"]:
 		for g in st["trade"]["volume"][mk]:
@@ -213,7 +284,8 @@ static func offers(st: Dictionary, reg, good: String, amount: float) -> Dictiona
 		var can_buy: bool = not m["rules"].get("sell_only", false) and float(m["goods"][good]["buy"]) > 0.0
 		var o := {"country": c["id"], "name": c["name"], "capital": c["capital"], "flag": c["flag"], "market": m["id"],
 			"market_name": m["name"], "currency": m["currency"], "buy": -1.0, "buy_total": 0.0, "blocked": "",
-			"sell": 0.0, "sell_total": 0.0}
+			"sell": 0.0, "sell_total": 0.0, "market_move": market_mult(st, reg, m["id"], good) - 1.0,
+			"country_move": country_mult(st, reg, c["id"], good) - 1.0}
 		if can_buy:
 			var qb := quote(st, reg, m["id"], good, amount, "buy", c["id"])
 			o["buy"] = qb["unit_price"]; o["buy_total"] = qb["total"]

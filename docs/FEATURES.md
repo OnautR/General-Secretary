@@ -24,14 +24,27 @@ and nationwide modernisation (`docs/ECONOMY.md`).
 | side effect | debt ratio | deficit beyond 1 XTR strains Moscow relations |
 | machines | not sold – Western machinery comes as packages (`order_machinery`, `docs/ECONOMY.md`) | Soviet/RGW (quality 0.9) |
 
-Prices rise when buying and fall when selling, relative to each good's reference `volume` per year;
-they reset every year. `game.market_view(id)` gives one market's plain prices.
+**Market pressure (separate per market).** Buying a good in a market adds to its pressure there, selling
+takes from it; the price moves by `elasticity × pressure / volume` (bounded by `min_sell_mult` … `max_mult`)
+and the pressure fades with the market's `half_life_days` (West 90, RGW 150, non-aligned 120) – there is no
+yearly reset. `volume` is the market's depth: per lot bought, bulk goods move the world market ~1 % (oil 0.8 %,
+coal/ore 1 %), consumer goods and machines 2.5–3 %, copper/potash 3–3.5 %; the RGW is shallower (3–5 %).
+Buying in the East leaves Western prices untouched. `game.market_view(id)` gives one market's plain prices.
 
 **Trading partners.** Every trade goes to one country of a market (`countries` in markets.json: West Germany,
 Netherlands (Rotterdam), Austria, Sweden · Soviet Union, Poland, Czechoslovakia, Hungary · Yugoslavia, India, Syria).
-A partner's price = market price × its leaning (`prices`: per good, `all` = default) × a fluctuation of up to
-±`swing` (10 %) that drifts month by month. The fluctuation is value noise between monthly values from a seeded RNG
-(`trade.seed`), so it is deterministic and survives save/load. `game.trade_offers(good, amount)` lists every
+A partner's price = market price × its leaning (`prices`: per good, `all` = default) × its own pressure ×
+a drift. Country pressure works like market pressure but scaled by `country_elasticity / size`
+(`country_half_life_days` 60): per lot of oil the USSR (size 4) moves ~1 %, Hungary (0.6) ~8 %. The drift of up to
+±`swing` / √size (8 % for size 1; big countries steadier, small ones jumpier) is value noise between monthly values
+from a seeded RNG (`trade.seed`). All of it is deterministic and survives save/load (`trade.pressure`,
+`trade.country_pressure`). **No round trips:** no partner pays more than the cheapest partner in the same currency
+asks, minus `arbitrage_margin` (4 %).
+
+*Balance* (greedy exploit probes over one year): same-currency round trips 0 trades; buying in the East and
+selling in the West converts clearing credit into hard currency at ~1.1 VM per XTR until the clearing limit
+(−3 XTR, ~3.3 VM once – the old yearly-reset system allowed about the same over three years), and the clearing
+deficit then costs Moscow relations every year; refilling the clearing account and repeating loses hard currency. `game.trade_offers(good, amount)` lists every
 partner's offer and the best one to buy from (cheapest; RGW prices ranked at `compare_vm_per_xtr`; blocked offers
 last) and to sell to (highest). `buy`/`sell` take an optional `country`; `trade.partners` logs this year's trade
 per partner (`partners_prev` last year) – the map draws the routes from `game.trade_partners()`.

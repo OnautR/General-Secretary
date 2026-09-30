@@ -1,5 +1,5 @@
 {
- "_note": "Prices: currency units per unit of the good (goods: bn M domestic value; resources: their physical unit). Price multiplier rises (buy) / falls (sell) with the volume traded this year relative to 'volume'. Counters reset each year.",
+ "_note": "Prices: currency units per unit of the good (goods: bn M domestic value; resources: their physical unit). Market pressure: buying adds to a good's pressure in that market, selling takes from it; the price moves by elasticity × pressure / volume (volume = depth: bulk commodities deep, niche goods shallow) and the pressure fades with half_life_days. min_sell_mult / max_mult bound the move.",
  "markets": [
   {
    "id": "WEST",
@@ -12,47 +12,47 @@
     "MACH": {
      "buy": 0.0,
      "sell": 0.3,
-     "volume": 1.5
+     "volume": 5.83
     },
     "RAW": {
      "buy": 0.45,
      "sell": 0.4,
-     "volume": 3.0
+     "volume": 14.58
     },
     "CONS": {
      "buy": 0.4,
      "sell": 0.28,
-     "volume": 2.0
+     "volume": 7.0
     },
     "oil": {
      "buy": 0.07,
      "sell": 0.06,
-     "volume": 3.0
+     "volume": 43.75
     },
     "hard_coal": {
      "buy": 0.025,
      "sell": 0.02,
-     "volume": 2.0
+     "volume": 17.5
     },
     "iron_ore": {
      "buy": 0.02,
      "sell": 0.015,
-     "volume": 1.5
+     "volume": 17.5
     },
     "copper": {
      "buy": 0.0025,
      "sell": 0.002,
-     "volume": 10.0
+     "volume": 58.33
     },
     "potash": {
      "buy": 0.05,
      "sell": 0.04,
-     "volume": 1.0
+     "volume": 5.0
     },
     "lignite": {
      "buy": 0.006,
      "sell": 0.004,
-     "volume": 10.0
+     "volume": 116.67
     }
    },
    "rules": {
@@ -60,6 +60,8 @@
     "note": "Buying on credit stops at a credit freeze unless reserves cover the price. Western machinery is not sold loose – order packages through the import office.",
     "no_buy_note": "Western machinery is ordered as complete packages through the import office: Economy → Western machinery, or a works in the Bezirk window."
    },
+   "half_life_days": 90,
+   "max_mult": 2.0,
    "countries": [
     {
      "id": "FRG",
@@ -75,13 +77,16 @@
        "#000000",
        "#dd0000",
        "#ffce00"
-      ]
+      ],
+      "emblem": "eagle",
+      "emblem_center": true
      },
      "prices": {
       "all": 1.05,
       "CONS": 1.08
      },
-     "note": "Intra-German trade: no customs, the swing credit – good prices, political strings."
+     "note": "Intra-German trade: no customs, the swing credit – good prices, political strings.",
+     "size": 2.5
     },
     {
      "id": "NL",
@@ -104,7 +109,8 @@
       "oil": 0.93,
       "RAW": 0.97
      },
-     "note": "The Rotterdam spot market – oil and bulk goods."
+     "note": "The Rotterdam spot market – oil and bulk goods.",
+     "size": 1.0
     },
     {
      "id": "AUT",
@@ -126,7 +132,8 @@
       "all": 0.98,
       "CONS": 0.95
      },
-     "note": "Neutral, discreet, keen on steady business."
+     "note": "Neutral, discreet, keen on steady business.",
+     "size": 0.6
     },
     {
      "id": "SWE",
@@ -148,7 +155,8 @@
       "iron_ore": 0.9,
       "RAW": 0.96
      },
-     "note": "Kiruna iron ore and timber across the Baltic."
+     "note": "Kiruna iron ore and timber across the Baltic.",
+     "size": 0.8
     }
    ]
   },
@@ -163,58 +171,60 @@
     "MACH": {
      "buy": 0.3,
      "sell": 0.35,
-     "volume": 1.0
+     "volume": 3.12
     },
     "RAW": {
      "buy": 0.3,
      "sell": 0.3,
-     "volume": 2.5
+     "volume": 4.17
     },
     "CONS": {
      "buy": 0.3,
      "sell": 0.3,
-     "volume": 1.5
+     "volume": 3.12
     },
     "oil": {
      "buy": 0.04,
      "sell": 0.035,
-     "volume": 3.0
+     "volume": 7.14
     },
     "hard_coal": {
      "buy": 0.02,
      "sell": 0.018,
-     "volume": 2.0
+     "volume": 4.17
     },
     "iron_ore": {
      "buy": 0.012,
      "sell": 0.01,
-     "volume": 1.5
+     "volume": 4.17
     },
     "gas": {
      "buy": 0.03,
      "sell": 0.025,
-     "volume": 1.0
+     "volume": 3.57
     },
     "copper": {
      "buy": 0.0015,
      "sell": 0.0012,
-     "volume": 10.0
+     "volume": 25.0
     },
     "potash": {
      "buy": 0.03,
      "sell": 0.03,
-     "volume": 1.0
+     "volume": 2.5
     },
     "lignite": {
      "buy": 0.004,
      "sell": 0.004,
-     "volume": 10.0
+     "volume": 41.67
     }
    },
    "rules": {
     "rgw_credit_limit": 3.0,
     "note": "Clearing balance in transfer roubles may not fall below -rgw_credit_limit. A deficit beyond rgw_tolerance strains Moscow relations."
    },
+   "half_life_days": 150,
+   "max_mult": 2.5,
    "countries": [
     {
      "id": "SU",
@@ -240,7 +250,8 @@
       "MACH": 1.05,
       "CONS": 1.06
      },
-     "note": "Oil through the Druzhba pipeline, gas and ore – the backbone of the plan."
+     "note": "Oil through the Druzhba pipeline, gas and ore – the backbone of the plan.",
+     "size": 4.0
     },
     {
      "id": "POL",
@@ -263,7 +274,8 @@
       "copper": 0.92,
       "CONS": 0.97
      },
-     "note": "Silesian coal and copper from Lubin."
+     "note": "Silesian coal and copper from Lubin.",
+     "size": 1.2
     },
     {
      "id": "CSSR",
@@ -286,7 +298,8 @@
       "MACH": 0.94,
       "CONS": 1.03
      },
-     "note": "Škoda machines and precision engineering."
+     "note": "Škoda machines and precision engineering.",
+     "size": 0.8
     },
     {
      "id": "HUN",
@@ -309,7 +322,8 @@
       "CONS": 0.94,
       "RAW": 1.03
      },
-     "note": "Goulash communism – consumer goods and buses."
+     "note": "Goulash communism – consumer goods and buses.",
+     "size": 0.6
     }
    ]
   },
@@ -324,17 +338,17 @@
     "ARMS": {
      "buy": 0.0,
      "sell": 0.55,
-     "volume": 0.8
+     "volume": 1.0
     },
     "MACH": {
      "buy": 0.0,
      "sell": 0.28,
-     "volume": 1.0
+     "volume": 4.29
     },
     "CONS": {
      "buy": 0.0,
      "sell": 0.24,
-     "volume": 1.0
+     "volume": 5.0
     }
    },
    "rules": {
@@ -347,6 +361,8 @@
     },
     "note": "Buyers in the Middle East, Africa and Asia pay in hard currency. Arms sales are profitable but hurt the GDR's image in the West."
    },
+   "half_life_days": 120,
+   "max_mult": 2.0,
    "countries": [
     {
      "id": "YUG",
@@ -371,7 +387,8 @@
       "all": 0.97,
       "CONS": 1.05
      },
-     "note": "Non-aligned, pays in hard currency."
+     "note": "Non-aligned, pays in hard currency.",
+     "size": 0.6
     },
     {
      "id": "IND",
@@ -396,7 +413,8 @@
       "all": 1.02,
       "MACH": 1.06
      },
-     "note": "Machines and textiles for rupee-clearing and hard currency."
+     "note": "Machines and textiles for rupee-clearing and hard currency.",
+     "size": 2.0
     },
     {
      "id": "SYR",
@@ -422,12 +440,16 @@
       "ARMS": 1.1,
       "MACH": 0.96
      },
-     "note": "A steady customer for arms – the West takes note."
+     "note": "A steady customer for arms – the West takes note.",
+     "size": 0.3
     }
    ]
   }
  ],
- "_note_countries": "Trading partners: every trade goes to one country of a market. Its price = market price × country leaning (prices: per good, 'all' = default) × a fluctuation of up to ±swing that drifts month by month (seeded, deterministic). 'goods' limits what a country trades. compare_vm_per_xtr only ranks offers in different currencies against each other.",
- "swing": 0.1,
- "compare_vm_per_xtr": 0.5
+ "_note_countries": "Trading partners: every trade goes to one country of a market. Its price = market price × country leaning (prices: per good, 'all' = default) × its own pressure (country_elasticity × pressure / (volume × size): big economies absorb more, small ones react strongly; fades with country_half_life_days) × a monthly drift of up to ±swing / sqrt(size) (seeded, deterministic). 'goods' limits what a country trades. A partner never pays more than the cheapest partner in the same currency asks, minus arbitrage_margin (no round trips). compare_vm_per_xtr only ranks offers in different currencies against each other.",
+ "swing": 0.08,
+ "compare_vm_per_xtr": 0.5,
+ "country_elasticity": 0.35,
+ "country_half_life_days": 60,
+ "arbitrage_margin": 0.04
 }

@@ -85,9 +85,13 @@ func _draw() -> void:
 		if foc and flow == 0.0: flow = 1.0
 		_route(origin, end, z, col, a, 1.35 if foc else 1.0, flow)
 		_endpoint(p, end, off, target, z, font, col, a, foc)
-	# East Berlin
-	draw_circle(origin, 7.0 / z, Color(T.BAND, fade))
-	draw_arc(origin, 7.0 / z, 0.0, TAU, 24, Color(1, 0.9, 0.6, fade), 2.0 / z, true)
+	# East Berlin: pin and the GDR flag
+	var k := 1.0 / z
+	draw_circle(origin, 7.0 * k, Color(T.BAND, fade))
+	draw_arc(origin, 7.0 * k, 0.0, TAU, 24, Color(1, 0.9, 0.6, fade), 2.0 * k, true)
+	var gr := Rect2(origin + Vector2(-16.0, -40.0) * k, Vector2(33.0, 22.0) * k)
+	draw_rect(gr.grow(1.5 * k), Color(0, 0, 0, 0.3 * fade))
+	draw_texture_rect(Flags.texture("GDR", Flags.GDR), gr, false, Color(1, 1, 1, fade))
 
 
 ## First place for `box` that overlaps no label placed so far, moving down (dir 1) or up (−1).
@@ -177,7 +181,7 @@ func _endpoint(p: Dictionary, end: Vector2, off: bool, target: Vector2, z: float
 		var side := Vector2(-dir.y, dir.x) * 6.0 * k
 		draw_colored_polygon(PackedVector2Array([tip, end + dir * 6.0 * k + side, end + dir * 6.0 * k - side]), Color(col[0], fa))
 	var fs := int(round((16.0 if foc else 14.0) * k))
-	var fsz := Vector2(27.0, 18.0) * (1.2 if foc else 1.0) * k
+	var fsz := Vector2(30.0, 20.0) * (1.2 if foc else 1.0) * k
 	var label: String = ("→ " if off else "") + (p["capital"] if off else p["name"])
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	# flag + name to the right of the pin; left of it when that would leave the view

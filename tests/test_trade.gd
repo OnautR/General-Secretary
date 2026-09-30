@@ -46,7 +46,7 @@ func _init() -> void:
 	# yearly reset
 	g.advance_year()
 	var q3: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
-	check(absf(q3["unit_price"] - q1["unit_price"]) < 1e-9, "prices recover at the new year")
+	check(q3["unit_price"] < q2["unit_price"] and absf(q3["unit_price"] / q1["unit_price"] - 1.0) < 0.02, "the price recovers over time (%.4f → %.4f a year later, start %.4f)" % [q2["unit_price"], q3["unit_price"], q1["unit_price"]])
 	# RGW deficit hurts Moscow
 	var h = Game.new()
 	h.execute({"type": "buy", "market": "EAST", "good": "RAW", "amount": 7.0})
@@ -82,5 +82,47 @@ func _init() -> void:
 	for x in pv: logged = logged or (x["id"] == o["best_buy"] and float(x["now"]["bought"]) > 0.0)
 	check(logged, "the partner's trade is logged for the map routes")
 	check(not p.execute({"type": "sell", "market": "THIRD", "good": "ARMS", "amount": 0.1, "country": "SU"})["ok"], "wrong market for a partner is refused")
+	# market pressure: East and West are separate; buying pushes a price up, selling down; it fades
+	var TS = load("res://core/systems/trade_system.gd")
+	var m = Game.new()
+	var w0: float = m.quote("WEST", "RAW", 0.0, "buy")["unit_price"]
+	var e0: float = m.quote("EAST", "RAW", 0.0, "buy")["unit_price"]
+	m.execute({"type": "buy", "market": "EAST", "good": "RAW", "amount": 1.0, "country": "SU"})
+	var e1: float = m.quote("EAST", "RAW", 0.0, "buy")["unit_price"]
+	check(e1 > e0 * 1.01 and is_equal_approx(m.quote("WEST", "RAW", 0.0, "buy")["unit_price"], w0), "buying in the East raises the RGW price only (%+.1f %%)" % ((e1 / e0 - 1.0) * 100.0))
+	m.state["stock"]["RAW"] = 5.0
+	var s0: float = m.quote("WEST", "RAW", 0.0, "sell")["unit_price"]
+	m.execute({"type": "sell", "market": "WEST", "good": "RAW", "amount": 2.0, "country": "FRG"})
+	var s1: float = m.quote("WEST", "RAW", 0.0, "sell")["unit_price"]
+	check(s1 < s0 and m.quote("WEST", "RAW", 0.0, "buy")["unit_price"] < w0, "selling in the West pushes the Western price down (%+.1f %%)" % ((s1 / s0 - 1.0) * 100.0))
+	m.state["clock_day"] = 180
+	check(TS.market_mult(m.state, m.reg, "EAST", "RAW") - 1.0 < (e1 / e0 - 1.0) * 0.5, "market pressure fades over the months")
+	# small partners react more than big ones; bulk goods move less than niche goods
+	var n = Game.new()
+	n.execute({"type": "buy", "market": "EAST", "good": "oil", "amount": 1.0, "country": "SU"})
+	n.execute({"type": "buy", "market": "EAST", "good": "oil", "amount": 1.0, "country": "HUN"})
+	var su: float = TS.country_mult(n.state, n.reg, "SU", "oil") - 1.0
+	var hu: float = TS.country_mult(n.state, n.reg, "HUN", "oil") - 1.0
+	check(hu > su * 3.0 and su > 0.0, "a small country's price reacts more (Hungary %+.1f %%, USSR %+.1f %%)" % [hu * 100.0, su * 100.0])
+	var bulk: float = TS.market_mult(n.state, n.reg, "WEST", "oil")
+	n.execute({"type": "buy", "market": "WEST", "good": "oil", "amount": 1.0, "country": "NL"})
+	n.execute({"type": "buy", "market": "WEST", "good": "potash", "amount": 0.5, "country": "AUT"})
+	var d_oil: float = TS.market_mult(n.state, n.reg, "WEST", "oil") - bulk
+	var d_pot: float = TS.market_mult(n.state, n.reg, "WEST", "potash") - 1.0
+	check(d_oil < d_pot * 0.5, "bulk goods move less per lot than niche goods (oil %+.1f %%, potash %+.1f %%)" % [d_oil * 100.0, d_pot * 100.0])
+	# no round trips: no partner pays more than the cheapest partner in the same currency asks
+	var worst := 0.0
+	for day in [0, 90, 200, 300]:
+		n.state["clock_day"] = day
+		for good in ["RAW", "CONS", "oil", "hard_coal", "iron_ore", "copper", "potash", "lignite", "MACH", "gas"]:
+			var of: Dictionary = n.trade_offers(good, 0.0)
+			for cur in ["VM", "XTR"]:
+				var lo := INF; var hi := 0.0
+				for x in of["offers"]:
+					if x["currency"] != cur: continue
+					if x["buy"] > 0.0: lo = minf(lo, x["buy"])
+					hi = maxf(hi, x["sell"])
+				if lo < INF: worst = maxf(worst, hi / lo)
+	check(worst < 1.0, "buying from one partner and selling to another never pays (best sell / cheapest buy %.2f)" % worst)
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

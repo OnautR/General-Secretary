@@ -111,8 +111,11 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   clearing balance) and trade size (×1 … ×10 lots). Each good is one card with a BUY and a SELL line: small flag,
   partner, price, *best* chip, Buy/Sell (+ Export from production for consumer goods) and **▾** to pick another
   partner (all offers with flags, best first; a chosen partner shows ✕ = back to the best offer). Prices drift month
-  by month, so the best partner changes. Partners tab: one card per country with flag, capital, this year's trade and
-  what it currently offers best. Flags are drawn from markets.json (`flags.gd`).
+  by month and react to your own trades (red/green ▲▼ next to a price; its tooltip says how much market and
+  partner moved), so the best partner changes. Partners tab: one card per country with flag, capital, this year's trade and
+  what it currently offers best. Flags are drawn in code from markets.json (`flags.gd`, supersampled; emblems:
+  Soviet hammer & sickle, Federal eagle, GDR hammer & compass, Yugoslav star, Ashoka wheel, Syrian stars); the
+  GDR flag marks East Berlin on the map.
   Opening the panel flies the camera out to the Europe map (`map_camera.frame_europe()`, back on close) and shows the
   **trade routes** (`trade_routes.gd`): curved dashed lines from East Berlin with a soft glow, gold = West,
   cream/red = RGW, green = non-aligned; faint for idle partners, brighter and flowing (towards the GDR for imports,
