@@ -31,7 +31,7 @@
   {"id": "supply", "name": "Kaufhalle & service network", "icon": "workers", "cost": 0.5, "machine_share": 0.1, "years": 1,
    "effect": {"mood": 4.0, "supply": 0.004},
    "text": "Shops, repair services, canteens: shorter queues. Mood in the Bezirk rises."},
-  {"id": "environment", "name": "Filters & sewage plants", "icon": "mode_energy", "cost": 0.8, "machine_share": 0.35, "years": 2,
+  {"id": "environment", "name": "Filters & sewage plants", "icon": "pollution", "cost": 0.8, "machine_share": 0.35, "years": 2,
    "effect": {"pollution": -8.0, "environment": 1.5, "mood": 2.0},
    "text": "Dust filters and sewage treatment: less pollution in the Bezirk, better national environment."},
   {"id": "power", "name": "Heating power station", "icon": "power", "cost": 2.2, "machine_share": 0.45, "years": 3,
