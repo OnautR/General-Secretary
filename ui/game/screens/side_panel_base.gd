@@ -70,9 +70,11 @@ func build_header(_box: VBoxContainer) -> void:
 	pass
 
 
-func add_tab(id: String, tab_title: String, fn: Callable) -> void:
+## `tip` defaults to help.gd's PAGES entry under this panel's icon_name (set it before add_tab).
+func add_tab(id: String, tab_title: String, fn: Callable, tip: String = "") -> void:
 	tabs.append({"id": id, "title": tab_title, "fn": fn})
 	var b := T.button(tab_title, show_tab.bind(id)); b.toggle_mode = true
+	b.tooltip_text = tip if tip != "" else T.Help.page(icon_name, id)
 	b.custom_minimum_size.y = 34
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tab_row.add_child(b); tab_buttons[id] = b
 
@@ -102,11 +104,11 @@ func run(cmd: Dictionary, ok_text: String = "Done.") -> void:
 	if not r["ok"]: refresh()
 
 
-func section(parent: Control, text: String) -> void:
-	parent.add_child(T.section_head(text))
+func section(parent: Control, text: String, tip: String = "") -> void:
+	parent.add_child(T.section_head(text, tip))
 
 
 func tiles(parent: Control, items: Array) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); parent.add_child(h)
 	for it in items:
-		h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, it[3] if it.size() > 3 else 110, it[4] if it.size() > 4 else ""))
+		h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, it[3] if it.size() > 3 else 110, it[4] if it.size() > 4 else "", it[5] if it.size() > 5 else ""))

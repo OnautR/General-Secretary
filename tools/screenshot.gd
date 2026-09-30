@@ -3,7 +3,8 @@ extends SceneTree
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
 ##         "build <bezirk>" (build mode + Build tab), "western <works>" (Western machinery offers),
-##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "event [id]"
+##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "event [id]",
+##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -46,6 +47,15 @@ func _initialize() -> void:
 			var ev: Dictionary = main.events.defs[0]
 			for d in main.events.defs: if d["id"] == arg: ev = d
 			main.popup.push(ev, main.clock.date_text())
+		"hover":                                    # hover card of a top-bar figure (Bal D date Z NI PE MB PB) or at "x,y"
+			var pos := Vector2.ZERO
+			if hud.stat_boxes.has(arg): pos = hud.stat_boxes[arg].get_global_rect().get_center()
+			else: pos = Vector2(float(arg.get_slice(",", 0)), float(arg.get_slice(",", 1)))
+			if args.size() > 4: hud.open(args[4], args[5] if args.size() > 5 else "")
+			for i in 4: await process_frame
+			var ev := InputEventMouseMotion.new(); ev.position = pos; ev.global_position = pos
+			root.warp_mouse(pos); root.push_input(ev)
+			await create_timer(1.5).timeout
 		_: hud.open(what, arg)
 	for i in 30: await process_frame
 	await RenderingServer.frame_post_draw

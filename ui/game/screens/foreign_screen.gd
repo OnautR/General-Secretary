@@ -18,7 +18,7 @@ func _v() -> Dictionary: return game.coldwar_view()
 
 func _tiles(parent: Control, items: Array) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); parent.add_child(h)
-	for it in items: h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, 140, it[3] if it.size() > 3 else ""))
+	for it in items: h.add_child(T.tile(it[0], it[1], it[2] if it.size() > 2 else T.INK, 140, it[3] if it.size() > 3 else "", it[4] if it.size() > 4 else ""))
 
 
 func _overview(c: Control) -> void:
@@ -62,6 +62,7 @@ func _levels(c: Control, levels: Array, cur: int, cmd: String, fx: Callable) -> 
 		info.add_child(T.label(l["text"], 12, T.MUTED))
 		info.add_child(T.label(fx.call(l), 11, T.MUTED))
 		var b := T.button("Active" if i == cur else "Choose", func(): game.execute({"type": cmd, "level": i}), 110)
+		b.tooltip_text = "This level is in force" if i == cur else "Switch to “%s” – applies to the next settled year" % l["name"]
 		b.disabled = i == cur; h.add_child(b)
 
 
@@ -69,7 +70,9 @@ func _moscow(c: Control) -> void:
 	var v := _v()
 	_tiles(c, [["Moscow relations", "%.0f" % game.macro()["MB"]], ["Reform course", "%.1f" % v["reform_score"]],
 		["Soviet pressure", "%.0f" % v["pressure"], T.BAD if float(v["pressure"]) > 50.0 else T.INK]])
-	c.add_child(T.label("Intervention risk", 15))
+	var ir := HBoxContainer.new(); c.add_child(ir)
+	ir.add_child(T.label("Intervention risk", 15))
+	ir.add_child(T.info("Soviet pressure %.0f of %.0f. When the bar is full, Soviet troops intervene." % [v["pressure"], v["pressure_limit"]]))
 	c.add_child(T.bar(float(v["pressure"]), float(v["pressure_limit"]), T.BAD, 600))
 	if game.year() + 1 >= int(v["gorbachev_year"]):
 		c.add_child(T.rich("[b]Gorbachev era:[/b] Moscow no longer threatens intervention – it now rewards reforms.", 14))
@@ -88,10 +91,11 @@ func _bloc(c: Control) -> void:
 		var box := VBoxContainer.new(); card.add_child(box)
 		var top := HBoxContainer.new(); box.add_child(top)
 		var n := T.label(k["name"], 17); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
-		top.add_child(T.label(STANCE.get(float(k["stance"]), ""), 12, T.MUTED))
+		top.add_child(T.with_tip(T.label(STANCE.get(float(k["stance"]), ""), 12, T.MUTED), "Course of this regime: reformist regimes like your reforms, orthodox ones dislike them"))
 		box.add_child(T.label("%s · %s" % [k["leader"], k["note"]], 11, T.MUTED))
 		for row in [["Relation", float(k["relation"]), T.GOOD], ["Influence", float(k["influence"]), T.ACCENT]]:
 			var h := HBoxContainer.new(); box.add_child(h)
+			h.tooltip_text = "Relation: how friendly the regime is to you – good relations lower RGW prices." if row[0] == "Relation" else "Influence: your weight in their politics – softens Soviet pressure."
 			var l := T.label("%s %.0f" % [row[0], row[1]], 12); l.custom_minimum_size.x = 100; h.add_child(l)
 			h.add_child(T.bar(row[1], 100.0, row[2], 300))
 		var acts := HBoxContainer.new(); box.add_child(acts)

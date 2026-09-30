@@ -22,6 +22,8 @@ const PanelScreen := preload("res://ui/game/screens/panel_screen.gd")
 const KombinatWindow := preload("res://ui/game/kombinat_window.gd")
 const BezirkWindow := preload("res://ui/game/bezirk_window.gd")
 const Industry := preload("res://core/systems/industry_system.gd")
+const TipArea := preload("res://ui/game/proto/tip_area.gd")
+const HoverCards := preload("res://ui/game/hover_cards.gd")
 
 # id, label, screen script, test-bench panel, kind (modal = centred, side = slides in)
 const SCREENS := [
@@ -57,6 +59,9 @@ const MODE_TITLES := {"plan": "Plan fulfilment", "output": "Industrial output", 
 	"tech": "Modernisation", "productivity": "Productivity", "resources": "Deposits", "energy": "Energy & fuels",
 	"pollution": "Pollution", "logistics": "Transport & supply", "population": "Population", "satisfaction": "Mood (unrest risk)",
 	"construction": "Construction under way", "wear": "Wear of plants", "western": "Western machinery"}
+# Top-bar figure → screen and page a click opens (the hover card shows the details first)
+const STAT_LINKS := {"Bal": ["economy", "budget"], "D": ["economy", "valuta"], "Z": ["economy", "living"],
+	"NI": ["economy", "income"], "PE": ["economy", "income"], "MB": ["foreign", "moscow"], "PB": ["politburo", "chamber"]}
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const RESOURCE_NAMES := {"lignite": "Lignite", "hard_coal": "Hard coal", "iron_ore": "Iron ore", "oil": "Crude oil",
 	"gas": "Natural gas", "copper": "Copper", "potash": "Potash"}
@@ -95,6 +100,7 @@ var hint_sig := ""
 var notif_box: VBoxContainer
 var right_bar: Control      # notifications (settings can hide them)
 var mode_title: Label
+var mode_info: Control
 var legend
 var mode_buttons := []
 var mode_button_index := 0
@@ -120,7 +126,7 @@ func setup(g, politics, mv, game_clock) -> void:
 	_top_bar(); _left_bar(); _build_ring(); _hints(); _notifications(); _map_modes()
 	_info_host(); _screen_host(); _bubble()
 	game.state_changed.connect(refresh)
-	game.week_sampled.connect(func(_s): refresh())
+	game.week_sampled.connect(func(_s): refresh(true))
 	game.event_raised.connect(_on_event)
 	map_view.bezirk_clicked.connect(_on_bezirk_clicked)
 	clock.speed_changed.connect(func(_s): _update_clock())
@@ -163,9 +169,17 @@ func _field_label(parent: Control, pos: Vector2, sz: Vector2, font_size: int = 1
 	return l
 
 
+## Hover area of a top-bar figure: after the tooltip delay it shows the rich card from
+## hover_cards.gd (chart, breakdown); a click opens the matching screen (STAT_LINKS).
 func _stat_area(parent: Control, key: String, pos: Vector2, sz: Vector2) -> Control:
-	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP
+	var c := TipArea.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.builder = HoverCards.builder(self, key)
 	_at(parent, c, pos, sz); stat_boxes[key] = c
+	if STAT_LINKS.has(key):
+		c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		c.gui_input.connect(func(e):
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				open(STAT_LINKS[key][0], STAT_LINKS[key][1]); c.accept_event())
 	return c
 
 
@@ -467,8 +481,10 @@ func _map_modes() -> void:
 	p.anchor_left = 1.0; p.anchor_right = 1.0; p.anchor_top = 1.0; p.anchor_bottom = 1.0
 	p.offset_left = -544; p.offset_right = 6; p.offset_top = -132; p.offset_bottom = 8
 	p.add_theme_stylebox_override("panel", PaperBox.new(0))
-	mode_title = T.label("", 16, T.ACCENT); _at(p, mode_title, Vector2(16, 12), Vector2(210, 22))
-	mode_title.clip_text = true
+	mode_title = T.label("", 16, T.ACCENT); _at(p, mode_title, Vector2(16, 12), Vector2(188, 22))
+	mode_title.clip_text = true; mode_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	mode_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	mode_info = T.info(""); _at(p, mode_info, Vector2(206, 15), Vector2(16, 16))
 	legend = Legend.new(); legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_at(p, legend, Vector2(226, 12), Vector2(308, 34))
 	for i in MAP_BUTTONS.size():
@@ -713,7 +729,9 @@ func _update_clock() -> void:
 	clock_box.queue_redraw()
 
 
-func refresh() -> void:
+## weekly: called by the weekly sample – open windows under the mouse wait until the mouse
+## leaves them, so their tooltips stay readable while time runs (commands refresh at once).
+func refresh(weekly: bool = false) -> void:
 	var cur := _cur()
 	var m: Dictionary = game.macro()
 	# state budget: this year's balance (estimate); gold = surplus, red = deficit (scale: 10 % of revenue)
@@ -762,8 +780,21 @@ func refresh() -> void:
 	map_view.refresh()
 	var md: Dictionary = map_view.mode_data
 	mode_title.text = "Map: " + MODE_TITLES.get(map_view.mode_id, md.get("name", ""))
+	mode_title.tooltip_text = mode_title.text
+	mode_info.tooltip_text = mode_title.text + "\n" + T.Help.MAP_MODES.get(map_view.mode_id, "")
 	legend.set_legend(md["legend"])
 	_update_active()
-	if open_screen != null: open_screen.refresh()
-	if side_panel != null: side_panel.refresh()
-	if info_window != null: info_window.refresh()
+	for w in [open_screen, side_panel, info_window]:
+		if w == null: continue
+		if weekly and _under_mouse(w): w.set_meta("stale", true)
+		else: w.set_meta("stale", false); w.refresh()
+
+
+func _process(_delta: float) -> void:
+	for w in [open_screen, side_panel, info_window]:
+		if w != null and w.get_meta("stale", false) and not _under_mouse(w):
+			w.set_meta("stale", false); w.refresh()
+
+
+func _under_mouse(w: Control) -> bool:
+	return is_instance_valid(w) and w.is_visible_in_tree() and w.get_global_rect().has_point(w.get_global_mouse_position())

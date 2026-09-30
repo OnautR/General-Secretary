@@ -84,11 +84,16 @@ func caption(text: String, pos: Vector2, w: float = 194.0, align := HORIZONTAL_A
 
 
 ## One key-figure row (36 px, every other row tinted): red caption right-aligned, icon, value.
-func key_row(y: float, i: int, text: String, icon_name: String) -> float:
+## With `tip`, a small "i" before the icon explains the figure (the caption shows it too).
+func key_row(y: float, i: int, text: String, icon_name: String, tip: String = "") -> float:
 	if i % 2 == 0:
 		var bg := ColorRect.new(); bg.color = Color(201 / 255.0, 184 / 255.0, 147 / 255.0, 0.22); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		at(self, bg, Vector2(8, y), Vector2(544, 36))
-	caption(text, Vector2(8, y))
+	if tip == "":
+		caption(text, Vector2(8, y))
+	else:
+		T.with_tip(caption(text, Vector2(8, y), 176.0), text + "\n" + tip)
+		at(self, T.info(text + "\n" + tip, 15.0), Vector2(189, y + 10.5), Vector2(15, 15))
 	icon(icon_name, 26, Vector2(212, y + 5))
 	return 248.0      # x where the value starts
 

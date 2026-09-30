@@ -45,9 +45,11 @@ func build() -> void:
 	pass
 
 
-func add_page(id: String, page_title: String, fn: Callable) -> void:
+## `tip` defaults to help.gd's PAGES entry under this screen's icon_name (set it before add_page).
+func add_page(id: String, page_title: String, fn: Callable, tip: String = "") -> void:
 	pages.append({"id": id, "title": page_title, "fn": fn})
 	var b := T.button(page_title, show_page.bind(id)); b.toggle_mode = true
+	b.tooltip_text = tip if tip != "" else T.Help.page(icon_name, id)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size.y = 38
 	nav.add_child(b); nav_buttons[id] = b
 
@@ -67,5 +69,5 @@ func refresh() -> void:
 			pg["fn"].call(content)
 
 
-func section(parent: Control, text: String) -> void:
-	parent.add_child(T.section_head(text))
+func section(parent: Control, text: String, tip: String = "") -> void:
+	parent.add_child(T.section_head(text, tip))

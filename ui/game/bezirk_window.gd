@@ -61,22 +61,22 @@ func _small_button(label_text: String, cb: Callable, pos: Vector2, w: float, pri
 func _overview(y: float) -> float:
 	var m := _metrics()
 	var region: Dictionary = game.reg.region(m["region"])
-	var x := key_row(y, 0, "Output", "money_m")
+	var x := key_row(y, 0, "Output", "money_m", "Industrial output of all works in the Bezirk (bn Mark a year).")
 	var l := T.label_bold("%s bn" % T.money(m["output"]), 17); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	at(self, l, Vector2(x, y + 4), Vector2(96, 28))
 	var sub := T.label("%s · %d works" % [region["name"], m["factories"]], 13, T.MUTED); sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	sub.clip_text = true; at(self, sub, Vector2(x + 106, y + 4), Vector2(190, 28))
-	x = key_row(y + 36, 1, "Plan fulfilment", "plan_disc")
+	x = key_row(y + 36, 1, "Plan fulfilment", "plan_disc", "Output of the Bezirk's works against their plan targets.")
 	var plan: float = m["plan"] / 100.0
 	field("%.0f %%" % m["plan"], Vector2(x, y + 40), Vector2(280, 28), plan >= 1.0, T.INK if plan >= 1.0 else T.BAD, true, HORIZONTAL_ALIGNMENT_CENTER, 15)
-	x = key_row(y + 72, 2, "Workforce", "workers")
+	x = key_row(y + 72, 2, "Workforce", "workers", "Industrial workers and their output per head (thousand Mark).")
 	field("%s workers · %.0f k M each" % [T.thousands(m["workers"] * 1000.0), m["productivity"]], Vector2(x, y + 76), Vector2(280, 28), false, T.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
-	x = key_row(y + 108, 3, "Population", "plattenbau_tile")
+	x = key_row(y + 108, 3, "Population", "plattenbau_tile", "Inhabitants, their mood and flats built here this year. Below 35 % mood unrest is likely.")
 	var flats := "" if m["flats"] < 1.0 else " · +%.0fk flats" % m["flats"]
 	field("%.2f m · mood %.0f %%%s" % [m["population"], m["satisfaction"], flats], Vector2(x, y + 112), Vector2(280, 28), false, T.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
-	x = key_row(y + 144, 4, "Transport", "mode_transport")
+	x = key_row(y + 144, 4, "Transport", "mode_transport", "Logistics (green bar): how well rail and road serve the works – poor logistics costs output.\nPollution hurts the mood; filters bring it down.")
 	_bar("green", m["logistics"] / 100.0, "logistics %.0f · pollution %.0f" % [m["logistics"], m["pollution"]], Vector2(x, y + 149))
-	x = key_row(y + 180, 5, "Plants", "build")
+	x = key_row(y + 180, 5, "Plants", "build", "Wear (red bar) and technology of the works. Worn plants produce less; overhaul or modernise them.")
 	_bar("red", m["wear"] / 100.0, "wear %.0f %% · technology %.0f" % [m["wear"], m["tech"]], Vector2(x, y + 185))
 	var yy := y + 228.0
 	rule(yy); yy += 10.0

@@ -20,11 +20,13 @@ func build_header(box: VBoxContainer) -> void:
 			["Debt ratio", "%.2f" % game.macro()["DQ"], T.BAD if float(game.macro()["DQ"]) >= 1.0 else T.INK, 150, "debt_ratio"]])
 	else:
 		var bal: float = a["balance"]
-		tiles(box, [["Clearing balance", "%.2f XTR" % bal, T.BAD if bal < 0.0 else T.GOOD, 180, "trade"], ["Limit", "−3.00", T.INK, 120], ["Moscow", "%.0f" % game.macro()["MB"], T.INK, 130, "moscow"]])
+		tiles(box, [["Clearing balance", "%.2f XTR" % bal, T.BAD if bal < 0.0 else T.GOOD, 180, "trade"], ["Limit", "−3.00", T.INK, 120],
+			["Moscow", "%.0f" % game.macro()["MB"], T.INK, 130, "moscow", "Relations with Moscow (0–100). A deep RGW deficit annoys Moscow."]])
 	if v.get("note", "") != "":
 		box.add_child(T.label(v["note"], 12, T.MUTED))
 	var h := HBoxContainer.new(); box.add_child(h)
 	h.add_child(T.label("Trade size: ", 13))
+	h.add_child(T.info("How much one click on Buy / Sell trades. Large trades move the price against you."))
 	for l in LOTS:
 		var b := T.button("%d lot%s" % [l, "" if l == 1 else "s"], func(): lot_mult = l; refresh()); b.toggle_mode = true
 		b.set_pressed_no_signal(l == lot_mult); h.add_child(b)
