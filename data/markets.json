@@ -266,7 +266,8 @@
       "colors": [
        "#ffffff",
        "#dc143c"
-      ]
+      ],
+      "emblem": "pl_eagle"
      },
      "prices": {
       "all": 1.0,
@@ -291,7 +292,8 @@
        "#ffffff",
        "#d7141a"
       ],
-      "hoist": "#11457e"
+      "hoist": "#11457e",
+      "emblem": "cs_lion"
      },
      "prices": {
       "all": 1.0,
@@ -315,7 +317,8 @@
        "#ce2939",
        "#ffffff",
        "#477050"
-      ]
+      ],
+      "emblem": "hu_kadar"
      },
      "prices": {
       "all": 1.01,
@@ -379,7 +382,7 @@
        "#ffffff",
        "#de0000"
       ],
-      "emblem": "star",
+      "emblem": "star_yu",
       "emblem_color": "#de0000",
       "emblem_center": true
      },
@@ -451,5 +454,340 @@
  "compare_vm_per_xtr": 0.5,
  "country_elasticity": 0.35,
  "country_half_life_days": 60,
- "arbitrage_margin": 0.04
+ "arbitrage_margin": 0.04,
+ "_note_history": "Long-run price development (real, relative to 1971) per market and good: [year, factor, optional note] points, linear in between (dampened from the historical record so the game stays playable). A market with 'follows' takes the other market's factor; with lag_years it uses the Bucharest formula: from 'from' on, the price of a year is the average of the followed market over the previous lag_years years (RGW prices lagging the world market).",
+ "history": {
+  "WEST": {
+   "goods": {
+    "oil": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.1
+     ],
+     [
+      1974.1,
+      2.6,
+      "First oil crisis – OPEC quadruples the price"
+     ],
+     [
+      1978.9,
+      2.3
+     ],
+     [
+      1979.5,
+      3.0,
+      "Iranian revolution – second oil crisis"
+     ],
+     [
+      1980.9,
+      3.7,
+      "Iran–Iraq war"
+     ],
+     [
+      1983.2,
+      3.0,
+      "OPEC cuts its price"
+     ],
+     [
+      1985.9,
+      2.8
+     ],
+     [
+      1986.4,
+      1.4,
+      "Oil price collapse"
+     ],
+     [
+      1989.5,
+      1.5
+     ],
+     [
+      1990.7,
+      2.3,
+      "Gulf crisis"
+     ],
+     [
+      1991.2,
+      1.6
+     ]
+    ],
+    "gas": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.0
+     ],
+     [
+      1974.5,
+      1.7,
+      "Gas follows the oil price"
+     ],
+     [
+      1981,
+      2.6
+     ],
+     [
+      1986.6,
+      1.5,
+      "Oil price collapse"
+     ],
+     [
+      1990,
+      1.4
+     ]
+    ],
+    "hard_coal": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.0
+     ],
+     [
+      1974.5,
+      1.6,
+      "Coal follows oil up"
+     ],
+     [
+      1981,
+      1.9
+     ],
+     [
+      1986.5,
+      1.35,
+      "Oil price collapse"
+     ],
+     [
+      1990,
+      1.25
+     ]
+    ],
+    "lignite": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.0
+     ],
+     [
+      1975,
+      1.25
+     ],
+     [
+      1981,
+      1.45
+     ],
+     [
+      1987,
+      1.2
+     ],
+     [
+      1990,
+      1.15
+     ]
+    ],
+    "iron_ore": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.05
+     ],
+     [
+      1974.5,
+      1.3,
+      "Raw-material boom"
+     ],
+     [
+      1977,
+      1.1,
+      "Steel crisis"
+     ],
+     [
+      1982,
+      1.05
+     ],
+     [
+      1987,
+      0.9
+     ],
+     [
+      1989.5,
+      1.1
+     ]
+    ],
+    "copper": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1972.5,
+      1.0
+     ],
+     [
+      1974.3,
+      1.6,
+      "Copper boom"
+     ],
+     [
+      1975.3,
+      0.9,
+      "Copper slump"
+     ],
+     [
+      1980,
+      1.3
+     ],
+     [
+      1982.5,
+      0.85
+     ],
+     [
+      1987,
+      1.0
+     ],
+     [
+      1989,
+      1.5,
+      "Copper boom"
+     ]
+    ],
+    "potash": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.05
+     ],
+     [
+      1975,
+      1.5,
+      "Fertiliser boom"
+     ],
+     [
+      1980.5,
+      1.4
+     ],
+     [
+      1986,
+      1.0
+     ],
+     [
+      1990,
+      1.0
+     ]
+    ],
+    "RAW": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.75,
+      1.05
+     ],
+     [
+      1974.5,
+      1.6,
+      "Raw-material boom after the oil crisis"
+     ],
+     [
+      1981,
+      1.9
+     ],
+     [
+      1986.5,
+      1.3,
+      "Oil price collapse"
+     ],
+     [
+      1990,
+      1.3
+     ]
+    ],
+    "CONS": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1980,
+      0.95
+     ],
+     [
+      1990,
+      0.85,
+      "Asian competition"
+     ]
+    ],
+    "MACH": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1980,
+      0.92
+     ],
+     [
+      1990,
+      0.82,
+      "Western machines get cheaper"
+     ]
+    ]
+   }
+  },
+  "EAST": {
+   "follows": "WEST",
+   "lag_years": 5,
+   "from": 1975,
+   "note": "Bucharest formula: RGW price = average world price %d–%d"
+  },
+  "THIRD": {
+   "follows": "WEST",
+   "goods": {
+    "ARMS": [
+     [
+      1971,
+      1.0
+     ],
+     [
+      1973.8,
+      1.25,
+      "Yom Kippur war"
+     ],
+     [
+      1975,
+      1.1
+     ],
+     [
+      1980.8,
+      1.35,
+      "Iran–Iraq war"
+     ],
+     [
+      1988.6,
+      1.0,
+      "Ceasefire in the Gulf"
+     ]
+    ]
+   }
+  }
+ }
 }

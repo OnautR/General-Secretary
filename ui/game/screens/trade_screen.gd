@@ -67,6 +67,8 @@ func _row(c: VBoxContainer, good: String) -> void:
 	var top := HBoxContainer.new(); v.add_child(top)
 	top.add_child(T.icon(T.GOOD_ICONS.get(good, T.RESOURCE_ICONS.get(good, "crate")), 26))
 	var nm := T.label_bold(td["name"], 15); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(nm)
+	var tr := _trend_chip(o["trend"])
+	if tr != null: top.add_child(tr)
 	top.add_child(T.with_tip(T.label("in stock %s" % _amt(o["stock"], td["unit"]), 12, T.MUTED), "Held in the state reserves – sell from here"))
 	for side in ["buy", "sell"]: _offer_line(v, o, side, amount)
 
@@ -220,6 +222,23 @@ func _name_of(list: Array, id: String) -> String:
 	for x in list:
 		if x["country"] == id: return x["name"]
 	return id
+
+
+## Long-run price level since 1971 per market ("West ×2.6 · RGW ×1.7"), with what drives it in the tooltip.
+func _trend_chip(trend: Dictionary) -> Control:
+	var parts := []; var tip := []; var hi := 1.0
+	for mid in ["WEST", "EAST", "THIRD"]:
+		if not trend.has(mid): continue
+		var lv := float(trend[mid]["level"])
+		if absf(lv - 1.0) < 0.05: continue
+		parts.append("%s ×%.1f" % [{"WEST": "West", "EAST": "RGW", "THIRD": "Non-aligned"}[mid], lv])
+		tip.append("%s: price level ×%.2f of 1971%s" % [trend[mid]["name"], lv, (" – " + trend[mid]["note"]) if trend[mid]["note"] != "" else ""])
+		hi = maxf(hi, lv) if lv >= 1.0 else minf(hi, lv)
+	if parts.is_empty(): return null
+	var col := T.BAD if hi > 1.0 else T.GOOD
+	var l := _chip(" · ".join(parts), col, "\n".join(tip) + "\nLong-run prices follow world events; the RGW follows the world market with a delay (Bucharest formula).")
+	l.add_theme_font_override("font", T.font("body"))
+	return l
 
 
 ## How your own trades have moved this price (they fade over the following months).

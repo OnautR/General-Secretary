@@ -1,8 +1,10 @@
 extends RefCounted
 ## Small national flags, drawn in code from the "flag" entries in data/markets.json:
 ##   type  h (horizontal stripes) · plain · nordic (cross) · triangle (stripes + hoist triangle)
-##   emblem star · star2 · wheel · hammer_sickle (Soviet canton) · eagle (Federal eagle shield) ·
-##          gdr (hammer, compass and rye wreath); emblem_center: in the middle, else in the canton
+##   emblem star · star_yu (gold-edged red star) · star2 · wheel · hammer_sickle (Soviet canton) ·
+##          eagle (Federal eagle shield) · gdr (hammer, compass and rye wreath) · pl_eagle (white eagle
+##          on a red shield) · cs_lion (Czechoslovak lion arms with star) · hu_kadar (Hungarian arms
+##          of 1957: shield in a wheat wreath under a red star); emblem_center: middle, else canton
 ## Shapes are given in flag units (height = 1, width = 1.5), drawn 4× larger and scaled down, so
 ## small emblems stay smooth. Textures are cached per key (3:2, 90×60, thin dark rim).
 
@@ -59,6 +61,11 @@ static func _emblem(img: Image, f: Dictionary) -> void:
 	var col := Color(f.get("emblem_color", "#ffd700"))
 	match f["emblem"]:
 		"star": _fill(img, _star(c, 0.2 if centre else 0.15), col)
+		"star_yu":
+			_fill(img, _star(c, 0.24), Color("#ffce00")); _fill(img, _star(c, 0.205), Color("#de0000"))
+		"pl_eagle": _pl_eagle(img)
+		"cs_lion": _cs_lion(img)
+		"hu_kadar": _hu_kadar(img)
 		"star2":
 			_fill(img, _star(c - Vector2(0.24, 0), 0.13), col); _fill(img, _star(c + Vector2(0.24, 0), 0.13), col)
 		"wheel":
@@ -123,6 +130,65 @@ static func _gdr(img: Image) -> void:
 	_fill(img, _seg(Vector2(0.75, 0.28), Vector2(0.89, 0.66), 0.055), gold)
 	_fill(img, _seg(Vector2(0.75, 0.42), Vector2(0.75, 0.7), 0.05), gold)
 	_rect(img, Rect2(0.66, 0.37, 0.18, 0.08), gold)
+
+
+## Polish People's Republic: white crownless eagle on a red shield, in the white stripe.
+static func _pl_eagle(img: Image) -> void:
+	var red := Color("#dc143c"); var white := Color("#ffffff"); var gold := Color("#e8b400")
+	var shield := [Vector2(0.6, 0.05), Vector2(0.9, 0.05), Vector2(0.9, 0.33), Vector2(0.86, 0.41), Vector2(0.75, 0.47),
+		Vector2(0.64, 0.41), Vector2(0.6, 0.33)]
+	_fill(img, _grow(shield, 0.018), Color("#7a0c1e"))
+	_fill(img, shield, red)
+	var c := Vector2(0.75, 0.24)
+	_fill(img, [c + Vector2(-0.03, -0.09), c + Vector2(0.03, -0.09), c + Vector2(0.035, 0.08), c + Vector2(0.0, 0.12), c + Vector2(-0.035, 0.08)], white)
+	_disc(img, c + Vector2(0.0, -0.115), 0.028, white)
+	_fill(img, [c + Vector2(0.02, -0.125), c + Vector2(0.055, -0.11), c + Vector2(0.025, -0.1)], gold)
+	for sd in [-1.0, 1.0]:
+		_fill(img, [c + Vector2(sd * 0.025, -0.07), c + Vector2(sd * 0.13, -0.13), c + Vector2(sd * 0.14, -0.04),
+			c + Vector2(sd * 0.11, 0.03), c + Vector2(sd * 0.06, 0.07), c + Vector2(sd * 0.02, 0.05)], white)
+		_fill(img, _seg(c + Vector2(sd * 0.02, 0.09), c + Vector2(sd * 0.05, 0.14), 0.02), gold)
+	_fill(img, [c + Vector2(-0.04, 0.1), c + Vector2(0.04, 0.1), c + Vector2(0.0, 0.17)], white)
+
+
+## Czechoslovak arms (1960): white double-tailed lion on a red shield, red star above, Slovak shield on its chest.
+static func _cs_lion(img: Image) -> void:
+	var red := Color("#d7141a"); var white := Color("#ffffff"); var gold := Color("#ffce00"); var blue := Color("#11457e")
+	var shield := [Vector2(1.06, 0.07), Vector2(1.34, 0.07), Vector2(1.34, 0.3), Vector2(1.2, 0.47), Vector2(1.06, 0.3)]
+	_fill(img, _grow(shield, 0.016), Color("#6b0a0d"))
+	_fill(img, shield, red)
+	_fill(img, _star(Vector2(1.2, 0.12), 0.05), gold); _fill(img, _star(Vector2(1.2, 0.122), 0.03), red)
+	_fill(img, [Vector2(1.14, 0.22), Vector2(1.2, 0.18), Vector2(1.25, 0.22), Vector2(1.24, 0.34), Vector2(1.16, 0.36), Vector2(1.13, 0.3)], white)
+	_disc(img, Vector2(1.16, 0.2), 0.035, white)                                          # head
+	_fill(img, _seg(Vector2(1.12, 0.24), Vector2(1.09, 0.18), 0.022), white)              # raised paws
+	_fill(img, _seg(Vector2(1.15, 0.27), Vector2(1.1, 0.24), 0.02), white)
+	_fill(img, _seg(Vector2(1.17, 0.35), Vector2(1.14, 0.41), 0.022), white)              # legs
+	_fill(img, _seg(Vector2(1.22, 0.35), Vector2(1.24, 0.41), 0.022), white)
+	_fill(img, _seg(Vector2(1.24, 0.3), Vector2(1.3, 0.2), 0.016), white)                 # the two tails
+	_fill(img, _seg(Vector2(1.25, 0.32), Vector2(1.31, 0.27), 0.016), white)
+	_fill(img, [Vector2(1.175, 0.25), Vector2(1.225, 0.25), Vector2(1.225, 0.29), Vector2(1.2, 0.31), Vector2(1.175, 0.29)], blue)
+	_fill(img, [Vector2(1.18, 0.29), Vector2(1.2, 0.265), Vector2(1.22, 0.29)], white)
+
+
+## Hungarian arms of 1957: red–white bars and the tricolour on a shield, wheat wreath, red star with rays.
+static func _hu_kadar(img: Image) -> void:
+	var gold := Color("#e8b400"); var red := Color("#ce2939"); var white := Color("#ffffff"); var green := Color("#477050")
+	var c := Vector2(0.75, 0.52)
+	_fill(img, _ellipse(c + Vector2(0, -0.01), 0.2, 0.25, 0.0), Color("#8fb8e0"))          # sky-blue field
+	for sd in [-1.0, 1.0]:
+		for i in 7:
+			var ang := deg_to_rad(90.0 + sd * (25.0 + i * 20.0))
+			var p := c + Vector2.from_angle(ang) * Vector2(0.21, 0.26)
+			_fill(img, _ellipse(p, 0.045, 0.02, ang + PI / 2.0 + sd * 0.5), gold)
+	var sh := [Vector2(0.67, 0.38), Vector2(0.83, 0.38), Vector2(0.83, 0.56), Vector2(0.75, 0.66), Vector2(0.67, 0.56)]
+	_fill(img, _grow(sh, 0.012), Color("#3a2a00"))
+	_fill(img, sh, red)
+	for i in 3: _rect(img, Rect2(0.67, 0.4 + i * 0.07, 0.08, 0.03), white)                # Árpád stripes
+	_rect(img, Rect2(0.75, 0.38, 0.08, 0.1), red); _rect(img, Rect2(0.75, 0.48, 0.08, 0.06), white)
+	_fill(img, [Vector2(0.75, 0.54), Vector2(0.83, 0.54), Vector2(0.83, 0.56), Vector2(0.75, 0.66)], green)
+	for i in 9:                                                                             # star with rays
+		var d := Vector2.from_angle(-PI / 2.0 + (i - 4) * 0.28)
+		_fill(img, _seg(Vector2(0.75, 0.25) + d * 0.04, Vector2(0.75, 0.25) + d * 0.1, 0.012), gold)
+	_fill(img, _star(Vector2(0.75, 0.25), 0.065), red)
 
 
 # ---------------- rasteriser ----------------

@@ -8,7 +8,10 @@ extends RefCounted
 ## Imported consumer goods are released to the shops at the next year-end tick.
 ##
 ## Price of a good with a partner country =
-##   base price × market pressure × leaning × monthly drift × country pressure   (sell: capped, see below)
+##   base price × history × market pressure × leaning × monthly drift × country pressure   (sell: capped)
+##   history          – long-run real price level since 1971 (markets.json history: oil crises, 1986
+##                      collapse …); the RGW follows the world market by the Bucharest formula (from 1975
+##                      the average of the previous five years), so Eastern prices lag behind
 ##   market pressure  – buying in a market pushes the good's price up there, selling pushes it down:
 ##                      1 + elasticity × pressure / volume (volume = depth: bulk goods move less);
 ##                      the pressure fades with the market's half_life_days (trade.pressure)
@@ -20,6 +23,50 @@ extends RefCounted
 ## Everything is deterministic and lives in the state, so save/load and replays are exact.
 
 const Stock := preload("res://core/systems/stock_system.gd")
+
+
+## Calendar year as a fraction (the running year is state.year + 1).
+static func year_now(st: Dictionary) -> float:
+	return float(st["year"]) + 1.0 + float(st.get("clock_day", 0)) / 365.0
+
+
+## Long-run price level of a good in a market at time t (1 = 1971), from markets.json "history".
+static func history_factor(reg, market_id: String, good: String, t: float) -> float:
+	var h: Dictionary = reg.market_cfg.get("history", {}).get(market_id, {})
+	var series: Array = h.get("goods", {}).get(good, [])
+	if not series.is_empty(): return _interp(series, t)
+	if not h.has("follows"): return 1.0
+	var lag := int(h.get("lag_years", 0))
+	if lag <= 0: return history_factor(reg, h["follows"], good, t)
+	var y := floori(t)
+	if y < int(h.get("from", 0)): return 1.0
+	var sum := 0.0
+	for i in lag: sum += history_factor(reg, h["follows"], good, float(y - lag + i) + 0.5)
+	return sum / lag
+
+
+## What drives the price level now: the latest note of the series (within three years), or the formula.
+static func history_note(reg, market_id: String, good: String, t: float) -> String:
+	var h: Dictionary = reg.market_cfg.get("history", {}).get(market_id, {})
+	var series: Array = h.get("goods", {}).get(good, [])
+	if series.is_empty() and h.has("follows"):
+		var lag := int(h.get("lag_years", 0))
+		if lag <= 0: return history_note(reg, h["follows"], good, t)
+		var y := floori(t)
+		return (str(h.get("note", "")) % [y - lag, y - 1]) if y >= int(h.get("from", 0)) and h.has("note") else ""
+	var note := ""
+	for pt in series:
+		if float(pt[0]) <= t and t - float(pt[0]) < 3.0 and pt.size() > 2: note = pt[2]
+	return note
+
+
+static func _interp(series: Array, t: float) -> float:
+	if t <= float(series[0][0]): return float(series[0][1])
+	for i in range(1, series.size()):
+		if t <= float(series[i][0]):
+			var a: Array = series[i - 1]; var b: Array = series[i]
+			return lerpf(float(a[1]), float(b[1]), (t - float(a[0])) / maxf(float(b[0]) - float(a[0]), 1e-6))
+	return float(series[-1][1])
 
 
 ## Days since 1 January 1971 (the running year is state.year + 1).
@@ -118,7 +165,8 @@ static func quote(st: Dictionary, reg, market_id: String, good: String, amount: 
 	var gdef: Dictionary = m["goods"][good]
 	var half := amount / 2.0 * (1.0 if side == "buy" else -1.0)
 	var f: float = float(st.get("coldwar", {}).get("rgw_price_factor", 1.0)) if m["currency"] == "XTR" else 1.0
-	var price: float = (float(gdef["buy"]) * f if side == "buy" else float(gdef["sell"]) / f) * market_mult(st, reg, market_id, good, half)
+	var price: float = (float(gdef["buy"]) * f if side == "buy" else float(gdef["sell"]) / f) * market_mult(st, reg, market_id, good, half) \
+		* history_factor(reg, market_id, good, year_now(st))
 	if country != "":
 		price *= country_factor(st, reg, country, good) * country_mult(st, reg, country, good, half)
 		if side == "sell": price = minf(price, _sell_cap(st, reg, m["currency"], good))
@@ -296,8 +344,13 @@ static func offers(st: Dictionary, reg, good: String, amount: float) -> Dictiona
 		o["sell"] = qs["unit_price"]; o["sell_total"] = qs["total"]
 		if float(qs["unit_price"]) * r > bs: bs = float(qs["unit_price"]) * r; best_sell = c["id"]
 		out.append(o)
+	var trend := {}
+	for m in reg.markets:
+		if m["goods"].has(good):
+			var t := year_now(st)
+			trend[m["id"]] = {"name": m["name"], "level": history_factor(reg, m["id"], good, t), "note": history_note(reg, m["id"], good, t)}
 	return {"good": good, "name": td["name"], "unit": td["unit"], "lot": td["lot"], "stock": _stock_amount(st, good),
-		"offers": out, "best_buy": best_buy, "best_sell": best_sell}
+		"offers": out, "best_buy": best_buy, "best_sell": best_sell, "trend": trend}
 
 
 ## Trading partners with this and last year's trade and the goods they currently offer best.

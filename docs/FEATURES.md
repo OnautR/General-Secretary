@@ -31,6 +31,17 @@ yearly reset. `volume` is the market's depth: per lot bought, bulk goods move th
 coal/ore 1 %), consumer goods and machines 2.5–3 %, copper/potash 3–3.5 %; the RGW is shallower (3–5 %).
 Buying in the East leaves Western prices untouched. `game.market_view(id)` gives one market's plain prices.
 
+**Long-run price history.** On top of everything, each good has a real price level relative to 1971
+(markets.json `history`, dampened from the historical record): the world market follows the first oil crisis
+(oil ×2.6 from 1974), the second (×3.0 in 1979, ×3.7 with the Iran–Iraq war), OPEC's cut (1983), the 1986
+collapse (×1.4) and the Gulf crisis (1990); coal, gas and raw materials follow oil more mildly, copper has its
+1974 and 1989 booms, Western consumer goods and machines slowly get cheaper. The RGW follows by the **Bucharest
+formula**: prices fixed until 1974, from 1975 the average world price of the previous five years – so Eastern
+oil is cheap after each shock and dearer than the world market after 1986. Non-aligned buyers follow the world
+market (arms with their own war booms). `TradeSystem.history_factor/history_note`; the Trade panel shows the level
+("West ×3.4 · RGW ×2.7") with what drives it. Exploit probes stay clean in 1971, 1981 and 1987 (no round trips,
+no currency pump); re-exporting Eastern goods pays most around 1981 (~1.4 VM per XTR) until the clearing limit.
+
 **Trading partners.** Every trade goes to one country of a market (`countries` in markets.json: West Germany,
 Netherlands (Rotterdam), Austria, Sweden · Soviet Union, Poland, Czechoslovakia, Hungary · Yugoslavia, India, Syria).
 A partner's price = market price × its leaning (`prices`: per good, `all` = default) × its own pressure ×

@@ -32,7 +32,7 @@ the visual tests – `./run_tests.sh --ui` (`test_ui`, `test_hud`) – and take 
 | test_construction | construction fund pays cost ÷ years, overrun without money, queue & prioritise, cancel, expand / modernise / overhaul / install, new works, housing estate, mining field, limits per Bezirk |
 | test_machinery | quotes and conditions, cash / credit / compensation, credit freeze, KoKo price, delay, heat and exposure, spare parts missing, save/load |
 | test_modules | every structural decision at levels 1–3 |
-| test_trade | payments, stock, price response, no Western machines on the market, RGW limit, Moscow reaction, goods reaching shops, trading partners (own drifting prices, deterministic, best offer, partner log), market pressure (East/West separate, fades, small countries and niche goods move more), no round-trip arbitrage |
+| test_trade | payments, stock, price response, no Western machines on the market, RGW limit, Moscow reaction, goods reaching shops, trading partners (own drifting prices, deterministic, best offer, partner log), market pressure (East/West separate, fades, small countries and niche goods move more), no round-trip arbitrage, price history (oil crises, Bucharest formula lag) |
 | test_industry | costs scale with capacity, modernisation, wear and breakdowns, Bezirk logistics, Bezirke add up to regions |
 | test_resources | no shortages without player action, productivity by Kombinat, extra imports, depletion → shortage, market purchase fixes it |
 | test_coldwar | tension, defence (spending, consumption, balance), border, intervention, Eastern bloc, arms exports |

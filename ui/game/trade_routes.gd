@@ -4,6 +4,8 @@ extends Node2D
 ##   idle partner        – faint, still dashes
 ##   traded this / last year – brighter; the dashes flow towards the GDR for imports, away for exports
 ##   focus (hovered in the panel) – full strength, wider glow
+##   trade value (this + last year, roubles at compare_vm_per_xtr) – wider lines and up to four parallel
+##   lanes fanning out between Berlin and the partner (VALUE_LANES)
 ## Capitals outside the view end at the view edge with an arrow and the name ("→ Moscow").
 ## Line widths and labels are in screen pixels, so they look the same at every zoom.
 
@@ -16,6 +18,8 @@ const COLORS := {"WEST": [Color("#ffe08a"), Color("#ffb300")], "EAST": [Color("#
 const DASH := 22.0
 const GAP := 13.0
 const SPEED := 34.0             # px per second along the route
+const VALUE_LANES := [0.15, 0.5, 1.2]   # VM-equivalent traded for a 2nd, 3rd, 4th lane
+const LANE_BOW := 0.07          # extra bow per lane (fraction of the route length)
 
 var view                        # map_view.gd
 var active := false
@@ -83,7 +87,13 @@ func _draw() -> void:
 			var sold := float(p["now"]["sold"]) + float(p["prev"]["sold"])
 			flow = -1.0 if imp >= sold else 1.0
 		if foc and flow == 0.0: flow = 1.0
-		_route(origin, end, z, col, a, 1.35 if foc else 1.0, flow)
+		var value := _value(p)
+		var lanes := 1
+		for v in VALUE_LANES: if value >= v: lanes += 1
+		var width := (1.35 if foc else 1.0) * (1.0 + minf(value, 2.0) * 0.35)
+		for l in lanes:                     # lanes fan out around the main curve, dashes staggered
+			var bow := 0.16 + (float(l) - (lanes - 1) * 0.5) * LANE_BOW
+			_route(origin, end, z, col, a * (1.0 if l == 0 else 0.85), width, flow, bow, l * 0.37)
 		_endpoint(p, end, off, target, z, font, col, a, foc)
 	# East Berlin: pin and the GDR flag
 	var k := 1.0 / z
@@ -110,6 +120,13 @@ func _weight(p: Dictionary) -> int:
 	return 2 if p["id"] == focus else (1 if _traded(p) else 0)
 
 
+## Value traded with the partner this and last year, in VM (roubles at the comparison rate).
+func _value(p: Dictionary) -> float:
+	var v := 0.0
+	for k in ["now", "prev"]: v += float(p[k]["bought"]) + float(p[k]["sold"])
+	return v * (1.0 if p["currency"] == "VM" else float(view.game.reg.market_cfg.get("compare_vm_per_xtr", 1.0)))
+
+
 func _traded(p: Dictionary) -> bool:
 	for k in ["now", "prev"]:
 		if float(p[k]["bought"]) + float(p[k]["sold"]) > 1e-9: return true
@@ -127,12 +144,12 @@ func _clip(o: Vector2, t: Vector2, r: Rect2) -> Vector2:
 
 
 ## Quadratic curve bowed "upwards", drawn as dashes with a soft three-layer glow.
-func _route(o: Vector2, e: Vector2, z: float, col: Array, a: float, width: float, flow: float) -> void:
+func _route(o: Vector2, e: Vector2, z: float, col: Array, a: float, width: float, flow: float, bow: float = 0.16, phase: float = 0.0) -> void:
 	var d := e - o
 	if d.length() < 1.0: return
 	var perp := Vector2(-d.y, d.x).normalized()
 	if perp.y > 0.0: perp = -perp
-	var c := (o + e) * 0.5 + perp * d.length() * 0.16
+	var c := (o + e) * 0.5 + perp * d.length() * bow
 	var pts := PackedVector2Array(); var acc := PackedFloat32Array()
 	var n := 64
 	var total := 0.0
@@ -142,7 +159,7 @@ func _route(o: Vector2, e: Vector2, z: float, col: Array, a: float, width: float
 		if i > 0: total += pts[i - 1].distance_to(p) * z
 		pts.append(p); acc.append(total)
 	var period := DASH + GAP
-	var shift := fposmod(_t * SPEED * flow, period)
+	var shift := fposmod(_t * SPEED * flow + phase * period, period)
 	var start := shift - period
 	while start < total:
 		var s0 := maxf(start, 0.0); var s1 := minf(start + DASH, total)

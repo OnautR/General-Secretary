@@ -46,7 +46,8 @@ func _init() -> void:
 	# yearly reset
 	g.advance_year()
 	var q3: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
-	check(q3["unit_price"] < q2["unit_price"] and absf(q3["unit_price"] / q1["unit_price"] - 1.0) < 0.02, "the price recovers over time (%.4f → %.4f a year later, start %.4f)" % [q2["unit_price"], q3["unit_price"], q1["unit_price"]])
+	var mm: float = load("res://core/systems/trade_system.gd").market_mult(g.state, g.reg, "WEST", "RAW") - 1.0
+	check(mm >= 0.0 and mm < 0.002, "the pressure of the purchase has faded a year later (%+.2f %%, price %.4f → %.4f)" % [mm * 100.0, q2["unit_price"], q3["unit_price"]])
 	# RGW deficit hurts Moscow
 	var h = Game.new()
 	h.execute({"type": "buy", "market": "EAST", "good": "RAW", "amount": 7.0})
@@ -124,5 +125,13 @@ func _init() -> void:
 					hi = maxf(hi, x["sell"])
 				if lo < INF: worst = maxf(worst, hi / lo)
 	check(worst < 1.0, "buying from one partner and selling to another never pays (best sell / cheapest buy %.2f)" % worst)
+	# long-run history: oil crises in the West, the RGW follows with the Bucharest formula's delay
+	var hf := func(mk: String, good: String, y: float) -> float: return TS.history_factor(n.reg, mk, good, y)
+	check(hf.call("WEST", "oil", 1974.5) > 2.0 * hf.call("WEST", "oil", 1972.5), "first oil crisis: world oil price jumps (×%.1f)" % hf.call("WEST", "oil", 1974.5))
+	check(is_equal_approx(hf.call("EAST", "oil", 1974.5), 1.0) and hf.call("EAST", "oil", 1976.5) > 1.2, "RGW oil stays fixed until 1975, then follows (×%.2f in 1976)" % hf.call("EAST", "oil", 1976.5))
+	check(hf.call("EAST", "oil", 1987.5) > hf.call("WEST", "oil", 1987.5), "after the 1986 collapse the RGW price lags above the world price")
+	var h1 = Game.new(); h1.state["year"] = 1980
+	var h2 = Game.new()
+	check(h1.quote("WEST", "oil", 0.0, "buy")["unit_price"] > 2.5 * h2.quote("WEST", "oil", 0.0, "buy")["unit_price"], "prices in 1981 reflect the history")
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)
