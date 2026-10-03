@@ -44,6 +44,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 
 | # | Step | Reads | Writes |
 |---|---|---|---|
+| 0 | `TradeSystem.run_months` | `trade.contracts` | the year's remaining monthly contracts (the clock runs each finished month on the 1st via `game.tick_month()`) |
 | 1 | `PolicySystem.update` | policy intensities | `t.buffs` (channel sums) |
 | 2 | `module.apply_buffs` (each module) | module levels | `t.buffs`, module state |
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
@@ -102,6 +103,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |
 | `set_defence` / `set_border` | `level` 0–3 | Cold War settings |
 | `bloc_action` | `country`, `action` | Eastern bloc action (once per country and year) |
+| `set_contract` | `good`, `side` = buy/sell, `lots` per month (0 ends it), optional `country` ("" = best partner each month) | monthly import/export contract for everything except machines |
 
 ## Queries (read-only)
 `year()`, `macro()`, `history()`, `weekly()`, `is_failed()`, `policy_level(key)`, `module_level(key)`,

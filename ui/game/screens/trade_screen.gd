@@ -1,16 +1,16 @@
 extends "res://ui/game/screens/side_panel_base.gd"
 ## Trade side panel: goods and resources are traded with individual partner countries
-## (data/markets.json "countries"). Each good shows the best offer to buy from and to sell to –
-## prices drift month by month – and ▾ picks another partner. Opening the panel zooms the map
+## (data/markets.json "countries"). Everything except machines runs as monthly contracts
+## (− lots per month +, command set_contract): by default with the best partner of each month,
+## ▾ pins another partner. Machines raise productivity and are bought once, lot by lot. Opening the panel zooms the map
 ## out to Europe and draws the trade routes (trade_routes.gd); hovering a line highlights its route.
 
 const Flags := preload("res://ui/game/flags.gd")
-const LOTS := [1, 2, 5, 10]
 const GOODS := ["MACH", "RAW", "CONS", "ARMS"]
 const RESOURCES := ["oil", "gas", "hard_coal", "lignite", "iron_ore", "copper", "potash"]
 
-var lot_mult := 1
-var pick := {}              # "good:buy" / "good:sell" -> country chosen by the player (missing = best offer)
+var pick := {}              # "good:buy" / "good:sell" -> partner chosen while no contract runs (missing = best)
+var contracts := {}         # game.trade_contracts() of this refresh
 var _menu_open := false     # a ▾ list is open: the weekly refresh waits (it would close it)
 var _stale := false
 
@@ -31,13 +31,21 @@ func build_header(box: VBoxContainer) -> void:
 		["Reserves", "%.2f VM" % float(acc["vm_reserves"]), T.GOOD, 140, "budget"],
 		["Clearing balance", "%+.2f XTR" % bal, T.BAD if bal < 0.0 else T.GOOD, 190, "trade",
 			"Balance of the RGW clearing account in transfer roubles.\nBuying in the East stops at −%.2f XTR; a deep deficit annoys Moscow." % lim]])
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 6); box.add_child(h)
-	h.add_child(T.label("Trade size", 13, T.MUTED))
-	for l in LOTS:
-		var b := T.button("×%d" % l, func(): lot_mult = l; refresh(), 44); b.toggle_mode = true
-		b.set_pressed_no_signal(l == lot_mult); b.tooltip_text = "Trade %d lot%s per click" % [l, "" if l == 1 else "s"]; h.add_child(b)
-	h.add_child(T.info("One lot is 0.5 bn M of goods or a fixed amount of a resource. Large trades move the price against you.\n"
-		+ "Prices differ by partner and drift month by month – the best offer is picked for you; ▾ chooses another partner."))
+	contracts = game.trade_contracts()
+	var per := {"VM": 0.0, "XTR": 0.0}
+	for k in contracts:
+		var c: Dictionary = contracts[k]
+		if c.has("currency"): per[c["currency"]] += float(c["monthly"]) * (-1.0 if c["side"] == "buy" else 1.0)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); box.add_child(h)
+	h.add_child(T.label("Monthly contracts: %d" % contracts.size(), 13, T.INK))
+	for cur in ["VM", "XTR"]:
+		if absf(per[cur]) > 1e-6:
+			h.add_child(T.num("%+.3f %s / month" % [per[cur], cur], 13, T.GOOD if per[cur] >= 0.0 else T.BAD))
+	h.add_child(T.info("Imports and exports run as monthly contracts: set the lots per month with − / +.\n"
+		+ "Every month the contract is delivered at that month's price – by default with the cheapest partner (imports)\n"
+		+ "or the one paying most (exports); ▾ fixes another partner. Imports go to the reserves; exports come from the\n"
+		+ "reserves, consumer goods and resources out of production if the reserves are empty.\n"
+		+ "Machines raise productivity and are bought once, one lot per click. Large contracts move prices against you."))
 
 
 func refresh() -> void:
@@ -59,7 +67,7 @@ func _resources(c: VBoxContainer) -> void:
 
 func _row(c: VBoxContainer, good: String) -> void:
 	var td: Dictionary = game.reg.tradeable(good)
-	var amount: float = float(td["lot"]) * lot_mult
+	var amount: float = float(td["lot"])
 	var o: Dictionary = game.trade_offers(good, amount)
 	if o["offers"].is_empty(): return
 	var card := T.card(T.GOOD_COLORS.get(good, T.GOOD_COLORS["RAW"])); c.add_child(card)
@@ -71,6 +79,8 @@ func _row(c: VBoxContainer, good: String) -> void:
 	if tr != null: top.add_child(tr)
 	top.add_child(T.with_tip(T.label("in stock %s" % _amt(o["stock"], td["unit"]), 12, T.MUTED), "Held in the state reserves – sell from here"))
 	for side in ["buy", "sell"]: _offer_line(v, o, side, amount)
+	for side in ["buy", "sell"]:
+		if contracts.has(good + ":" + side): _status_line(v, contracts[good + ":" + side], td["unit"])
 
 
 ## One line: BUY/SELL · flag · partner · price · [trade] [▾]
@@ -80,7 +90,8 @@ func _offer_line(v: VBoxContainer, o: Dictionary, side: String, amount: float) -
 	var list := _sorted(o, side)
 	if list.is_empty(): return
 	var best: String = o["best_" + side]
-	var cid: String = pick.get(key, best)
+	var con: Dictionary = contracts.get(key, {})
+	var cid: String = (con["partner"] if con.get("partner", "") != "" else best) if not con.is_empty() else pick.get(key, best)
 	var off: Dictionary = list[0]
 	for x in list:
 		if x["country"] == cid: off = x
@@ -88,44 +99,31 @@ func _offer_line(v: VBoxContainer, o: Dictionary, side: String, amount: float) -
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 7); v.add_child(h)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.mouse_entered.connect(_focus.bind(cid)); h.mouse_exited.connect(_focus.bind(""))
-	var cap := T.label("BUY" if side == "buy" else "SELL", 11, T.ACCENT); cap.custom_minimum_size.x = 34
+	var contract := good != "MACH"
+	var cap := T.label(("IMPORT" if side == "buy" else "EXPORT") if contract else ("BUY" if side == "buy" else "SELL"), 11, T.ACCENT)
+	cap.custom_minimum_size.x = 46
 	cap.add_theme_font_override("font", T.font("head")); h.add_child(cap)
 	h.add_child(Flags.rect(cid, off["flag"], 15))
-	var cn := T.label(off["name"], 13); cn.custom_minimum_size.x = 118; cn.clip_text = true; h.add_child(cn)
+	var cn := T.label(off["name"], 13); cn.custom_minimum_size.x = 104; cn.clip_text = true; h.add_child(cn)
 	var unit: String = o["unit"]
 	var price: float = off[side]
 	var pl := T.num("%s %s" % [_price(price), off["currency"]], 14, T.INK)
-	pl.custom_minimum_size.x = 96; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pl.custom_minimum_size.x = 90; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	T.with_tip(pl, "%s %s per %s – %s (%s)%s%s" % [_price(price), off["currency"], unit, off["name"], off["market_name"], _move_note(off), _compare_note(off)])
 	h.add_child(pl)
 	var mv: float = float(off["market_move"]) + float(off["country_move"])
 	var arrow := T.label("▲" if mv > 0.01 else ("▼" if mv < -0.01 else ""), 11, T.BAD if (mv > 0.0) == (side == "buy") else T.GOOD)
 	arrow.custom_minimum_size.x = 10; h.add_child(T.with_tip(arrow, _move_note(off).strip_edges()) if arrow.text != "" else arrow)
-	if cid == best:
-		h.add_child(_chip("best", T.GOOD, "The best offer right now" + (" – prices drift, check again later" if list.size() > 1 else "")))
+	var pinned: bool = (not con.is_empty() and not con["auto"]) or (con.is_empty() and pick.has(key))
+	if not pinned:
+		h.add_child(_chip("best", T.GOOD, "The best offer right now" + (" – a contract follows the best partner every month" if contract else "")))
 	else:
-		var back := T.button("✕", func(): pick.erase(key); refresh(), 0)
+		var back := T.button("✕", func(): _choose(key, side, ""), 0)
 		back.tooltip_text = "Chosen by you – back to the best offer (%s)" % _name_of(list, best)
 		back.add_theme_font_size_override("font_size", 11); back.custom_minimum_size = Vector2(26, 24); h.add_child(back)
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(sp)
-	var total: float = off[side + "_total"]
-	var what := "%s %s" % [_amt(amount, unit), o["name"]]
-	var b: Button
-	if side == "buy":
-		b = T.button("Buy ×%d" % lot_mult, func(): run({"type": "buy", "market": off["market"], "good": good, "amount": amount, "country": cid},
-			"Bought %s from %s." % [what, off["name"]]), 92)
-		b.tooltip_text = "Buy %s from %s for %.3f %s" % [what, off["name"], total, off["currency"]] + (" (paid from reserves, the rest on credit)" if off["currency"] == "VM" else " (booked on the clearing account)")
-		if off["blocked"] != "": b.disabled = true; b.tooltip_text = "%s – %s" % [off["blocked"], "no new Western credit" if off["currency"] == "VM" else "the clearing account is at its limit"]
-	else:
-		b = T.button("Sell ×%d" % lot_mult, func(): run({"type": "sell", "market": off["market"], "good": good, "amount": amount, "country": cid},
-			"Sold %s to %s." % [what, off["name"]]), 92)
-		b.tooltip_text = "Sell %s from the reserves to %s for %.3f %s" % [what, off["name"], total, off["currency"]]
-		if float(o["stock"]) + 1e-9 < amount: b.disabled = true; b.tooltip_text = "Not enough in stock (%s)" % _amt(o["stock"], unit)
-	h.add_child(b)
-	if side == "sell" and good == "CONS":
-		var eb := T.button("Export", func(): run({"type": "sell", "market": off["market"], "good": "CONS", "amount": amount, "source": "production", "country": cid},
-			"Exported %s to %s." % [what, off["name"]]), 0)
-		eb.tooltip_text = "Sell from this year's production to %s (fewer goods in the shops)" % off["name"]; h.add_child(eb)
+	if contract: _stepper(h, o, side, off, con, pinned)
+	else: h.add_child(_one_time(o, side, off, amount))
 	h.add_child(_chooser(list, key, cid, best, side))
 
 
@@ -144,11 +142,7 @@ func _chooser(list: Array, key: String, cid: String, best: String, side: String)
 		pm.add_icon_radio_check_item(Flags.texture(x["country"], x["flag"]), txt, i)
 		pm.set_item_checked(i, x["country"] == cid)
 		pm.set_item_disabled(i, side == "buy" and x["blocked"] != "")
-	pm.id_pressed.connect(func(i: int):
-		var id: String = list[i]["country"]
-		if id == best: pick.erase(key)
-		else: pick[key] = id
-		refresh())
+	pm.id_pressed.connect(func(i: int): _choose(key, side, "" if list[i]["country"] == best else list[i]["country"]))
 	pm.id_focused.connect(func(i: int): _focus(list[i]["country"]))
 	pm.about_to_popup.connect(func(): _menu_open = true)
 	pm.popup_hide.connect(func():
@@ -169,6 +163,66 @@ func _sorted(o: Dictionary, side: String) -> Array:
 			return va < vb
 		return va > vb)
 	return l
+
+
+## − lots per month + for a contract.
+func _stepper(h: HBoxContainer, o: Dictionary, side: String, off: Dictionary, con: Dictionary, pinned: bool) -> void:
+	var good: String = o["good"]
+	var lots: int = int(con.get("lots", 0))
+	var country: String = off["country"] if pinned else ""
+	var mx := int(game.reg.market_cfg.get("contract_max_lots", 10))
+	var minus := T.button("−", func(): run({"type": "set_contract", "good": good, "side": side, "lots": lots - 1, "country": country}), 28)
+	minus.disabled = lots <= 0; minus.custom_minimum_size.y = 26; h.add_child(minus)
+	var per: float = float(o["lot"]) * lots
+	var l := T.label_bold("%d / mo" % lots if lots > 0 else "off", 13, T.INK if lots > 0 else T.FADED)
+	l.custom_minimum_size.x = 48; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	T.with_tip(l, ("%s %s a month (%d lot%s of %s) %s %s – about %.3f %s a month at this month's price" % [
+		"Imports" if side == "buy" else "Exports", _amt(per, o["unit"]), lots, "" if lots == 1 else "s", _amt(o["lot"], o["unit"]),
+		"from" if side == "buy" else "to", off["name"] if pinned else "the best partner each month", float(off[side]) * per, off["currency"]])
+		if lots > 0 else "No contract – + starts one (%s a month per lot)" % _amt(o["lot"], o["unit"]))
+	h.add_child(l)
+	var plus := T.button("+", func(): run({"type": "set_contract", "good": good, "side": side, "lots": lots + 1, "country": country}), 28)
+	plus.disabled = lots >= mx or (side == "buy" and off["blocked"] != "" and lots == 0); plus.custom_minimum_size.y = 26; h.add_child(plus)
+
+
+## Machines: one lot per click.
+func _one_time(o: Dictionary, side: String, off: Dictionary, amount: float) -> Button:
+	var good: String = o["good"]; var cid: String = off["country"]
+	var what := "%s %s" % [_amt(amount, o["unit"]), o["name"]]
+	var total: float = off[side + "_total"]
+	var b: Button
+	if side == "buy":
+		b = T.button("Buy 1 lot", func(): run({"type": "buy", "market": off["market"], "good": good, "amount": amount, "country": cid}, "Bought %s from %s." % [what, off["name"]]), 92)
+		b.tooltip_text = "Buy %s from %s for %.3f %s – once, into the reserves (install them on a works)" % [what, off["name"], total, off["currency"]]
+		if off["blocked"] != "": b.disabled = true; b.tooltip_text = off["blocked"]
+	else:
+		b = T.button("Sell 1 lot", func(): run({"type": "sell", "market": off["market"], "good": good, "amount": amount, "country": cid}, "Sold %s to %s." % [what, off["name"]]), 92)
+		b.tooltip_text = "Sell %s from the reserves to %s for %.3f %s" % [what, off["name"], total, off["currency"]]
+		if float(o["stock"]) + 1e-9 < amount: b.disabled = true; b.tooltip_text = "Not enough in stock (%s)" % _amt(o["stock"], o["unit"])
+	return b
+
+
+## Running contract: what it does and how last month went.
+func _status_line(v: VBoxContainer, c: Dictionary, unit: String) -> void:
+	var last: Dictionary = c.get("last", {})
+	var failed: bool = not last.is_empty() and not last["ok"]
+	var txt := "%s %s a month %s %s%s" % ["Importing" if c["side"] == "buy" else "Exporting", _amt(c["amount"], unit),
+		"from" if c["side"] == "buy" else "to", c.get("partner_name", "?"), " (best each month)" if c["auto"] else ""]
+	if c.has("monthly"): txt += " · ≈ %.3f %s a month" % [c["monthly"], c["currency"]]
+	if failed: txt += " · last month NOT delivered: " + str(last["error"])
+	elif not last.is_empty(): txt += " · last month %s %.3f %s" % ["paid" if c["side"] == "buy" else "earned", last["value"], last["currency"]]
+	var l := T.label("● " + txt, 11, T.BAD if failed else T.OK_SOFT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+
+
+## Partner chosen in ▾ (or ✕): moves a running contract, or remembers it for the next one.
+func _choose(key: String, side: String, country: String) -> void:
+	if contracts.has(key):
+		run({"type": "set_contract", "good": key.get_slice(":", 0), "side": side, "lots": int(contracts[key]["lots"]), "country": country})
+	else:
+		if country == "": pick.erase(key)
+		else: pick[key] = country
+		refresh()
 
 
 # ---------------- partners ----------------

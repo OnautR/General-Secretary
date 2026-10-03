@@ -21,6 +21,13 @@ extends RefCounted
 ##   sell cap         – no partner pays more than the cheapest partner in the same currency asks,
 ##                      minus arbitrage_margin, so buying from one and selling to another never pays.
 ## Everything is deterministic and lives in the state, so save/load and replays are exact.
+##
+## Contracts: everything except machines is traded as standing monthly contracts (trade.contracts,
+## one per "good:side", lots per month, a pinned partner or "" = the best offer each month). Each
+## finished month runs every contract at that month's prices (run_months – called by the clock at a
+## month change and by the yearly tick for the rest of the year). Resources exported without stock come
+## out of production (trade.export_due, added to the year's demand). Machines raise productivity and are
+## bought once, lot by lot.
 
 const Stock := preload("res://core/systems/stock_system.gd")
 
@@ -218,8 +225,13 @@ static func sell(st: Dictionary, reg, market_id: String, good: String, amount: f
 	var q := quote(st, reg, market_id, good, amount, "sell", country)
 	if not q["ok"]: return q
 	var m: Dictionary = reg.market(market_id)
-	if source == "production":
-		if good != "CONS": return {"ok": false, "error": "Only consumer goods can be sold from production"}
+	if source == "production" and reg.resource(good).size() > 0:
+		# resources: exported out of this year's output – the yearly balance counts it as demand
+		var due: Dictionary = st["trade"].get("export_due", {})
+		due[good] = float(due.get(good, 0.0)) + amount
+		st["trade"]["export_due"] = due
+	elif source == "production":
+		if good != "CONS": return {"ok": false, "error": "Only consumer goods and resources can be sold from production"}
 		var limit: float = 0.05 * float(st["macro"]["C"] if float(st["macro"]["C"]) > 0.0 else 0.71 * 109.47)
 		if float(st["trade"]["year_cons_exported"]) + amount > limit:
 			return {"ok": false, "error": "At most 5% of consumption can be exported per year"}
@@ -275,6 +287,118 @@ static func end_year(st: Dictionary) -> void:
 	st["trade"]["year_cons_exported"] = 0.0
 	st["trade"]["partners_prev"] = st["trade"].get("partners", {})
 	st["trade"]["partners"] = {}
+	st["trade"]["flows_prev"] = st["trade"].get("flows", {})
+	st["trade"]["flows"] = {}
+
+
+# ---------------- monthly contracts ----------------
+## Month number since January 1971 of month m (0–11) of the running year.
+static func month_index(st: Dictionary, m: int) -> int:
+	return (int(st["year"]) + 1 - 1971) * 12 + m
+
+
+static func month_of_day(day: float) -> int:
+	return mini(int(day / (365.0 / 12.0)), 11)
+
+
+## Last month that is over (runs on the first day of the next month).
+static func last_finished_month(st: Dictionary) -> int:
+	return month_index(st, month_of_day(float(st.get("clock_day", 0)))) - 1
+
+
+## Starts, changes or (lots = 0) ends the monthly contract for a good and side.
+## country "" = the best offer each month; otherwise that partner (pinned).
+static func set_contract(st: Dictionary, reg, good: String, side: String, lots: int, country: String = "") -> Dictionary:
+	if good == "MACH": return {"ok": false, "error": "Machines raise productivity – they are bought once, lot by lot, not by contract"}
+	if not side in ["buy", "sell"] or reg.tradeable(good).is_empty(): return {"ok": false, "error": "Unknown contract"}
+	var cs: Dictionary = st["trade"].get("contracts", {})
+	st["trade"]["contracts"] = cs
+	var key := good + ":" + side
+	lots = clampi(lots, 0, int(reg.market_cfg.get("contract_max_lots", 10)))
+	if lots == 0:
+		cs.erase(key)
+		return {"ok": true}
+	if country != "":
+		var c: Dictionary = reg.country(country)
+		if c.is_empty() or not trades(reg, country, c["market"], good) or not reg.market(c["market"])["goods"].has(good):
+			return {"ok": false, "error": "%s does not trade this" % c.get("name", country)}
+		var m: Dictionary = reg.market(c["market"])
+		if side == "buy" and (m["rules"].get("sell_only", false) or float(m["goods"][good]["buy"]) <= 0.0):
+			return {"ok": false, "error": "%s does not sell this to us" % c["name"]}
+	elif offers(st, reg, good, 0.0)["best_" + side] == "":
+		return {"ok": false, "error": "Nobody trades this"}
+	if not st["trade"].has("month_done"): st["trade"]["month_done"] = last_finished_month(st)
+	cs[key] = {"good": good, "side": side, "lots": lots, "country": country}
+	return {"ok": true}
+
+
+## Runs every contract for each month up to `upto` that has not run yet. Returns the results
+## [{key, month, ok, country, amount, value, currency, error}] (the UI reports failures).
+static func run_months(st: Dictionary, reg, upto: int) -> Array:
+	var tr: Dictionary = st["trade"]
+	var done := int(tr.get("month_done", upto))
+	var out := []
+	if upto <= done:
+		tr["month_done"] = done
+		return out
+	var day0 = st.get("clock_day", 0)
+	var keys: Array = tr.get("contracts", {}).keys()
+	keys.sort()
+	for mi in range(done + 1, upto + 1):
+		var m := mi - month_index(st, 0)
+		if m >= 0 and m < 12: st["clock_day"] = int((m + 0.5) * 365.0 / 12.0)   # prices of that month
+		for key in keys:
+			var r := _run_contract(st, reg, tr["contracts"][key])
+			r["key"] = key; r["month"] = mi
+			out.append(r)
+		tr["month_done"] = mi
+	st["clock_day"] = day0
+	tr["last_month"] = out.filter(func(r): return int(r["month"]) == upto)
+	return out
+
+
+static func _run_contract(st: Dictionary, reg, c: Dictionary) -> Dictionary:
+	var good: String = c["good"]; var side: String = c["side"]
+	var amount: float = float(reg.tradeable(good)["lot"]) * int(c["lots"])
+	var cid: String = c["country"]
+	if cid == "": cid = offers(st, reg, good, amount)["best_" + side]
+	if cid == "": return {"ok": false, "country": "", "amount": amount, "error": "Nobody trades this"}
+	var mk: String = reg.country(cid)["market"]
+	var r: Dictionary
+	if side == "buy":
+		r = buy(st, reg, mk, good, amount, cid)
+	else:
+		var src := "stock"
+		if not Stock.has(st, good, amount) and (good == "CONS" or not reg.resource(good).is_empty()): src = "production"
+		r = sell(st, reg, mk, good, amount, src, cid)
+	var out := {"ok": r["ok"], "country": cid, "amount": amount, "currency": reg.market(mk)["currency"],
+		"value": float(r.get("paid", r.get("received", 0.0))), "error": str(r.get("error", ""))}
+	if r["ok"]:
+		var fl: Dictionary = st["trade"].get("flows", {})
+		st["trade"]["flows"] = fl
+		if not fl.has(good): fl[good] = {"imported": 0.0, "exported": 0.0}
+		fl[good]["imported" if side == "buy" else "exported"] = float(fl[good]["imported" if side == "buy" else "exported"]) + amount
+	return out
+
+
+## Running contracts with their current partner, price and last month's result (Trade panel).
+static func contracts_view(st: Dictionary, reg) -> Dictionary:
+	var out := {}
+	var last := {}
+	for r in st["trade"].get("last_month", []): last[r["key"]] = r
+	for key in st["trade"].get("contracts", {}):
+		var c: Dictionary = st["trade"]["contracts"][key]
+		var amount: float = float(reg.tradeable(c["good"])["lot"]) * int(c["lots"])
+		var cid: String = c["country"] if c["country"] != "" else offers(st, reg, c["good"], amount)["best_" + c["side"]]
+		var v: Dictionary = c.duplicate()
+		v["amount"] = amount; v["partner"] = cid; v["auto"] = c["country"] == ""
+		if cid != "":
+			var mk: String = reg.country(cid)["market"]
+			var q := quote(st, reg, mk, c["good"], amount, c["side"], cid)
+			v["monthly"] = q.get("total", 0.0); v["currency"] = reg.market(mk)["currency"]; v["partner_name"] = reg.country(cid)["name"]
+		v["last"] = last.get(key, {})
+		out[key] = v
+	return out
 
 
 ## Releases raw materials from the state reserve to ease supply bottlenecks this year.

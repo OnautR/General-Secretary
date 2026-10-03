@@ -3,6 +3,7 @@ extends SceneTree
 ## Run:  godot --headless --path . -s tests/test_trade.gd
 
 const Game := preload("res://core/game.gd")
+const TS := preload("res://core/systems/trade_system.gd")
 var fails := 0
 
 func check(cond: bool, msg: String) -> void:
@@ -46,7 +47,7 @@ func _init() -> void:
 	# yearly reset
 	g.advance_year()
 	var q3: Dictionary = g.quote("WEST", "RAW", 0.5, "buy")
-	var mm: float = load("res://core/systems/trade_system.gd").market_mult(g.state, g.reg, "WEST", "RAW") - 1.0
+	var mm: float = TS.market_mult(g.state, g.reg, "WEST", "RAW") - 1.0
 	check(mm >= 0.0 and mm < 0.002, "the pressure of the purchase has faded a year later (%+.2f %%, price %.4f → %.4f)" % [mm * 100.0, q2["unit_price"], q3["unit_price"]])
 	# RGW deficit hurts Moscow
 	var h = Game.new()
@@ -84,7 +85,6 @@ func _init() -> void:
 	check(logged, "the partner's trade is logged for the map routes")
 	check(not p.execute({"type": "sell", "market": "THIRD", "good": "ARMS", "amount": 0.1, "country": "SU"})["ok"], "wrong market for a partner is refused")
 	# market pressure: East and West are separate; buying pushes a price up, selling down; it fades
-	var TS = load("res://core/systems/trade_system.gd")
 	var m = Game.new()
 	var w0: float = m.quote("WEST", "RAW", 0.0, "buy")["unit_price"]
 	var e0: float = m.quote("EAST", "RAW", 0.0, "buy")["unit_price"]
@@ -133,5 +133,25 @@ func _init() -> void:
 	var h1 = Game.new(); h1.state["year"] = 1980
 	var h2 = Game.new()
 	check(h1.quote("WEST", "oil", 0.0, "buy")["unit_price"] > 2.5 * h2.quote("WEST", "oil", 0.0, "buy")["unit_price"], "prices in 1981 reflect the history")
+	# monthly contracts: everything but machines; delivered each finished month at that month's price
+	var k2 = Game.new()
+	check(not k2.execute({"type": "set_contract", "good": "MACH", "side": "buy", "lots": 1})["ok"], "machines are not traded by contract")
+	check(k2.execute({"type": "set_contract", "good": "oil", "side": "buy", "lots": 2})["ok"], "monthly oil import contract (best partner)")
+	check(k2.execute({"type": "set_contract", "good": "lignite", "side": "sell", "lots": 1, "country": "FRG"})["ok"], "monthly lignite export to West Germany")
+	k2.state["clock_day"] = 20
+	check(k2.tick_month().is_empty(), "nothing is delivered before the first month is over")
+	k2.state["clock_day"] = 100                                       # 10 April: January–March are over
+	var res: Array = k2.tick_month()
+	check(res.size() == 6 and absf(k2.state["stock"]["oil"] - 6.0) < 1e-6, "three months delivered: 6 Mt oil in stock (%d deliveries)" % res.size())
+	check(k2.tick_month().is_empty(), "a month is delivered only once")
+	check(k2.trade_contracts()["oil:buy"]["partner"] != "" and k2.trade_contracts()["oil:buy"]["auto"], "the import follows the best partner")
+	var mv: Array = k2.resource_month_view()
+	var lig: Dictionary = mv.filter(func(r): return r["id"] == "lignite")[0]
+	check(is_equal_approx(lig["contract_export"], 5.0) and lig["net"] < lig["production"] + lig["plan_import"] - lig["consumption"], "monthly view counts the contract export (net %.2f Mt)" % lig["net"])
+	k2.state["clock_day"] = 0
+	k2.advance_year()
+	check(absf(float(k2.state["trade"]["flows_prev"]["oil"]["imported"]) - 24.0) < 1e-6, "twelve monthly oil deliveries in the year (%.0f Mt)" % k2.state["trade"]["flows_prev"]["oil"]["imported"])
+	check(float(k2.state["resources"]["last"]["lignite"]["contract_export"]) > 50.0, "lignite exported without stock comes out of production (%.0f Mt)" % k2.state["resources"]["last"]["lignite"]["contract_export"])
+	check(k2.execute({"type": "set_contract", "good": "oil", "side": "buy", "lots": 0})["ok"] and not k2.trade_contracts().has("oil:buy"), "a contract ends at 0 lots")
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

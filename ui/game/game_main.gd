@@ -95,9 +95,22 @@ func _on_day(date: Dictionary) -> void:
 	pol.on_day()                         # Politbüro sessions (every 4th Tuesday)
 	_politburo_news()
 	var d: int = clock.day_of_year()
+	if int(date.get("day", 0)) == 1: _trade_month()
 	if d % 7 == 0:
 		game.sample_week(d / 365.0)      # d = 0 is the settled year-end
 		_check_events()
+
+
+## First of the month: run the monthly trade contracts; report deliveries that failed.
+func _trade_month() -> void:
+	var fails := {}
+	for r in game.tick_month():
+		if not r["ok"]: fails[r["key"]] = r
+	for key in fails:
+		var r: Dictionary = fails[key]
+		var good: String = game.reg.tradeable(key.get_slice(":", 0))["name"]
+		var what := "%s %s" % ["Import of" if key.ends_with(":buy") else "Export of", good.to_lower()]
+		$HUD/Root.notify("Contract not fulfilled", "%s: %s" % [what, r["error"]], "bad", func(): $HUD/Root.open("trade", ""))
 
 
 ## Session results, pledges, congresses … as notification cards (click opens the Politbüro).

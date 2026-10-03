@@ -87,6 +87,7 @@ const PAGES := {
 		"partners": "Your trading partners in West, East and the non-aligned world – hover one to see its route",
 	},
 	"resources": {
+		"monthly": "Monthly balance: production and imports against consumption and exports",
 		"balance": "How each raw material was covered last year",
 		"deposits": "Deposits by resource with remaining reserves",
 	},

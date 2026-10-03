@@ -70,6 +70,7 @@ func new_game() -> void:
 func advance_year() -> Dictionary:
 	if state["year"] >= LAST_YEAR:
 		return {}
+	Trade.run_months(state, reg, Trade.month_index(state, 11))  # 0. the year's remaining monthly contracts
 	state["year"] = int(state["year"]) + 1
 	var t := {
 		"year": state["year"], "prev": state["macro"].duplicate(), "new": {}, "events": [],
@@ -166,6 +167,7 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"set_defence": r = ColdWar.set_level(state, "defence", int(cmd["level"]))
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
+		"set_contract": r = Trade.set_contract(state, reg, cmd["good"], cmd["side"], int(cmd["lots"]), cmd.get("country", ""))
 		_: r = {"ok": false, "error": "Unknown command " + str(cmd.get("type"))}
 	if r["ok"]:
 		state_changed.emit()
@@ -223,6 +225,15 @@ func quote(market_id: String, good: String, amount: float, side: String, country
 	return Trade.quote(state, reg, market_id, good, amount, side, country)
 ## Every trading partner's offer for a good, with the best to buy from / sell to.
 func trade_offers(good: String, amount: float) -> Dictionary: return Trade.offers(state, reg, good, amount)
+## Runs the monthly contracts of every month that has ended (the clock calls it on the 1st). Returns the results.
+func tick_month() -> Array:
+	var r: Array = Trade.run_months(state, reg, Trade.last_finished_month(state))
+	if not r.is_empty() and not _silent: state_changed.emit()
+	return r
+## Running monthly contracts, keyed "good:side".
+func trade_contracts() -> Dictionary: return Trade.contracts_view(state, reg)
+## Monthly resource balance: production, plan and contract imports, consumption, exports, net (per resource).
+func resource_month_view() -> Array: return Resources.month_view(state, reg)
 ## Trading partners (flags, capitals, this year's trade) for the Trade panel and the map routes.
 func trade_partners() -> Array: return Trade.partners_view(state, reg)
 

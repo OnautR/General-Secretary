@@ -42,6 +42,18 @@ market (arms with their own war booms). `TradeSystem.history_factor/history_note
 ("West ×3.4 · RGW ×2.7") with what drives it. Exploit probes stay clean in 1971, 1981 and 1987 (no round trips,
 no currency pump); re-exporting Eastern goods pays most around 1981 (~1.4 VM per XTR) until the clearing limit.
 
+**Monthly contracts.** Everything except machines is traded as standing monthly contracts
+(`set_contract`, `trade.contracts`, one per good and side, 0–`contract_max_lots` lots a month): imports go
+into the reserves, exports come from the reserves – consumer goods and resources out of production when the
+reserves are empty (resources: `trade.export_due`, counted as demand in the yearly balance, so exporting
+what the country lacks causes shortages). Each finished month runs every contract at that month's prices
+(by default with the best partner of that month, or a pinned one); the clock calls `game.tick_month()` on the
+1st and `advance_year` delivers the rest of the year, so headless simulations behave the same. Failed
+deliveries (credit freeze, clearing limit, nothing in stock) are reported as notifications. Monthly repeats
+build up market and country pressure, so big contracts get dearer. Machines raise productivity and stay
+one-time purchases. `game.resource_month_view()` gives the monthly balance per resource (last year ÷ 12 plus
+the contracts).
+
 **Trading partners.** Every trade goes to one country of a market (`countries` in markets.json: West Germany,
 Netherlands (Rotterdam), Austria, Sweden · Soviet Union, Poland, Czechoslovakia, Hungary · Yugoslavia, India, Syria).
 A partner's price = market price × its leaning (`prices`: per good, `all` = default) × its own pressure ×

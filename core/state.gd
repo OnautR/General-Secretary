@@ -36,7 +36,7 @@ static func create(reg) -> Dictionary:
 		"stock": {"MACH": {}, "RAW": 0.0, "CONS": 0.0},
 		"accounts": {"vm_reserves": 0.0, "rgw_balance": 0.0},
 		"trade": {"volume": {}, "year_vm_sales": 0.0, "year_cons_exported": 0.0, "seed": 1971, "partners": {}, "partners_prev": {},
-			"pressure": {}, "country_pressure": {}},
+			"pressure": {}, "country_pressure": {}, "contracts": {}, "month_done": -1, "flows": {}, "export_due": {}},
 		"history": [],
 		"events": [],
 		"next_id": 1,
