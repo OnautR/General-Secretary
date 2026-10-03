@@ -26,7 +26,7 @@ func build_header(box: VBoxContainer) -> void:
 	for d in v["deposits"]:
 		if d["years_left"] >= 0.0 and d["years_left"] < 15.0: low += 1
 	tiles(box, [["Resources short", str(shortages), T.BAD if shortages > 0 else T.GOOD, 180, "resources"],
-		["Extra RGW cost", "%.3f XTR" % v["extra_cost_xtr"], T.INK, 180, "trade"],
+		["Extra RGW cost", T.cash(v["extra_cost_xtr"], "XTR"), T.INK, 180, "trade"],
 		["Deposits < 15 yrs", str(low), T.WARN if low > 0 else T.GOOD, 180, "iron_ore"]])
 
 
@@ -50,17 +50,17 @@ func _balance(c: VBoxContainer) -> void:
 		var top := HBoxContainer.new(); v.add_child(top)
 		top.add_child(T.icon(T.RESOURCE_ICONS.get(r["id"], "resources"), 34))
 		var n := T.label("%s (%s)" % [r["name"], r["unit"]], 16); n.add_theme_font_override("font", T.font("bold")); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
-		top.add_child(T.with_tip(T.label("demand %.1f" % b["demand"], 13, T.MUTED), "What the works needed last year (%s)" % r["unit"]))
-		v.add_child(_stacked_bar(b))
+		top.add_child(T.with_tip(T.label("demand %s" % T.qty(b["demand"], r["unit"]), 13, T.MUTED), "What the works needed last year"))
+		v.add_child(_stacked_bar(b, r["unit"]))
 		var parts := []
 		for k in SOURCE_NAMES:
-			if float(b[k]) > 0.0: parts.append("%s %.1f" % [SOURCE_NAMES[k], b[k]])
-		var extra := "   · stock %.1f" % r["stock"] + ("   · plan export %.1f" % b["plan_export"] if float(b["plan_export"]) > 0.0 else "")
+			if float(b[k]) > 0.0: parts.append("%s %s" % [SOURCE_NAMES[k], T.qty(b[k], r["unit"])])
+		var extra := "   · stock %s" % T.qty(r["stock"], r["unit"]) + ("   · plan export %s" % T.qty(b["plan_export"], r["unit"]) if float(b["plan_export"]) > 0.0 else "")
 		v.add_child(T.label(" · ".join(parts) + extra, 11, T.MUTED))
 
 
 ## One horizontal bar: how demand was covered (domestic, imports, stock, shortage).
-func _stacked_bar(b: Dictionary) -> Control:
+func _stacked_bar(b: Dictionary, unit: String) -> Control:
 	var total := 0.0
 	for k in SOURCE_NAMES: total += float(b[k])
 	var bar := HBoxContainer.new(); bar.add_theme_constant_override("separation", 0)
@@ -70,7 +70,7 @@ func _stacked_bar(b: Dictionary) -> Control:
 		var w := int(round(560.0 * float(b[k]) / maxf(total, 1e-9)))
 		if w <= 0: continue
 		var seg := ColorRect.new(); seg.color = SOURCE_COLORS[k]; seg.custom_minimum_size = Vector2(w, 16)
-		seg.tooltip_text = "%s %.2f\n%s" % [SOURCE_NAMES[k], b[k], SOURCE_TIPS[k]]; bar.add_child(seg); used += w
+		seg.tooltip_text = "%s %s\n%s" % [SOURCE_NAMES[k], T.qty(b[k], unit), SOURCE_TIPS[k]]; bar.add_child(seg); used += w
 	return bar
 
 
@@ -92,4 +92,4 @@ func _deposits(c: VBoxContainer) -> void:
 			h.add_child(T.with_tip(T.bar(float(d["reserves"]), start, T.GOOD if float(d["reserves"]) / start > 0.3 else T.BAD, 300),
 				"Remaining reserves: %.0f %% of the original reserves" % (100.0 * float(d["reserves"]) / maxf(start, 1e-9))))
 			var yl: String = "no extraction" if d["years_left"] < 0.0 else "%.0f years left" % d["years_left"]
-			h.add_child(T.label("  %.0f / %.0f · %s" % [d["reserves"], start, yl], 12, T.BAD if d["years_left"] >= 0.0 and d["years_left"] < 15.0 else T.MUTED))
+			h.add_child(T.label("  %s / %s · %s" % [T.qty(d["reserves"], game.reg.resource(res)["unit"]), T.qty(start, game.reg.resource(res)["unit"]), yl], 12, T.BAD if d["years_left"] >= 0.0 and d["years_left"] < 15.0 else T.MUTED))

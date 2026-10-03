@@ -93,7 +93,7 @@ func _overview(k: Dictionary, y: float) -> float:
 		icon(RES_ICONS.get(res, "copper"), 26, Vector2(20, yy))
 		var nm := T.label(hud.RESOURCE_NAMES.get(res, r["name"]) + (" *" if res in k["critical"] else ""), 15, T.INK_SOFT)
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; at(self, nm, Vector2(56, yy), Vector2(112, 26))
-		field("%.2f %s" % [need, r["unit"]], Vector2(178, yy), Vector2(160, 26))
+		field(T.qty(need, r["unit"]), Vector2(178, yy), Vector2(160, 26))
 		var b: Dictionary = r["balance"]
 		if float(b.get("shortage", 0.0)) > 1e-9:
 			field("short", Vector2(348, yy), Vector2(188, 26), true, T.BAD, true, HORIZONTAL_ALIGNMENT_CENTER)

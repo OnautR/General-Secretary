@@ -397,7 +397,7 @@ func _hint_list() -> Array:
 		var b: Dictionary = r["balance"]
 		if float(b.get("shortage", 0.0)) > 1e-9:
 			var nm: String = RESOURCE_NAMES.get(r["id"], r["name"])
-			out.append(["hint_bad", "warning", "%s short" % nm, "%.1f %s missing last year (%.0f %% of demand)" % [b["shortage"], r["unit"], 100.0 * b["shortage"] / maxf(b["demand"], 1e-9)], open.bind("resources", "")])
+			out.append(["hint_bad", "warning", "%s short" % nm, "%s missing last year (%.0f %% of demand)" % [T.qty(b["shortage"], r["unit"]), 100.0 * b["shortage"] / maxf(b["demand"], 1e-9)], open.bind("resources", "")])
 	if _demands() > 0:
 		out.append(["hint_bad", "note_law", "Bill demanded", "%d Politbüro member(s) demand a bill" % _demands(), open.bind("politburo", "demands")])
 	if float(cur.get("DQ", 0.0)) >= 1.5:

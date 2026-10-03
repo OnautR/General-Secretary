@@ -27,10 +27,10 @@ func build_header(box: VBoxContainer) -> void:
 	var acc: Dictionary = game.state["accounts"]
 	var bal := float(acc["rgw_balance"])
 	var lim := float(game.reg.market("EAST")["rules"]["rgw_credit_limit"])
-	tiles(box, [["Western debt", "%.2f VM" % float(game.macro()["D"]), T.BAD, 150, "debt"],
-		["Reserves", "%.2f VM" % float(acc["vm_reserves"]), T.GOOD, 140, "budget"],
-		["Clearing balance", "%+.2f XTR" % bal, T.BAD if bal < 0.0 else T.GOOD, 190, "trade",
-			"Balance of the RGW clearing account in transfer roubles.\nBuying in the East stops at −%.2f XTR; a deep deficit annoys Moscow." % lim]])
+	tiles(box, [["Western debt", T.cash(float(game.macro()["D"]), "VM"), T.BAD, 150, "debt"],
+		["Reserves", T.cash(float(acc["vm_reserves"]), "VM"), T.GOOD, 140, "budget"],
+		["Clearing balance", ("+" if bal >= 0.0 else "−") + T.cash(absf(bal), "XTR"), T.BAD if bal < 0.0 else T.GOOD, 190, "trade",
+			"Balance of the RGW clearing account in transfer roubles.\nBuying in the East stops at −%s; a deep deficit annoys Moscow." % T.cash(lim, "XTR")]])
 	contracts = game.trade_contracts()
 	var per := {"VM": 0.0, "XTR": 0.0}
 	for k in contracts:
@@ -40,7 +40,7 @@ func build_header(box: VBoxContainer) -> void:
 	h.add_child(T.label("Monthly contracts: %d" % contracts.size(), 13, T.INK))
 	for cur in ["VM", "XTR"]:
 		if absf(per[cur]) > 1e-6:
-			h.add_child(T.num("%+.3f %s / month" % [per[cur], cur], 13, T.GOOD if per[cur] >= 0.0 else T.BAD))
+			h.add_child(T.num("%s%s / month" % ["+" if per[cur] >= 0.0 else "−", T.cash(absf(per[cur]), cur)], 13, T.GOOD if per[cur] >= 0.0 else T.BAD))
 	h.add_child(T.info("Imports and exports run as monthly contracts: set the lots per month with − / +.\n"
 		+ "Every month the contract is delivered at that month's price – by default with the cheapest partner (imports)\n"
 		+ "or the one paying most (exports); ▾ fixes another partner. Imports go to the reserves; exports come from the\n"
@@ -115,9 +115,9 @@ func _offer_line(v: VBoxContainer, o: Dictionary, side: String, amount: float) -
 	var cn := T.label(off["name"], 13); cn.custom_minimum_size.x = 104; cn.clip_text = true; h.add_child(cn)
 	var unit: String = o["unit"]
 	var price: float = off[side]
-	var pl := T.num("%s %s" % [_price(price), off["currency"]], 14, T.INK)
+	var pl := T.num(T.unit_price(price, unit, off["currency"]), 14, T.INK)
 	pl.custom_minimum_size.x = 90; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	T.with_tip(pl, "%s %s per %s – %s (%s)%s%s" % [_price(price), off["currency"], unit, off["name"], off["market_name"], _move_note(off), _compare_note(off)])
+	T.with_tip(pl, "%s – %s (%s)%s%s" % [T.unit_price(price, unit, off["currency"]), off["name"], off["market_name"], _move_note(off), _compare_note(off)])
 	h.add_child(pl)
 	var mv: float = float(off["market_move"]) + float(off["country_move"])
 	var arrow := T.label("▲" if mv > 0.01 else ("▼" if mv < -0.01 else ""), 11, T.BAD if (mv > 0.0) == (side == "buy") else T.GOOD)
@@ -132,11 +132,11 @@ func _offer_line(v: VBoxContainer, o: Dictionary, side: String, amount: float) -
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(sp)
 	if contract: _stepper(h, o, side, off, con, pinned)
 	else: h.add_child(_one_time(o, side, off, amount))
-	h.add_child(_chooser(list, key, cid, best, side))
+	h.add_child(_chooser(list, key, cid, best, side, unit))
 
 
 ## ▾ – every partner's offer for this side, best first, with its flag.
-func _chooser(list: Array, key: String, cid: String, best: String, side: String) -> MenuButton:
+func _chooser(list: Array, key: String, cid: String, best: String, side: String, unit: String) -> MenuButton:
 	var mb := MenuButton.new(); mb.text = "▾"; mb.flat = false; mb.focus_mode = Control.FOCUS_NONE
 	mb.custom_minimum_size = Vector2(30, 0)
 	mb.tooltip_text = "Choose another partner (%d offer%s)" % [list.size(), "" if list.size() == 1 else "s"]
@@ -144,7 +144,7 @@ func _chooser(list: Array, key: String, cid: String, best: String, side: String)
 	pm.add_theme_constant_override("icon_max_width", 24)
 	for i in list.size():
 		var x: Dictionary = list[i]
-		var txt := "%s   %s %s" % [x["name"], _price(x[side]), x["currency"]]
+		var txt := "%s   %s" % [x["name"], T.unit_price(x[side], unit, x["currency"])]
 		if x["country"] == best: txt += "   ★ best  "
 		if side == "buy" and x["blocked"] != "": txt += "   – " + x["blocked"].to_lower()
 		pm.add_icon_radio_check_item(Flags.texture(x["country"], x["flag"]), txt, i)
@@ -175,8 +175,10 @@ func _sorted(o: Dictionary, side: String) -> Array:
 
 ## Monthly balance strip: production + import − consumption − export = surplus / deficit, and the suggestion.
 func _balance(v: VBoxContainer, m: Dictionary, td: Dictionary) -> void:
+	var u: String = td["unit"]
 	var net: float = m["net"]
-	var col := T.GOOD if net >= 0.005 else (T.BAD if net <= -0.005 else T.MUTED)
+	var eps: float = float(td["lot"]) * 0.05                     # below this it counts as balanced
+	var col := T.GOOD if net >= eps else (T.BAD if net <= -eps else T.MUTED)
 	var box := PanelContainer.new(); v.add_child(box)
 	var sb := StyleBoxFlat.new(); sb.bg_color = Color(col, 0.07); sb.border_color = Color(col, 0.35); sb.set_border_width_all(1)
 	sb.set_corner_radius_all(3); sb.content_margin_left = 8; sb.content_margin_right = 8; sb.content_margin_top = 3; sb.content_margin_bottom = 3
@@ -186,15 +188,14 @@ func _balance(v: VBoxContainer, m: Dictionary, td: Dictionary) -> void:
 	var imp: float = m["plan_import"] + m["contract_import"]
 	var outv: float = m["plan_export"] + m["contract_export"]
 	for part in [["production", m["production"], "Domestic production"],
-			["import", imp, "Plan import %s · your contracts %s" % [_q(m["plan_import"]), _q(m["contract_import"])]],
+			["import", imp, "Plan import %s · your contracts %s" % [_q(m["plan_import"], u), _q(m["contract_import"], u)]],
 			["use", -m["consumption"], "Consumed by the works"],
-			["export", -outv, "Plan export %s (surplus above the reserve cap) · your contracts %s" % [_q(m["plan_export"]), _q(m["contract_export"])]]]:
-		h.add_child(_part(part[0], part[1], part[2]))
+			["export", -outv, "Plan export %s (surplus above the reserve cap) · your contracts %s" % [_q(m["plan_export"], u), _q(m["contract_export"], u)]]]:
+		h.add_child(_part(part[0], part[1], part[2], u, eps))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(sp)
-	var unit: String = td["unit"]
-	var nl := T.num(("= +%s surplus" if net >= 0.005 else ("= −%s deficit" if net <= -0.005 else "= %s balanced")) % _q(absf(net)) + " / mo", 14, col)
-	h.add_child(T.with_tip(nl, ("%s %s a month more than needed: it goes into the reserves (above the cap it is exported under the plan)" % [_q(net), unit]) if net >= 0.0
-		else ("%s %s a month missing: covered from the reserves (%s), then by extra RGW deliveries – the rest is a shortage." % [_q(-net), unit, _months(m["stock"], -net)])))
+	var nl := T.num(("= +%s surplus / mo" % _q(net, u)) if net >= eps else (("= −%s deficit / mo" % _q(-net, u)) if net <= -eps else "= balanced"), 14, col)
+	h.add_child(T.with_tip(nl, ("%s a month more than needed: it goes into the reserves (above the cap it is exported under the plan)" % _q(net, u)) if net >= 0.0
+		else ("%s a month missing: covered from the reserves (%s), then by extra RGW deliveries – the rest is a shortage." % [_q(-net, u), _months(m["stock"], -net, u)])))
 	# suggestion: lots that close the gap (first by cutting the opposite contract)
 	var lot: float = td["lot"]
 	var imp_lots := int(contracts.get(m["id"] + ":buy", {}).get("lots", 0))
@@ -205,7 +206,7 @@ func _balance(v: VBoxContainer, m: Dictionary, td: Dictionary) -> void:
 		var need := int(ceil(-net / lot - 1e-6))
 		var cut := mini(exp_lots, need)
 		var add := mini(need - cut, mx - imp_lots)
-		var txt := "Short %s %s a month → " % [_q(-net), unit] + (("export %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
+		var txt := "Short %s a month → " % _q(-net, u) + (("export %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
 		if add > 0: txt += (" and " if cut > 0 else "") + "import %d lot%s more" % [add, "" if add == 1 else "s"]
 		if cut + add == 0: txt += "imports are at the limit"
 		s.add_child(T.label(txt, 12, T.BAD))
@@ -214,7 +215,7 @@ func _balance(v: VBoxContainer, m: Dictionary, td: Dictionary) -> void:
 		var spare := int(floor(net / lot + 1e-6))
 		var cut := mini(imp_lots, spare)
 		var add := mini(spare - cut, mx - exp_lots)
-		var txt := "Surplus %s %s a month → " % [_q(net), unit] + (("import %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
+		var txt := "Surplus %s a month → " % _q(net, u) + (("import %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
 		if add > 0: txt += (" and " if cut > 0 else "") + "export %d lot%s" % [add, "" if add == 1 else "s"]
 		if cut + add == 0: txt += "exports are at the limit"
 		s.add_child(T.label(txt, 12, T.GOOD))
@@ -238,22 +239,22 @@ func _fix_button(text: String, good: String, imp_lots: int, exp_lots: int) -> Bu
 
 
 ## One "label value" pair of the balance strip: green in, red out.
-func _part(name: String, val: float, tip: String) -> Control:
+func _part(name: String, val: float, tip: String, u: String, eps: float) -> Control:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 3)
 	h.add_child(T.label(name, 11, T.MUTED))
-	var col := T.GOOD if val >= 0.005 else (T.BAD if val <= -0.005 else T.FADED)
-	h.add_child(T.num(("+" if val > 0.0 else "−") + _q(absf(val)) if absf(val) >= 0.005 else "–", 13, col))
+	var col := T.GOOD if val >= eps else (T.BAD if val <= -eps else T.FADED)
+	h.add_child(T.num(("+" if val > 0.0 else "−") + _q(absf(val), u) if absf(val) >= eps * 0.1 else "–", 13, col))
 	h.mouse_filter = Control.MOUSE_FILTER_PASS; h.tooltip_text = tip
 	return h
 
 
-func _q(v: float) -> String:
-	return "%.1f" % v if absf(v) >= 10.0 else ("%.2f" % v if absf(v) >= 0.1 else "%.3f" % v)
+func _q(v: float, u: String) -> String:
+	return T.qty(v, u)
 
 
-func _months(stock: float, per_month: float) -> String:
+func _months(stock: float, per_month: float, u: String) -> String:
 	if stock <= 1e-6: return "empty"
-	return "%s in stock, enough for %.1f months" % [_q(stock), stock / per_month]
+	return "%s in stock, enough for %.1f months" % [_q(stock, u), stock / per_month]
 
 
 ## − lots per month + for a contract.
@@ -267,9 +268,9 @@ func _stepper(h: HBoxContainer, o: Dictionary, side: String, off: Dictionary, co
 	var per: float = float(o["lot"]) * lots
 	var l := T.label_bold("%d / mo" % lots if lots > 0 else "off", 13, T.INK if lots > 0 else T.FADED)
 	l.custom_minimum_size.x = 48; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	T.with_tip(l, ("%s %s a month (%d lot%s of %s) %s %s – about %.3f %s a month at this month's price" % [
+	T.with_tip(l, ("%s %s a month (%d lot%s of %s) %s %s – about %s a month at this month's price" % [
 		"Imports" if side == "buy" else "Exports", _amt(per, o["unit"]), lots, "" if lots == 1 else "s", _amt(o["lot"], o["unit"]),
-		"from" if side == "buy" else "to", off["name"] if pinned else "the best partner each month", float(off[side]) * per, off["currency"]])
+		"from" if side == "buy" else "to", off["name"] if pinned else "the best partner each month", T.cash(float(off[side]) * per, off["currency"])])
 		if lots > 0 else "No contract – + starts one (%s a month per lot)" % _amt(o["lot"], o["unit"]))
 	h.add_child(l)
 	var plus := T.button("+", func(): run({"type": "set_contract", "good": good, "side": side, "lots": lots + 1, "country": country}), 28)
@@ -284,11 +285,11 @@ func _one_time(o: Dictionary, side: String, off: Dictionary, amount: float) -> B
 	var b: Button
 	if side == "buy":
 		b = T.button("Buy 1 lot", func(): run({"type": "buy", "market": off["market"], "good": good, "amount": amount, "country": cid}, "Bought %s from %s." % [what, off["name"]]), 92)
-		b.tooltip_text = "Buy %s from %s for %.3f %s – once, into the reserves (install them on a works)" % [what, off["name"], total, off["currency"]]
+		b.tooltip_text = "Buy %s from %s for %s – once, into the reserves (install them on a works)" % [what, off["name"], T.cash(total, off["currency"])]
 		if off["blocked"] != "": b.disabled = true; b.tooltip_text = off["blocked"]
 	else:
 		b = T.button("Sell 1 lot", func(): run({"type": "sell", "market": off["market"], "good": good, "amount": amount, "country": cid}, "Sold %s to %s." % [what, off["name"]]), 92)
-		b.tooltip_text = "Sell %s from the reserves to %s for %.3f %s" % [what, off["name"], total, off["currency"]]
+		b.tooltip_text = "Sell %s from the reserves to %s for %s" % [what, off["name"], T.cash(total, off["currency"])]
 		if float(o["stock"]) + 1e-9 < amount: b.disabled = true; b.tooltip_text = "Not enough in stock (%s)" % _amt(o["stock"], o["unit"])
 	return b
 
@@ -299,9 +300,9 @@ func _status_line(v: VBoxContainer, c: Dictionary, unit: String) -> void:
 	var failed: bool = not last.is_empty() and not last["ok"]
 	var txt := "%s %s a month %s %s%s" % ["Importing" if c["side"] == "buy" else "Exporting", _amt(c["amount"], unit),
 		"from" if c["side"] == "buy" else "to", c.get("partner_name", "?"), " (best each month)" if c["auto"] else ""]
-	if c.has("monthly"): txt += " · ≈ %.3f %s a month" % [c["monthly"], c["currency"]]
+	if c.has("monthly"): txt += " · ≈ %s a month" % T.cash(c["monthly"], c["currency"])
 	if failed: txt += " · last month NOT delivered: " + str(last["error"])
-	elif not last.is_empty(): txt += " · last month %s %.3f %s" % ["paid" if c["side"] == "buy" else "earned", last["value"], last["currency"]]
+	elif not last.is_empty(): txt += " · last month %s %s" % ["paid" if c["side"] == "buy" else "earned", T.cash(last["value"], last["currency"])]
 	var l := T.label("● " + txt, 11, T.BAD if failed else T.OK_SOFT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
 
@@ -339,8 +340,8 @@ func _partner_card(c: VBoxContainer, p: Dictionary) -> void:
 	var cap := T.label(p["capital"], 12, T.MUTED); cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(cap)
 	var now: Dictionary = p["now"]
 	var traded := float(now["bought"]) + float(now["sold"]) > 1e-9
-	top.add_child(T.with_tip(T.num("bought %.2f · sold %.2f %s" % [now["bought"], now["sold"], p["currency"]], 13, T.INK if traded else T.FADED),
-		"Trade with %s this year (last year: bought %.2f, sold %.2f %s)" % [p["name"], p["prev"]["bought"], p["prev"]["sold"], p["currency"]]))
+	top.add_child(T.with_tip(T.num("bought %s · sold %s" % [T.cash(now["bought"]), T.cash(now["sold"], p["currency"])], 13, T.INK if traded else T.FADED),
+		"Trade with %s this year (last year: bought %s, sold %s)" % [p["name"], T.cash(p["prev"]["bought"], p["currency"]), T.cash(p["prev"]["sold"], p["currency"])]))
 	var best := []
 	if not p["best_buy"].is_empty(): best.append("cheapest for " + ", ".join(p["best_buy"]))
 	if not p["best_sell"].is_empty(): best.append("pays most for " + ", ".join(p["best_sell"]))
@@ -398,9 +399,5 @@ func _compare_note(off: Dictionary) -> String:
 	return "\nCompared with Western offers at 1 XTR ≈ %.2f VM" % float(game.reg.market_cfg.get("compare_vm_per_xtr", 1.0))
 
 
-func _price(v: float) -> String:
-	return ("%.3f" if v >= 0.1 else ("%.4f" if v >= 0.01 else "%.5f")) % v
-
-
 func _amt(a: float, unit: String) -> String:
-	return ("%.1f bn M" % a) if unit == "bn M" else ("%.1f %s" % [a, unit])
+	return T.qty(a, unit)

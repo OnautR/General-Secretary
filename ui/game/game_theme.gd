@@ -191,6 +191,42 @@ static func signed(v: float, decimals: int = 1) -> String:
 	return ("+" if v >= 0.0 else "−") + t
 
 
+## Quantity in a readable unit, never in fractions of a tonne: Mt → kt → t, bn m³ → mio m³, bn M → mio M.
+static func qty(v: float, unit: String) -> String:
+	var steps: Array = {"Mt": [["Mt", 1.0], ["kt", 1e3], ["t", 1e6]], "kt": [["kt", 1.0], ["t", 1e3]], "t": [["t", 1.0]],
+		"bn m³": [["bn m³", 1.0], ["mio m³", 1e3]], "bn M": [["bn M", 1.0], ["mio M", 1e3]]}.get(unit, [[unit, 1.0]])
+	var pick: Array = steps[-1]
+	for st in steps:
+		if absf(v) * float(st[1]) >= 1.0 - 1e-9: pick = st; break
+	var x := v * float(pick[1])
+	return (thousands(x) if pick[0] == "t" else nice(x)) + " " + pick[0]
+
+
+## Money (bn) in million or billion: "138 mio XTR", "1.38 bn VM".
+static func cash(v_bn: float, currency: String = "") -> String:
+	var s := ("%s bn" % ("%.2f" % v_bn)) if absf(v_bn) >= 1.0 else "%s mio" % nice(v_bn * 1000.0)
+	return s + ("" if currency == "" else " " + currency)
+
+
+## Unit price (bn currency per unit of the good) per natural amount: per tonne, per 1,000 m³ of gas,
+## or per 100 Mark of goods (the Devisenertragskennziffer: "31 VM per 100 M").
+static func unit_price(p_bn: float, unit: String, currency: String) -> String:
+	match unit:
+		"Mt": return "%s %s/t" % [nice(p_bn * 1e3), currency]
+		"kt": return "%s %s/t" % [nice(p_bn * 1e6), currency]
+		"t": return "%s %s/t" % [nice(p_bn * 1e9), currency]
+		"bn m³": return "%s %s/1,000 m³" % [nice(p_bn * 1e3), currency]
+		"bn M": return "%s %s per 100 M" % [nice(p_bn * 100.0), currency]
+	return "%s %s" % [nice(p_bn), currency]
+
+
+## Pleasant number: whole above 10 (with thousands separators), one decimal below.
+static func nice(x: float) -> String:
+	if absf(x) >= 10.0: return thousands(x)
+	if absf(x) < 0.05: return "0"
+	return "%.1f" % x
+
+
 static func thousands(v: float) -> String:
 	var n := int(round(v)); var s := str(absi(n)); var out := ""
 	while s.length() > 3:

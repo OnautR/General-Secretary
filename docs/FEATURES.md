@@ -100,6 +100,13 @@ reserves and a maximum yearly extraction (e.g. Lusatian lignite – Cottbus, Zwi
 Mansfeld copper – Halle, Werra potash – Suhl, Altmark gas – Magdeburg, Wismut uranium – Gera). Mining works
 extract from their deposit. Cotton, coffee, timber and alumina are imported in full (plan imports in 1970).
 
+**Prices: realistic in relation, readable in display.** Western list prices are 1971 world prices × 3.4 (DM/VM
+per dollar): oil 70 VM/t, hard coal 50, iron ore 34, lignite 10, potash 135, pulp & timber 340, copper 3,700,
+coffee 3,400 VM/t; RGW prices keep their usual discount (oil 40 XTR/t, gas 37 XTR per 1,000 m³, uranium
+45,000 XTR/t). Internally prices stay in bn currency per unit; the UI shows them per tonne (gas per 1,000 m³,
+goods as "VM per 100 M", the Devisenertragskennziffer), money in mio/bn and quantities in t/kt/Mt – never in
+fractions of a tonne (`T.unit_price`, `T.cash`, `T.qty`).
+
 **Bloc-exclusive trade.** A market good can name its `partners` (markets.json): uranium is sold only to the
 Soviet Union; coffee comes only from the West (Rotterdam, Hamburg) and India – never from the RGW; cotton from
 the Soviet Union or India/Syria; pulp & timber from Sweden or the Soviet Union; alumina from Hungary or

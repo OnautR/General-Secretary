@@ -111,7 +111,8 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   clearing balance) and the monthly contract total per currency. Each good is one card with an IMPORT and an
   EXPORT line: small flag, partner, price, *best* chip, **− n / mo +** (monthly contract, `set_contract`) and **▾**
   to pick another partner; a running contract adds a status line (what, from whom, last month paid/earned or why
-  it failed). Machines keep one-time Buy/Sell 1 lot buttons. On the Resources tab every card first shows the
+  it failed). Machines keep one-time Buy/Sell 1 lot buttons. Numbers are readable: prices per tonne ("44 XTR/t",
+  gas "/1,000 m³", goods "31 XTR per 100 M"), money in mio/bn, quantities in t/kt/Mt (`T.unit_price/cash/qty`). On the Resources tab every card first shows the
   resource's monthly balance (production, import, use, export – green in, red out – and "= +x surplus" /
   "= −x deficit", tinted green/red; last year ÷ 12 plus the contracts) and a suggestion: "Short 4.5 Mt a month →
   import 9 lots more" with **Cover it**, or "Surplus … → import 3 lots less / export n lots" with **Use it**
