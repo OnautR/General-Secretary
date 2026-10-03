@@ -110,7 +110,7 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
 - **Trade** (side): one tab per market; account tiles (debt/reserves or clearing balance), trade size in lots, goods and resources as cards with Buy/Sell (+ Export from production for consumer goods). Prices in tooltips.
 
 - **Politbüro** (`screens/politburo_screen.gd`, logic `core/politics.gd`): opens from the left bar **or a click on the
-  coat of arms**. Pages: Chamber · Draft a bill · Cadres · Pledges & demands · Laws.
+  coat of arms**. Pages: Chamber · Laws · Cadres · Pledges & demands · Bill history.
   - *Chamber*: seat diagram (`proto/hemicycle.gd`) – the 20 Politbüro members in the two inner rings (initials,
     clickable), the 150 Central Committee seats in six outer rings, one wedge per faction (Economists, Ideologues,
     your cadres, Moscow loyalists, Security; left → right), you on the podium with the tally. With a bill:
@@ -118,7 +118,13 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
     Key figures (backing, climate of fear, Stasi capacity, Moscow, your ZK cadres), faction legend, the bill card
     (stage track `proto/stage_track.gd`, expected tally, ZK forecast, session date, convene / postpone / withdraw,
     faction deals) and the member card of the clicked seat (projected vote with reasons, lobbying with chances and costs).
-  - *Draft a bill*: category → policy → target level → framing, with a live preview of the vote in the diagram.
+  - *Laws*: a board of the 7 core laws (card: area, option in force, phase-in, reforms in force, pending bill) and the
+    German unification meter. A card opens that core law's screen: its options listed vertically (the one in force
+    marked; closed rows show who is for/against and the unification push) and below them **only the reforms that
+    exist under the option in force**. *Propose* / *Change* unfolds a row in place into the bill: chips (factions,
+    break with the current line, unification, Moscow, phase-in), what the option allows / abolishes, target level,
+    framing, the vote preview in a small seat diagram, *Table the bill*. The unfolded row is scrolled into view.
+  - *Bill history*: every bill with its log, and the Politbüro log.
   - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
   Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions).

@@ -26,6 +26,7 @@ core/
     coldwar_system.gd       tension, defence, border, Eastern bloc, Soviet intervention
     trade_system.gd         markets, quotes, buy/sell, yearly reset
     stock_system.gd         stockpiles (machines by origin, raw, consumer goods)
+    principle_system.gd     core laws (data/principles.json): options in force, phase-in, caps, German unification
   modules/       structural decisions, one class per module (see module_base.gd)
 ui/              test bench (tabs) – consumes only game.gd
 tests/           headless tests – run_tests.sh runs all
@@ -48,6 +49,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 2 | `module.apply_buffs` (each module) | module levels | `t.buffs`, module state |
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
 | 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → modernisation, prices → mood) |
+| 2 | `PrincipleSystem.apply_buffs` | core laws in force (phase-in) | `t.buffs` |
 | 2 | `ConstructionSystem.apply_buffs` | Bezirk moods, shop supply | `t.buffs` |
 | 2 | `MachinerySystem.apply_buffs` | KoKo exposure | `t.buffs.VK`, heat cools, news → events |
 | 3 | `IndustrySystem.begin_year` | – | region and Bezirk logistics offsets and Bezirk mood decay |
@@ -58,6 +60,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 8 | `SocietySystem.update` | allocation | population, housing, satisfaction, loyalty, emigration |
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
+| 9 | `PrincipleSystem.end_year` | all above | core-law phase-in, German unification pressure and status |
 | 10 | `TradeSystem.end_year` | – | yearly market volumes reset |
 
 Then `state.macro` = this year's values, a snapshot goes to `state.history`, events to `state.events`,
@@ -102,6 +105,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |
 | `set_defence` / `set_border` | `level` 0–3 | Cold War settings |
 | `bloc_action` | `country`, `action` | Eastern bloc action (once per country and year) |
+| `set_principle` | `category`, `option` | put a core-law option in force directly (scenarios, tests; the player goes through the Politbüro) |
 
 ## Queries (read-only)
 `year()`, `macro()`, `history()`, `weekly()`, `is_failed()`, `policy_level(key)`, `module_level(key)`,

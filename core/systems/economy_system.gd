@@ -16,6 +16,7 @@ const Industry := preload("res://core/systems/industry_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
 const Budget := preload("res://core/systems/budget_system.gd")
 const Construction := preload("res://core/systems/construction_system.gd")
+const Principles := preload("res://core/systems/principle_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
 
 
@@ -102,7 +103,7 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 		"subsidies": Sub,
 		"social": Budget.share(st, "social") * NI,
 		"housing": Budget.share(st, "housing") * NI,
-		"defence": float(cw["baseline_share"]) * float(cw["levels"][defence_level]["mult"]) * NI,
+		"defence": float(cw["baseline_share"]) * float(cw["levels"][defence_level]["mult"]) * Principles.defence_mult(st, reg) * NI,
 		"administration": maxf(0.0, (reg.ep("admin") + b["COST"]) * NI - reg.mp("SELF", "state_spending_relief") * fl["retained"]),
 		"infrastructure": Budget.share(st, "infrastructure") * NI,
 		"science": Budget.share(st, "science") * NI,

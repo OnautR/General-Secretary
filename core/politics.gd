@@ -24,6 +24,7 @@ extends RefCounted
 
 const Registry := preload("res://core/registry.gd")
 const Policies := preload("res://core/systems/policy_system.gd")
+const Principles := preload("res://core/systems/principle_system.gd")
 
 const VERSION := 2
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -213,21 +214,71 @@ func roll() -> float:
 
 
 # ======================= topics =======================
+## A topic is a reform (policy or module, level 0–3) or a core law (key C_…, "level" = option index).
+func is_core(key: String) -> bool:
+	return not game.reg.principle(key).is_empty()
+
+
 func level_of(key: String, is_module: bool) -> int:
+	if is_core(key): return Principles.index_of(game.state, game.reg, key)
 	return game.module_level(key) if is_module else maxi(game.policy_level(key), 0)
 
 
 func kind_of(key: String, is_module: bool) -> String:
+	if is_core(key): return core_option(key, level_of(key, false))["kind"]
 	return (game.reg.module(key) if is_module else game.reg.policy(key))["kind"]
 
 
 func topic_name(key: String, is_module: bool) -> String:
+	if is_core(key): return game.reg.principle(key)["name"]
 	return (game.reg.module(key) if is_module else game.reg.policy(key))["name"]
 
 
 func level_name(key: String, is_module: bool, level: int) -> String:
+	if is_core(key): return str(core_option(key, level)["name"])
 	if is_module: return str(game.reg.module(key)["levels"][level])
 	return str(game.reg.level_names[level])
+
+
+func core_option(key: String, index: int) -> Dictionary:
+	return game.reg.principle(key)["options"][index]
+
+
+## The policy kind a bill is judged by (for a core law: the kind of the target option).
+func bill_kind(b: Dictionary) -> String:
+	if is_core(b["key"]): return core_option(b["key"], int(b["level"]))["kind"]
+	return kind_of(b["key"], b["is_module"])
+
+
+## Core-law bills: a jump of more than one step on the hardline–liberal axis costs support with everyone.
+func break_penalty(b: Dictionary) -> float:
+	if not is_core(b["key"]): return 0.0
+	var dist := absf(float(core_option(b["key"], int(b["level"]))["pos"]) - float(core_option(b["key"], level_of(b["key"], false))["pos"]))
+	return float(game.reg.principles["params"]["distance_penalty"]) * maxf(0.0, dist - 1.0)
+
+
+## A faction's line on a bill: stance × step for reforms, support for the option for core laws.
+func faction_line(f: String, b: Dictionary) -> float:
+	if is_core(b["key"]):
+		var o: Dictionary = core_option(b["key"], int(b["level"]))
+		var sup := float(o["support"].get(f, 0))
+		if f == "MOS" and game.year() >= int(game.reg.coldwar["intervention"]["gorbachev_year"]):   # Gorbachev's Moscow wants reform
+			sup = minf(2.0, sup + float(o.get("reform", 0.0)) * float(game.reg.principles["params"]["gorbachev_mos_per_reform"]))
+		return sup
+	for x in game.reg.politburo["factions"]:
+		if x["id"] == f: return float(x["stance"].get(kind_of(b["key"], b["is_module"]), 0)) * step_of(b)
+	return 0.0
+
+
+## A member's line on a bill, with his traits (before framing, loyalty and the break penalty).
+func lean(id: String, b: Dictionary) -> float:
+	if not is_core(b["key"]): return stance(id, kind_of(b["key"], b["is_module"])) * step_of(b)
+	var md := member_def(id)
+	if md["faction"] == "LEADER": return 2.0
+	var base := faction_line(md["faction"], b)
+	for t in md["traits"]:
+		base += float(traits[t]["modifiers"].get("stance_shift", {}).get(bill_kind(b), 0))
+	return base * float(mod(id, "stance_scale", 1.0))
 
 
 func item_met(d: Dictionary) -> bool:
@@ -265,6 +316,8 @@ func bill_name(b: Dictionary) -> String:
 
 func draft(key: String, is_module: bool, level: int, framing_id: String = "none") -> Dictionary:
 	if level == level_of(key, is_module): return {"ok": false, "error": "That is already the current level"}
+	if not is_core(key) and level > game.law_cap(key):
+		return {"ok": false, "error": "The core laws in force allow at most level %d" % game.law_cap(key)}
 	for b in st()["bills"]:
 		if b["key"] == key and b["stage"] in ["consultation", "passed"]: return {"ok": false, "error": "A bill on this topic is already pending"}
 	if active_bills().size() >= int(p["max_open_bills"]): return {"ok": false, "error": "The agenda is full (%d bills in consultation)" % int(p["max_open_bills"])}
@@ -284,9 +337,13 @@ func step_of(b: Dictionary) -> int:
 ## Why a member leans the way he does: list of [text, value].
 func reasons(id: String, b: Dictionary) -> Array:
 	var md := member_def(id)
-	var kind := kind_of(b["key"], b["is_module"])
+	var kind := bill_kind(b)
 	var out := []
-	out.append(["Stance on %s" % kind.to_lower(), stance(id, kind) * step_of(b)])
+	if is_core(b["key"]):
+		out.append(["Stance on \"%s\"" % level_name(b["key"], false, int(b["level"])), lean(id, b)])
+		if break_penalty(b) > 0.0 and md["faction"] != "LEADER": out.append(["Too big a break with the current line", -break_penalty(b)])
+	else:
+		out.append(["Stance on %s" % kind.to_lower(), lean(id, b)])
 	var fb := framing_bonus(b["framing"], md["faction"], kind)
 	if fb != 0.0: out.append(["Framing \"%s\"" % framing(b["framing"])["name"], fb])
 	out.append(["Loyalty to you", (float(st()["members"][id]["loyalty"]) - 50.0) / 25.0])
@@ -354,7 +411,7 @@ func zk_total() -> int:
 ## Chance of each lobbying action on a member (−1 = not possible) and its cost text.
 func chances(id: String, b: Dictionary) -> Dictionary:
 	var md := member_def(id)
-	var opp := maxf(0.0, -stance(id, kind_of(b["key"], b["is_module"])) * step_of(b))
+	var opp := maxf(0.0, -lean(id, b) + break_penalty(b))
 	var loy: float = st()["members"][id]["loyalty"]
 	var fear := float(st()["climate"]) / float(p["climate_persuade_div"])
 	var c := {}
@@ -546,15 +603,11 @@ func vote(b: Dictionary) -> Dictionary:
 	b["stage"] = "passed"
 	b["log"].append("%s: Politbüro %s%d:%d · ZK %s · Volkskammer unanimous · in force 1 January %d" % [date_text(now()),
 		"unanimous " if yes == n else "", yes, n - yes, "acclamation" if yes == n else "%d/%d" % [zy, zk_total()], game.year() + 2])
-	var kind := kind_of(b["key"], b["is_module"])
-	var step := step_of(b)
 	for id in v:
 		if id != "HONECKER" and v[id]: add_loyalty(id, float(p["winner_loyalty"]))
 	for f in cfg["factions"]:
-		var s := 0.0
-		for x in game.reg.politburo["factions"]:
-			if x["id"] == f: s = float(x["stance"].get(kind, 0))
-		if s * step < 0.0: add_discontent(f, float(p["law_against_line"]) * absf(s * step))
+		var s := faction_line(f, b)
+		if s < 0.0: add_discontent(f, float(p["law_against_line"]) * absf(s))
 	_news("Law passed", "%s – Politbüro %d:%d%s" % [name, yes, n - yes, "" if yes == n else ", ZK %d/%d" % [zy, zk_total()]], "good")
 	return {"ok": true, "passed": true, "stage": "done"}
 
@@ -729,7 +782,8 @@ func new_year() -> Array:
 	var done := []
 	for b in st()["bills"]:
 		if b["stage"] == "passed" and game.year() > int(b["year"]):
-			if b["is_module"]: game.state["modules"]["level"][b["key"]] = int(b["level"])
+			if is_core(b["key"]): Principles.set_option(game.state, game.reg, b["key"], core_option(b["key"], int(b["level"]))["id"])
+			elif b["is_module"]: game.state["modules"]["level"][b["key"]] = int(b["level"])
 			else: game.state["policies"]["intensity"][b["key"]] = Policies.level_to_intensity(game.reg, int(b["level"]))
 			b["stage"] = "enacted"; b["log"].append("In force from 1 January %d" % (game.year() + 1))
 			done.append(b)

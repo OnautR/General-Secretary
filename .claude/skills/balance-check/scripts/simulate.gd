@@ -11,7 +11,7 @@ extends SceneTree
 const Game := preload("res://core/game.gd")
 const Policies := preload("res://core/systems/policy_system.gd")
 const KEYS := ["NI", "GO", "g", "C", "I", "Rev", "Exp", "Bal", "KU", "D", "DQ", "vm_reserves", "Z", "Loy", "E", "LL",
-	"O", "Pop", "H", "LS", "VG", "MG", "PE", "PB", "MB", "VK", "tension", "unrest_threshold", "environment", "status"]
+	"O", "Pop", "H", "LS", "VG", "MG", "PE", "PB", "MB", "VK", "tension", "unrest_threshold", "environment", "intervention", "unification", "status"]
 
 
 func _initialize() -> void:

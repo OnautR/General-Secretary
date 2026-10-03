@@ -12,6 +12,21 @@ need care:
 - **What it does** to the economy and society (the effects)
 - **Who supports it**: the faction stances for its *kind* decide the vote
 
+## 0. Core law, reform or amendment?
+
+Laws come in two layers (see "Core laws" in `docs/FEATURES.md`):
+- **Core laws** (`data/principles.json`): 7 areas, exactly one option in force each, e.g. Economic order
+  = Central planning / Stalinist line / NÖS / Socialist market / Social market. They define the regime. A new
+  *option* goes into a category's `options` with `pos` (hardline − / liberal + axis), `years`, `kind`, `support`
+  per faction, channel `effects`, and optionally `unif` (German unification pressure per year), `reform` (Moscow
+  sees a reform course), `caps`, `defence_mult`, `tension`. The first option of each category is historical and
+  must stay without effects.
+- **Reforms and amendments** (policies and modules, levels 0–3): instruments inside a core law. Everything below
+  is about them.
+
+Liberal options should carry real `unif` and `reform` so that the democratic path collapses (unification after
+1985, Soviet intervention before). Hardline options pay in satisfaction, growth and negotiating power.
+
 ## 1. Policy or module?
 
 | | Simple policy (`data/policies.json`) | Structural module (`data/modules.json` + `core/modules/<script>.gd`) |
@@ -77,12 +92,15 @@ to the budget). If unsure, ask the user with a one-line explanation of the diffe
 - `kind` must be one of the stance keys in `data/politburo.json`: Economic reform, Structural reform,
   Ownership, Hard currency, Purchasing power, Programme, Social policy, Hardline. Pick the one whose faction
   reactions fit the law. That choice *is* the political design.
-- Prefer an existing kind. A **new kind** needs three things:
+- Prefer an existing kind. A **new kind** needs two things:
   - a stance (−2…+2) for every faction in `data/politburo.json`
   - an entry in the `fits` list of the fitting framings in `data/politburo_members.json`, otherwise every framing
     gets the misfit penalty
-  - an entry in `KIND_ORDER` in `ui/game/screens/politburo_screen.gd`, otherwise the law **can't be drafted** in
-    the game
+- Every reform needs a `core` field naming its core law (`C_ECO`, `C_SOC`, `C_PARTY`, `C_SEC`, `C_MEDIA`,
+  `C_GER`, `C_DEF`); without it the law can't be drafted. Add `requires` (option ids of that core law) when the
+  reform only makes sense under some options, e.g. a market reform only under NÖS / socialist market. The Laws page
+  lists only the reforms that exist under the option in force, and switching options abolishes the others. To
+  limit a reform from *another* core law, use that option's `caps`.
 
   Also check `personality_traits.json` `stance_shift` entries.
 - Optional: make a faction *demand* the law by adding it to that faction's `agenda` in
@@ -94,7 +112,7 @@ to the budget). If unsure, ask the user with a one-line explanation of the diffe
 ```sh
 godot --headless --path . -s .claude/skills/add-law/scripts/law_probe.gd -- KEY [--module] [--year 1976]
 ```
-This prints yes-votes per level × framing, whether a split vote survives the Central Committee, and each faction
+`KEY` may also be a core law (`C_ECO`, …): then one row per option. This prints yes-votes per level × framing, whether a split vote survives the Central Committee, and each faction
 leader's reasons. Aim for a law that is **passable with effort**: it fails plainly but passes with the right
 framing, a deal or lobbying. Not unanimous from day one, not hopeless forever, unless the user wants that
 (e.g. a taboo law). Use `--year` to see whether it gets easier as moods change.

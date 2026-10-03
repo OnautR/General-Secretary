@@ -10,6 +10,8 @@ extends RefCounted
 ##                  regimes; good relations lower RGW prices and help with Moscow.
 ## Every effect is a deviation from the historical baseline (defence level 2, border level 2).
 
+const Principles := preload("res://core/systems/principle_system.gd")
+
 
 static func init_state(st: Dictionary, reg) -> void:
 	var cw: Dictionary = reg.coldwar
@@ -27,7 +29,7 @@ static func reform_score(st: Dictionary, reg) -> float:
 		s += float(st["policies"]["effective"].get(k, 0.0))
 	for k in iv["reform_modules"]:
 		s += float(st["modules"]["level"].get(k, 0)) / 3.0
-	return s
+	return s + Principles.reform(st, reg)
 
 
 static func avg_relation_gap(st: Dictionary, reg) -> float:
@@ -76,7 +78,7 @@ static func end_year(st: Dictionary, reg, t: Dictionary) -> void:
 		var fs: Dictionary = st["laws"]["factions"]["SEC"]
 		fs["discontent"] = clampf(float(fs["discontent"]) + float(d["sec_discontent"]), 0.0, 100.0)
 	# tension
-	s["offset"] = float(s["offset"]) * float(cw["tension"]["offset_decay"]) + float(d["tension"]) + float(bo["tension"])
+	s["offset"] = float(s["offset"]) * float(cw["tension"]["offset_decay"]) + float(d["tension"]) + float(bo["tension"]) + Principles.tension(st, reg)
 	var hist: float = float(cw["tension_history"].get(str(y + 1), cw["tension_history"].get(str(y), 50)))
 	s["tension"] = clampf(hist + float(s["offset"]), 0.0, 100.0)
 	# Eastern bloc

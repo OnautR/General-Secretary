@@ -3,7 +3,7 @@ extends SceneTree
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
 ##         "build <bezirk>" (build mode + Build tab), "western <works>" (Western machinery offers),
-##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "event [id]",
+##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
 ##   days: let the clock run this many days first (fast speed)
 
@@ -43,6 +43,16 @@ func _initialize() -> void:
 			hud.open("politburo", "chamber")
 			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
 		"pbpage": hud.open("politburo", arg)
+		"pbdraft":                                  # Laws page: pbdraft [core law or reform] [days] [level]; no law = the board
+			hud.open("politburo", "laws")
+			var scr = hud.open_screen
+			if arg != "":
+				var core: bool = not main.game.reg.principle(arg).is_empty()
+				var d: Dictionary = main.game.reg.policy(arg) if main.game.reg.module(arg).is_empty() else main.game.reg.module(arg)
+				scr.sel_area = arg if core else d.get("core", "")
+				scr.sel_topic = [arg, not main.game.reg.module(arg).is_empty()]
+				scr.sel_level = int(args[4]) if args.size() > 4 else 1
+			scr.show_page("laws")
 		"event":                                    # first event, or the one with id `arg`
 			var ev: Dictionary = main.events.defs[0]
 			for d in main.events.defs: if d["id"] == arg: ev = d

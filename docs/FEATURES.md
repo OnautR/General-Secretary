@@ -112,6 +112,39 @@ once a year, not faction leaders) · *party congresses* 1976 / 1981 / 1986 re-el
 restless factions mobilise) · demands from discontented factions and coup risk as before.
 `core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
+## Core laws (`core/systems/principle_system.gd`, `data/principles.json`)
+Laws come in two layers. **Core laws** define the regime: 7 areas with one option in force each. **Reforms and
+amendments** (policies and modules, levels 0–3) work inside them and are grouped under their core law
+(`core` field). Which reforms exist depends on the option in force (`requires`: e.g. autonomy, performance pay and
+private firms only under planning, NÖS or the socialist market; centralisation only under planning or the Stalinist
+line; surveillance build-up not under rule of law) – switching the option abolishes the others. Options can also cap
+reforms of other core laws (`caps`: terror forbids travel easing).
+
+| Core law | Options (historical first) |
+|---|---|
+| Economic order | Central planning · Command economy (Stalinist line) · NÖS · Socialist market economy · Social market economy |
+| Social contract | Unity of economic and social policy · Investment first (austerity) · Consumer socialism |
+| Party and state | Party rule in the National Front · Personality cult · Collective leadership · Free multi-party elections |
+| Security | Quiet repression · Open terror and purges · Rule of law, Stasi reduced |
+| Media and culture | Party press · Total control · Cultural thaw · Glasnost |
+| German policy | Separation (Abgrenzung) · Hostile isolation · Change through rapprochement · Confederation talks |
+| Defence doctrine | Conscript NVA · Professional NVA · People's militia · Militarised police · Expeditionary force |
+
+- **Switching** is a Politbüro bill. Each faction backs or opposes each option (−2…+2). Options sit on a
+  hardline–liberal axis (`pos`); every step beyond the first costs everyone 0.75 points, so the radical ends need a
+  path (planning → NÖS → socialist market → social market) or heavy lobbying. From 1985 the Moscow loyalists back
+  reform options (Gorbachev). A new option phases in over 1–3 years.
+- **Defence doctrine** decides *how*, the defence budget *how much*: the doctrine multiplies the budget line
+  (professional ×1.25, militia ×0.7, police ×0.9, expeditionary ×1.35) and has its own effects.
+- **German unification** (failure state): democratic and market options push a pressure meter each year; once the
+  country opens up, West German pull (expectations above living standard, emigration) adds to it. Before 1985 it
+  grows at 40 % – Moscow intervenes first, because liberal options count as a reform course. At 50 a warning,
+  at 100 the Volkskammer votes to join the Federal Republic. Hardline options hold it back but cost satisfaction,
+  growth and negotiating power until unrest.
+- Simulated (no other player action): free elections 1987 → unification 1989; elections 1978 → Soviet
+  intervention 1983; social market economy 1975 → intervention 1983; Stalinist line + terror 1972 → national
+  income 1989 −31 %, unrest 1985.
+
 ## Balance status
 Magnitudes of budget lines, trade prices, building costs/effects, machinery packages and Politbüro stances are
 first guesses. Tests check mechanics (direction, limits, determinism), not balance.

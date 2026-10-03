@@ -1,0 +1,666 @@
+{
+ "_note": "Core laws: one option per category is in force; the first option of each category is the historical one and has no effect (keeps the calibration). Switching is a Politbüro bill: support = faction stance (-2..+2) for that option; pos = place on the hardline (-) / liberal (+) axis – the further a switch jumps, the harder it gets (params.distance_penalty per step beyond the first). effects = buff channels per year at full transition (same channels as policies), phased in over 'years'. unif = German unification pressure per year (negative = holds it back). reform = counts as a reform course for Moscow (Soviet intervention before 1985, approval after). caps = highest allowed level of a reform while this option is in force (any core law). A reform's own 'requires' lists the options of its core law under which it exists at all; under any other option it is unavailable and set back to 0. defence_mult multiplies the defence budget line; tension is added to Cold War tension each year. Reforms list their core law in 'core'. From the Gorbachev year Moscow loyalists add gorbachev_mos_per_reform × reform to their support (max +2).",
+ "params": {
+  "distance_penalty": 0.75,
+  "against_line_discontent": 4,
+  "unification": {
+   "limit": 100,
+   "warning": 50,
+   "decay": 5,
+   "before_gorbachev": 0.4,
+   "pull_per_expectation_gap": 0.5,
+   "pull_per_10k_emigrants": 1.0,
+   "openness_full_at": 20,
+   "reforms": {
+    "TRAV": 6,
+    "AUT": 1,
+    "PRI": 1
+   },
+   "modules": {
+    "MIT": 3,
+    "SELF": 1
+   }
+  },
+  "gorbachev_mos_per_reform": 1.0
+ },
+ "categories": [
+  {
+   "id": "C_ECO",
+   "name": "Economic order",
+   "icon": "economy",
+   "description": "How the economy is steered: the plan, the market, and who owns the means of production.",
+   "options": [
+    {
+     "id": "PLAN",
+     "name": "Central planning",
+     "text": "The State Planning Commission sets targets for every Kombinat; prices are fixed by the state. The historical course after 1971.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Programme",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "STALIN",
+     "name": "Command economy (Stalinist line)",
+     "text": "Heavy industry first, forced plan targets, campaigns instead of incentives. Reforms are reversed.",
+     "pos": -2,
+     "years": 2,
+     "kind": "Hardline",
+     "support": {
+      "ECON": -2,
+      "SEC": 1,
+      "IDEO": 0,
+      "MOS": 0
+     },
+     "effects": {
+      "TFP": -0.004,
+      "MI": 0.008,
+      "UTIL": 0.02,
+      "SUPPLY": -0.08,
+      "SAT": -5,
+      "LOY": -1,
+      "PB": 3,
+      "MB": 3,
+      "VK": -6,
+      "EMIG": 0.2
+     },
+     "unif": -6
+    },
+    {
+     "id": "NOES",
+     "name": "Planning with market elements (NÖS)",
+     "text": "Back to the New Economic System of the 1960s: profit, prices and bonuses as levers inside the plan.",
+     "pos": 1,
+     "years": 2,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": 2,
+      "SEC": -1,
+      "IDEO": -1,
+      "MOS": -1
+     },
+     "effects": {
+      "TFP": 0.003,
+      "MODEFF": 0.1,
+      "MI": -0.005,
+      "SAT": -1,
+      "PB": -3,
+      "MB": -3
+     },
+     "unif": 1,
+     "reform": 0.5
+    },
+    {
+     "id": "SOCMARKET",
+     "name": "Socialist market economy",
+     "text": "The Hungarian model: Kombinate trade with each other at market prices, the plan only sets the frame.",
+     "pos": 2,
+     "years": 3,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": 1,
+      "SEC": -2,
+      "IDEO": -2,
+      "MOS": -2
+     },
+     "effects": {
+      "TFP": 0.006,
+      "MI": -0.01,
+      "SUPPLY": 0.06,
+      "EXP": 2,
+      "PB": -6,
+      "MB": -6,
+      "VK": 6
+     },
+     "unif": 5,
+     "reform": 1.0
+    },
+    {
+     "id": "SOCIALMARKET",
+     "name": "Social market economy",
+     "text": "Private property, free prices and a welfare state – the West German model. Bonn applauds; the party loses its reason to exist.",
+     "pos": 4,
+     "years": 3,
+     "kind": "Ownership",
+     "support": {
+      "ECON": 0,
+      "SEC": -2,
+      "IDEO": -2,
+      "MOS": -2
+     },
+     "effects": {
+      "TFP": 0.01,
+      "SUPPLY": 0.12,
+      "SAT": 4,
+      "EXP": 4,
+      "LOY": -3,
+      "PB": -10,
+      "MB": -12,
+      "VK": 12,
+      "EMIG": 0.2
+     },
+     "unif": 20,
+     "reform": 2.0
+    }
+   ]
+  },
+  {
+   "id": "C_SOC",
+   "name": "Social contract",
+   "icon": "housing",
+   "description": "What the state promises its people in return for loyalty.",
+   "options": [
+    {
+     "id": "UNITY",
+     "name": "Unity of economic and social policy",
+     "text": "Housing, stable prices and social benefits now, paid for by growth – the historical course from the VIII Party Congress (1971).",
+     "pos": 0,
+     "years": 1,
+     "kind": "Social policy",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "ACCUM",
+     "name": "Investment first (austerity)",
+     "text": "Consumption is held back so the economy can invest – the Ulbricht line. The shelves stay thin.",
+     "pos": -1,
+     "years": 2,
+     "kind": "Economic reform",
+     "support": {
+      "ECON": 1,
+      "SEC": -1,
+      "IDEO": -2,
+      "MOS": -1
+     },
+     "effects": {
+      "TFP": 0.003,
+      "REV": 0.01,
+      "SUBCUT": 0.15,
+      "SAT": -5,
+      "LOY": -1,
+      "PB": 1
+     },
+     "unif": 0,
+     "caps": {
+      "SOZ": 1
+     }
+    },
+    {
+     "id": "CONSUMER",
+     "name": "Consumer socialism",
+     "text": "Cars, televisions and coffee for everyone – loyalty bought with goods, paid for with debt.",
+     "pos": 1,
+     "years": 2,
+     "kind": "Purchasing power",
+     "support": {
+      "ECON": -1,
+      "SEC": 0,
+      "IDEO": 1,
+      "MOS": -1
+     },
+     "effects": {
+      "SAT": 5,
+      "SUPPLY": 0.05,
+      "EXP": 2,
+      "COST": 0.01,
+      "VK": 2
+     },
+     "unif": 1
+    }
+   ]
+  },
+  {
+   "id": "C_PARTY",
+   "name": "Party and state",
+   "icon": "politburo",
+   "description": "How power is organised: the leading role of the SED and who may compete with it.",
+   "options": [
+    {
+     "id": "NFRONT",
+     "name": "Party rule in the National Front",
+     "text": "The SED leads; the bloc parties sit on the joint list. Elections confirm, they do not decide.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Programme",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "CULT",
+     "name": "Personality cult",
+     "text": "Portraits, campaigns and unconditional loyalty to the General Secretary. Doubters disappear from the Politbüro.",
+     "pos": -2,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {
+      "ECON": -1,
+      "SEC": 1,
+      "IDEO": 0,
+      "MOS": -1
+     },
+     "effects": {
+      "PB": 6,
+      "SAT": -2,
+      "LOY": -1,
+      "VK": -4,
+      "THR": -3
+     },
+     "unif": -4
+    },
+    {
+     "id": "COLLECTIVE",
+     "name": "Collective leadership",
+     "text": "Decisions are shared in the Politbüro, the Central Committee debates openly behind closed doors.",
+     "pos": 1,
+     "years": 1,
+     "kind": "Programme",
+     "support": {
+      "ECON": 1,
+      "SEC": -1,
+      "IDEO": -1,
+      "MOS": 1
+     },
+     "effects": {
+      "TFP": 0.001,
+      "LOY": 1,
+      "PB": -2,
+      "MB": 1
+     },
+     "unif": 1
+    },
+    {
+     "id": "ELECTIONS",
+     "name": "Free multi-party elections",
+     "text": "Independent parties and free elections to the Volkskammer. The SED must win votes – or lose power.",
+     "pos": 4,
+     "years": 1,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": -2,
+      "SEC": -2,
+      "IDEO": -2,
+      "MOS": -2
+     },
+     "effects": {
+      "SAT": 6,
+      "EXP": 3,
+      "LOY": -4,
+      "PB": -15,
+      "MB": -15,
+      "VK": 15,
+      "THR": 10
+     },
+     "unif": 40,
+     "reform": 2.0
+    }
+   ]
+  },
+  {
+   "id": "C_SEC",
+   "name": "Security",
+   "icon": "members",
+   "description": "How the state deals with dissent: the Ministry for State Security, courts and prisons.",
+   "options": [
+    {
+     "id": "QUIET",
+     "name": "Quiet repression",
+     "text": "Surveillance, informers and \"decomposition\" of opponents instead of open terror – the historical practice of the 1970s and 80s.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "TERROR",
+     "name": "Open terror and purges",
+     "text": "Show trials, labour camps and purges of the party. Fear replaces consent.",
+     "pos": -3,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {
+      "ECON": -1,
+      "SEC": 2,
+      "IDEO": 0,
+      "MOS": 0
+     },
+     "effects": {
+      "TFP": -0.003,
+      "SAT": -7,
+      "LOY": -3,
+      "PB": 6,
+      "MB": 2,
+      "VK": -25,
+      "EMIG": -0.4,
+      "THR": -12,
+      "COST": 0.01
+     },
+     "unif": -10,
+     "caps": {
+      "TRAV": 0
+     }
+    },
+    {
+     "id": "LAW",
+     "name": "Rule of law, Stasi reduced",
+     "text": "Independent courts, an end to political imprisonment, the Stasi cut back to foreign intelligence.",
+     "pos": 2,
+     "years": 2,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": 0,
+      "SEC": -2,
+      "IDEO": -1,
+      "MOS": -1
+     },
+     "effects": {
+      "SAT": 4,
+      "LOY": 1,
+      "EXP": 2,
+      "PB": -6,
+      "MB": -4,
+      "VK": 10,
+      "EMIG": 0.2,
+      "THR": 6,
+      "COST": -0.006
+     },
+     "unif": 8,
+     "reform": 1.0
+    }
+   ]
+  },
+  {
+   "id": "C_MEDIA",
+   "name": "Media and culture",
+   "icon": "satisfaction",
+   "description": "What may be printed, sung and broadcast – and whether Western television may be watched.",
+   "options": [
+    {
+     "id": "PRESS",
+     "name": "Party press",
+     "text": "Newspapers, radio and television follow the party line; Western TV is tolerated in practice.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Programme",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "TOTAL",
+     "name": "Total control",
+     "text": "Western broadcasts are jammed and antennas removed, censorship is tightened. People expect less – and resent it.",
+     "pos": -2,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {
+      "ECON": 0,
+      "SEC": 1,
+      "IDEO": 2,
+      "MOS": 0
+     },
+     "effects": {
+      "EXP": -2,
+      "SAT": -6,
+      "LOY": -1,
+      "PB": 2,
+      "VK": -6,
+      "COST": 0.004
+     },
+     "unif": -6
+    },
+    {
+     "id": "THAW",
+     "name": "Cultural thaw",
+     "text": "More freedom for writers, musicians and film-makers – within limits that can be redrawn at any time.",
+     "pos": 1,
+     "years": 1,
+     "kind": "Social policy",
+     "support": {
+      "ECON": 0,
+      "SEC": -1,
+      "IDEO": -1,
+      "MOS": 0
+     },
+     "effects": {
+      "SAT": 2,
+      "LOY": 0.5,
+      "EXP": 1,
+      "VK": 4,
+      "PB": -2,
+      "MB": -1
+     },
+     "unif": 2
+    },
+    {
+     "id": "GLASNOST",
+     "name": "Glasnost – open press",
+     "text": "Censorship ends. Newspapers report on shortages, pollution and the Wall.",
+     "pos": 3,
+     "years": 1,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": 0,
+      "SEC": -2,
+      "IDEO": -2,
+      "MOS": -1
+     },
+     "effects": {
+      "SAT": 4,
+      "EXP": 3,
+      "LOY": -2,
+      "PB": -8,
+      "MB": -10,
+      "VK": 8,
+      "THR": 6
+     },
+     "unif": 20,
+     "reform": 1.5
+    }
+   ]
+  },
+  {
+   "id": "C_GER",
+   "name": "German policy",
+   "icon": "foreign",
+   "description": "The relationship with the Federal Republic: separation, cooperation or a common future.",
+   "options": [
+    {
+     "id": "ABGR",
+     "name": "Separation (Abgrenzung)",
+     "text": "Two German states, two nations: contacts with the West are limited and controlled. The historical course after the 1972 Basic Treaty.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "ISOL",
+     "name": "Hostile isolation",
+     "text": "Treaties with Bonn are frozen, visits cut, the West is the class enemy again.",
+     "pos": -1,
+     "years": 1,
+     "kind": "Hardline",
+     "support": {
+      "ECON": -2,
+      "SEC": 1,
+      "IDEO": 0,
+      "MOS": -1
+     },
+     "effects": {
+      "VK": -8,
+      "EMIG": -0.1,
+      "SAT": -2,
+      "MB": 2,
+      "PB": 2
+     },
+     "unif": -5,
+     "tension": 2,
+     "caps": {
+      "GEST": 1
+     }
+    },
+    {
+     "id": "RAPPROCHE",
+     "name": "Change through rapprochement",
+     "text": "Trade, credits and family visits in exchange for small steps – Ostpolitik from the Eastern side.",
+     "pos": 1,
+     "years": 2,
+     "kind": "Hard currency",
+     "support": {
+      "ECON": 2,
+      "SEC": -1,
+      "IDEO": -1,
+      "MOS": -1
+     },
+     "effects": {
+      "VK": 8,
+      "RENT": 0.005,
+      "SAT": 2,
+      "EXP": 1,
+      "MB": -2,
+      "PB": -2,
+      "EMIG": 0.05
+     },
+     "unif": 3,
+     "tension": -1
+    },
+    {
+     "id": "CONFED",
+     "name": "Confederation talks with Bonn",
+     "text": "Negotiations about a German confederation: joint institutions, open borders, in the end one currency.",
+     "pos": 3,
+     "years": 2,
+     "kind": "Hard currency",
+     "support": {
+      "ECON": -1,
+      "SEC": -2,
+      "IDEO": -2,
+      "MOS": -2
+     },
+     "effects": {
+      "VK": 15,
+      "RENT": 0.01,
+      "SAT": 4,
+      "EXP": 4,
+      "LOY": -3,
+      "PB": -10,
+      "MB": -14,
+      "EMIG": 0.2
+     },
+     "unif": 25,
+     "reform": 2.0,
+     "tension": -2
+    }
+   ]
+  },
+  {
+   "id": "C_DEF",
+   "name": "Defence doctrine",
+   "icon": "rifle",
+   "description": "Who defends the Republic and how: conscripts, professionals, workers' militias or police. The defence budget decides how much; the doctrine decides how.",
+   "options": [
+    {
+     "id": "CONSCRIPT",
+     "name": "Conscript NVA",
+     "text": "18 months of compulsory service in the National People's Army, integrated into the Warsaw Pact. The historical model since 1962.",
+     "pos": 0,
+     "years": 1,
+     "kind": "Programme",
+     "support": {},
+     "effects": {}
+    },
+    {
+     "id": "PRO",
+     "name": "Professional NVA",
+     "text": "A smaller army of long-serving professionals. Young men stay in the factories; the Pact doubts our reliability.",
+     "pos": 1,
+     "years": 3,
+     "kind": "Structural reform",
+     "support": {
+      "ECON": 1,
+      "SEC": 0,
+      "IDEO": -1,
+      "MOS": -1
+     },
+     "effects": {
+      "UTIL": 0.005,
+      "SAT": 2,
+      "MB": -2,
+      "LOY": -0.5
+     },
+     "defence_mult": 1.25
+    },
+    {
+     "id": "MILITIA",
+     "name": "People's militia",
+     "text": "The Combat Groups of the Working Class take over home defence; the standing army shrinks to a cadre force.",
+     "pos": -1,
+     "years": 2,
+     "kind": "Programme",
+     "support": {
+      "ECON": -1,
+      "SEC": -1,
+      "IDEO": 2,
+      "MOS": -2
+     },
+     "effects": {
+      "UTIL": -0.01,
+      "LOY": 1,
+      "MB": -4,
+      "THR": -2
+     },
+     "defence_mult": 0.7
+    },
+    {
+     "id": "POLICE",
+     "name": "Militarised police",
+     "text": "The army is cut to the Pact minimum; alert police and guard regiments are built up for internal order.",
+     "pos": -2,
+     "years": 2,
+     "kind": "Hardline",
+     "support": {
+      "ECON": 0,
+      "SEC": 2,
+      "IDEO": 0,
+      "MOS": -1
+     },
+     "effects": {
+      "THR": -8,
+      "SAT": -3,
+      "VK": -8,
+      "MB": -2,
+      "EMIG": -0.1
+     },
+     "defence_mult": 0.9,
+     "unif": -3
+    },
+    {
+     "id": "EXPED",
+     "name": "Expeditionary force",
+     "text": "NVA units serve abroad alongside allied movements in Africa and the Middle East – beyond the advisers the GDR historically sent.",
+     "pos": 2,
+     "years": 2,
+     "kind": "Hardline",
+     "support": {
+      "ECON": -1,
+      "SEC": 0,
+      "IDEO": 0,
+      "MOS": 2
+     },
+     "effects": {
+      "MB": 5,
+      "VK": -10,
+      "RENT": 0.005,
+      "SAT": -2,
+      "PB": 1
+     },
+     "defence_mult": 1.35,
+     "tension": 3
+    }
+   ]
+  }
+ ]
+}
