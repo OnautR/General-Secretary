@@ -91,11 +91,20 @@ State: `game.state["laws"]` (version 2; saved with the game; random rolls seeded
 2. *Consultation* – the bill is put on the next Politbüro session (every 4th Tuesday, at least 10 days ahead;
    max. 3 bills). Until then you lobby (below). Convene an extraordinary session now (−4 backing), postpone (−2) or withdraw.
 3. *Politbüro* – 21 votes, majority needed. Members vote by stance × step + framing + loyalty − faction discontent
-   (+ deal); disciplined members follow their faction leader when they are undecided.
-   **Unanimity culture:** a unanimous vote is carried by acclamation. A split vote exposes the dissenters
-   (−3 loyalty) and goes to the Central Committee.
-4. *Central Committee* – 150 seats; each faction's block votes like its Politbüro members; your own cadres always vote for you.
-5. *Volkskammer* – unanimous; the law is in force on 1 January.
+   (+ deal + the bill's momentum); disciplined members follow their faction leader when they are undecided.
+   A split vote exposes the dissenters (−3 loyalty).
+4. *Central Committee* – plenum 35 days later, a fresh vote: 150 seats, each faction's block votes like its
+   Politbüro members at that moment; your own cadres always vote for you. A unanimous Politbüro is carried by acclamation.
+5. *Volkskammer* – 21 days later. Usually unanimous, but the bloc parties' delegates may balk
+   (chance 88 % + 8 % per point of momentum, at least 40 %): −2 backing and a new reading 21 days later;
+   the third refusal kills the bill. Then the law is in force on 1 January, proclaimed in the Gesetzblatt
+   (popup), and core laws phase in over their years.
+
+**Law events** (`data/bill_events.json`): every week a bill under way may draw an event fitting its direction
+(liberal / hardline) and kind – protests, West German TV, the Soviet ambassador, the church, a leak, a Planning
+Commission memorandum, letters from the factories, a Stasi report. At most 2 per bill. Choices cost satisfaction,
+Moscow, climate of fear … and move the bill's **momentum** (−3…+3), often only with a chance shown in the popup.
+Momentum counts for every member in the Politbüro and Central Committee and for the Volkskammer.
 Defeat costs backing (−4 in the Politbüro, −8 in the Central Committee).
 
 **Influence on members** (once per member and bill): *Persuade* (backing; harder against the member's line and in a

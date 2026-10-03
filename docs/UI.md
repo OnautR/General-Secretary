@@ -124,6 +124,9 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
     exist under the option in force**. *Propose* / *Change* unfolds a row in place into the bill: chips (factions,
     break with the current line, unification, Moscow, phase-in), what the option allows / abolishes, target level,
     framing, the vote preview in a small seat diagram, *Table the bill*. The unfolded row is scrolled into view.
+    A law being passed has a gold outline with a glow – on its board card (with a stage track) and on its option or
+    reform row (stage track, next phase and date, momentum bar, *Follow it in the chamber*). The chamber shows bills
+    in all phases; law events and the *Law proclaimed* popup (coat of arms, seal, votes) use the event popup.
   - *Bill history*: every bill with its log, and the Politbüro log.
   - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·

@@ -1,0 +1,80 @@
+{
+ "_note": "Events while a bill is under way (consultation, Central Committee, Volkskammer). 'for' = direction of the bill: liberal (a step towards reform, more freedom or the market), hardline (back towards control), any. Optional 'kinds' limits by policy kind of the bill. {law} is replaced by the bill's name. Option effects: the usual event effects plus bill (momentum of this bill: every Politbüro and Central Committee member is that much more inclined; the Volkskammer balks less), climate (climate of fear), and chance {p, success, failure} – one roll decides which effects apply on top. At most params.max_per_bill events per bill.",
+ "params": {"chance_per_week": 0.1, "max_per_bill": 2},
+ "events": [
+  {"id": "bill_protests", "title": "Crowds for the reform", "icon": "satisfaction", "for": ["liberal"],
+   "text": "After the news of \"{law}\", students and church groups gather in Leipzig and Berlin – candles, banners, chanting for more. The Volkspolizei waits for orders.",
+   "options": [
+    {"text": "Clamp down – disperse the crowds", "effects": {"macro": {"Z": -2.0}, "climate": 4,
+      "chance": {"p": 0.5, "success": {"bill": 0.5}, "failure": {"bill": -0.5}}},
+     "outcomes": ["Order restored. Wavering members see that the reform will not get out of hand.", "The pictures of the batons travel. Even supporters now fear the reform will unleash more."]},
+    {"text": "Embrace them – meet the organisers", "effects": {"macro": {"E": 2.0, "MB": -2.0},
+      "chance": {"p": 0.75, "success": {"bill": 1.5}, "failure": {"bill": -0.5}}},
+     "outcomes": ["The meeting is a success: the reform has the people behind it, and the Politbüro feels it.", "The organisers demand far more than the bill offers. The hardliners point at the crowds: \"Where will this end?\""]}
+   ]},
+  {"id": "bill_west_tv", "title": "West German television reports", "icon": "foreign", "for": ["liberal"],
+   "text": "ARD and ZDF lead their news with \"{law}\" – \"a thaw in the East?\". Half the Republic watches it.",
+   "options": [
+    {"text": "Neues Deutschland denies any change of course", "effects": {"macro": {"VK": -2.0}, "bill": 0.5},
+     "outcomes": []},
+    {"text": "Let the coverage run", "effects": {"macro": {"VK": 3.0, "MB": -2.0},
+      "chance": {"p": 0.5, "success": {"bill": 1.0}, "failure": {"bill": -1.0}}},
+     "outcomes": ["People are proud – the reform becomes their cause.", "\"Applause from the class enemy\" – the hardliners have their argument."]}
+   ]},
+  {"id": "bill_ambassador", "title": "The Soviet ambassador asks questions", "icon": "moscow", "for": ["liberal"],
+   "text": "In Unter den Linden the ambassador wants to know what exactly \"{law}\" means for the leading role of the party.",
+   "options": [
+    {"text": "Reassure Moscow – promise strict limits", "effects": {"macro": {"MB": 3.0}, "bill": -0.5},
+     "outcomes": []},
+    {"text": "Insist on our own road", "effects": {"macro": {"MB": -4.0},
+      "chance": {"p": 0.5, "success": {"bill": 1.5}, "failure": {"bill": -1.0}}},
+     "outcomes": ["Your firmness impresses the Central Committee – the GDR decides for itself.", "Word of Moscow's displeasure spreads. Members start hedging their bets."]}
+   ]},
+  {"id": "bill_church", "title": "The church speaks out", "icon": "members", "for": ["liberal", "hardline"], "kinds": ["Social policy", "Structural reform", "Hardline"],
+   "text": "The Federation of Protestant Churches publishes a statement on \"{law}\". It is read from every pulpit on Sunday.",
+   "options": [
+    {"text": "Invite the bishops for talks", "effects": {"macro": {"Z": 2.0, "MB": -1.0},
+      "chance": {"p": 0.6, "success": {"bill": 1.0}, "failure": {"faction_discontent": {"IDEO": 5}}}},
+     "outcomes": ["The talks calm the congregations – and the party sees the bill keeps the peace.", "The ideologues are outraged that the state negotiates with the church."]},
+    {"text": "Warn the church to stay out of politics", "effects": {"macro": {"Z": -1.0, "Loy": -1.0}, "climate": 3, "bill": 0.5},
+     "outcomes": []}
+   ]},
+  {"id": "bill_leak", "title": "The draft is leaked", "icon": "politburo", "for": ["any"],
+   "text": "A copy of \"{law}\" circulates in the Bezirk party offices before the Politbüro has even discussed it. Someone wants to stir up the base.",
+   "options": [
+    {"text": "Hunt the leak – the Stasi investigates", "effects": {"climate": 6,
+      "chance": {"p": 0.6, "success": {"bill": 1.0}, "failure": {"bill": -0.5, "macro": {"PB": -2.0}}}},
+     "outcomes": ["The culprit is found and quietly moved to a post in the provinces. The others fall in line.", "The search finds nothing but resentment."]},
+    {"text": "Turn it into an open party debate", "effects": {"macro": {"E": 1.0},
+      "chance": {"p": 0.5, "success": {"bill": 1.5}, "failure": {"bill": -1.0}}},
+     "outcomes": ["The party base debates – and comes out for it. The Central Committee notices.", "The debate turns against the bill. Members' letters pile up in the Central Committee."]}
+   ]},
+  {"id": "bill_planning_memo", "title": "Memorandum of the Planning Commission", "icon": "economy", "for": ["any"], "kinds": ["Economic reform", "Structural reform", "Ownership", "Hard currency", "Purchasing power", "Programme"],
+   "text": "The State Planning Commission has calculated the consequences of \"{law}\". The memorandum is sober – and could be used either way.",
+   "options": [
+    {"text": "Circulate it to the Central Committee", "effects": {"faction_discontent": {"IDEO": 4},
+      "chance": {"p": 0.65, "success": {"bill": 1.0}, "failure": {"bill": -0.5}}},
+     "outcomes": ["The numbers convince. Even sceptics concede the point.", "The members read the risks, not the benefits."]},
+    {"text": "Keep it in the drawer", "effects": {"bill": -0.3, "macro": {"PB": 1.0}},
+     "outcomes": []}
+   ]},
+  {"id": "bill_factory_letters", "title": "Letters from the factories", "icon": "industry", "for": ["hardline"],
+   "text": "Brigades in Leuna and Eisenhüttenstadt write to the Central Committee about \"{law}\". Some sound enthusiastic, many sound worried.",
+   "options": [
+    {"text": "Publish the loyalty addresses in Neues Deutschland", "effects": {"macro": {"PB": 1.0},
+      "chance": {"p": 0.6, "success": {"bill": 1.0}, "failure": {"macro": {"Z": -1.5}}}},
+     "outcomes": ["The campaign works: the Central Committee sees the working class behind the bill.", "Everyone knows how such letters are written. The cynicism grows."]},
+    {"text": "Answer the worried ones with concessions", "effects": {"macro": {"Z": 1.5}, "bill": -0.5},
+     "outcomes": []}
+   ]},
+  {"id": "bill_stasi_report", "title": "Stasi report: resistance in the apparatus", "icon": "defence", "for": ["hardline", "liberal"],
+   "text": "Mielke's ministry reports which Bezirk secretaries are working against \"{law}\" behind the scenes – names, conversations, dates.",
+   "options": [
+    {"text": "Use the report – put pressure on them", "effects": {"climate": 5, "macro": {"Loy": -1.0},
+      "chance": {"p": 0.7, "success": {"bill": 1.5}, "failure": {"bill": -1.0, "macro": {"PB": -2.0}}}},
+     "outcomes": ["The secretaries fall silent. Resistance in the apparatus collapses.", "It backfires: the apparatus closes ranks against the \"Stasi bill\"."]},
+    {"text": "File it away", "effects": {"bill": -0.3},
+     "outcomes": []}
+   ]}
+ ]
+}

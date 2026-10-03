@@ -35,6 +35,7 @@ Open the folder in Godot 4.3 or newer and press Play.
 | test_save_load | save mid-game (with projects, new works, machinery orders), load, continue → identical |
 | test_politburo | framing, lobbying, deals & pledges, unanimity → acclamation, split vote → Central Committee, sessions, Stasi & kompromat, cadres, retirement, congress, save/load |
 | test_principles | core laws: historical defaults, phase-in, caps on reforms, defence doctrine cost, bills with per-option support and break penalty, Gorbachev's Moscow, German unification, Soviet intervention, save/load |
+| test_law_passage | phases take time (Politbüro → Central Committee 35 days → Volkskammer 21 days → 1 January), proclamation, momentum, Volkskammer balks, law events fit the bill, choices move momentum |
 | test_map_modes | every mode colours every region and Bezirk; construction, wear and Western machinery modes react |
 | test_ui | test bench loads, every tab works |
 | test_hud | player HUD: bars, map buttons, Kombinat window, Bezirk window tabs, build mode, machinery order, Economy pages, Industry tabs, Politbüro, clock, top-bar hover cards and their click links, tile tooltips |

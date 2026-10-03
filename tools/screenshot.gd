@@ -3,7 +3,8 @@ extends SceneTree
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
 ##         "build <bezirk>" (build mode + Build tab), "western <works>" (Western machinery offers),
-##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "event [id]",
+##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]",
+##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
 ##   days: let the clock run this many days first (fast speed)
 
@@ -53,6 +54,26 @@ func _initialize() -> void:
 				scr.sel_topic = [arg, not main.game.reg.module(arg).is_empty()]
 				scr.sel_level = int(args[4]) if args.size() > 4 else 1
 			scr.show_page("laws")
+		"pbpassing", "lawevent", "proclaim":         # a bill under way: <what> <law> [days] [stage|event id] [level]
+			var pol = main.pol
+			var is_mod: bool = not main.game.reg.module(arg).is_empty()
+			var lvl: int = int(args[5]) if args.size() > 5 else 1
+			var bl: Dictionary = pol.draft(arg, is_mod, lvl, "necessity")["bill"]
+			var stg: String = args[4] if args.size() > 4 and what == "pbpassing" else "zk"
+			bl["result"] = {"pb_yes": 14, "pb_total": 21, "unanimous": false, "zk_yes": 104, "zk_total": 150}
+			bl["stage"] = stg; bl["zk_date"] = pol.now() + 30; bl["vk_date"] = pol.now() + 51; bl["momentum"] = 1.5
+			if what == "pbpassing":
+				var d: Dictionary = main.game.reg.policy(arg) if is_mod == false else main.game.reg.module(arg)
+				var scr0 = null
+				hud.open("politburo", "laws"); scr0 = hud.open_screen
+				scr0.sel_area = arg if pol.is_core(arg) else d.get("core", ""); scr0.show_page("laws")
+			elif what == "lawevent":
+				var e: Dictionary = {}
+				for x in pol.bill_events["events"]: if x["id"] == (args[4] if args.size() > 4 else "bill_protests"): e = x.duplicate(true)
+				e["text"] = e["text"].replace("{law}", pol.bill_name(bl)); e["bill_id"] = int(bl["id"])
+				main.popup.push(e, main.clock.date_text())
+			else:
+				bl["stage"] = "enacted"; main._proclaim(bl)
 		"event":                                    # first event, or the one with id `arg`
 			var ev: Dictionary = main.events.defs[0]
 			for d in main.events.defs: if d["id"] == arg: ev = d

@@ -358,8 +358,8 @@ func _left_hint(id: String) -> String:
 		"politburo":
 			var d := _demands()
 			if d > 0: return "%d faction%s demand%s a bill" % [d, "" if d == 1 else "s", "s" if d == 1 else ""]
-			var act: Array = pol.active_bills()
-			if act.size() > 0: return "%d bill%s – session %s" % [act.size(), "" if act.size() == 1 else "s", pol.date_text(int(act[0]["session"]))]
+			var act: Array = pol.bills_under_way()
+			if act.size() > 0: return "%d bill%s under way – %s %s" % [act.size(), "" if act.size() == 1 else "s", pol.next_phase(act[0])[0], pol.date_text(int(pol.next_phase(act[0])[1]))]
 			return "The chamber, bills and factions"
 		"foreign": return "Cold War tension %.0f of 100" % float(cur.get("tension", 0.0))
 		"defence": return "Military and border (tension %.0f)" % float(cur.get("tension", 0.0))

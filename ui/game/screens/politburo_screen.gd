@@ -87,15 +87,16 @@ func _act(r: Dictionary) -> void:
 func _current_bill() -> Dictionary:
 	var b: Dictionary = pol.bill(sel_bill)
 	if not b.is_empty(): return b
-	var act: Array = pol.active_bills()
+	var act: Array = pol.bills_under_way()
 	if act.size() > 0:
 		sel_bill = int(act[0]["id"]); return act[0]
 	return {}
 
 
 func _session_text(b: Dictionary) -> String:
-	var days: int = int(b["session"]) - pol.now()
-	return "Politbüro session on Tuesday, %s – %s" % [pol.date_text(int(b["session"])), "today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)]
+	var ph: Array = pol.next_phase(b)
+	var days: int = int(ph[1]) - pol.now()
+	return "%s on %s – %s" % [ph[0], pol.date_text(int(ph[1])), "today" if days <= 0 else ("tomorrow" if days == 1 else "in %d days" % days)]
 
 
 # ---------------- small building blocks ----------------
@@ -109,6 +110,44 @@ func _card(parent: Control, stripe: Color = Color.TRANSPARENT) -> VBoxContainer:
 		var r := ColorRect.new(); r.color = stripe; r.custom_minimum_size.x = 4; h.add_child(r)
 	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); h.add_child(v)
 	return v
+
+
+## The law being passed: a gold outline with a soft glow around the card that holds `v`.
+func _outline(v: Control) -> void:
+	var p := v.get_parent().get_parent() as PanelContainer
+	if p == null: return
+	p.add_theme_stylebox_override("panel", _glow_box())
+
+
+func _glow_box() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new(); sb.bg_color = T.PAPER_DARK.lightened(0.04)
+	sb.set_border_width_all(3); sb.border_color = T.GOLD; sb.set_corner_radius_all(4)
+	sb.shadow_color = Color(T.GOLD, 0.45); sb.shadow_size = 8
+	sb.content_margin_left = 14; sb.content_margin_right = 14; sb.content_margin_top = 12; sb.content_margin_bottom = 12
+	return sb
+
+
+func _bill_for(key: String) -> Dictionary:
+	for b in pol.bills_under_way(): if b["key"] == key: return b
+	return {}
+
+
+## Momentum of a bill under way: −cap … +cap as a centred bar.
+func _momentum(parent: Control, b: Dictionary) -> void:
+	var m := float(b.get("momentum", 0.0)); var cap := float(pol.p["momentum_cap"])
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); parent.add_child(h)
+	h.add_child(T.label_bold("Momentum %+.1f" % m, 14, T.GOOD if m > 0.05 else (T.BAD if m < -0.05 else T.INK)))
+	h.add_child(T.bar(m + cap, 2.0 * cap, T.GOOD if m >= 0.0 else T.BAD, 160))
+	var l := T.label("Events and your choices move it; every member and the Volkskammer feel it.", 12, T.MUTED); h.add_child(l)
+
+
+## Compact status of a bill under way: stage track, next phase, momentum, button to the chamber.
+func _under_way(parent: Control, b: Dictionary) -> void:
+	var st := StageTrack.new(); st.set_bill(b); parent.add_child(st)
+	parent.add_child(T.label_bold(_session_text(b), 15, T.ACCENT))
+	_momentum(parent, b)
+	var bid: int = int(b["id"])
+	_add_button(parent, _small_button("Follow it in the chamber", func(): sel_bill = bid; show_page("chamber"), "", true))
 
 
 ## Paper panel with a coloured title band (like the game's windows); returns the content box.
@@ -163,7 +202,7 @@ func _calendar(parent: Control) -> void:
 	var sess := []
 	for d in 365:
 		if pol.is_session_day(d): sess.append(d)
-	var bills: Array = pol.active_bills()
+	var bills: Array = pol.bills_under_way()
 	c.draw.connect(func():
 		var x0 := 16.0; var x1 := c.size.x - 16.0; var y := 76.0
 		var fb: Font = T.font("bold")
@@ -189,7 +228,7 @@ func _calendar(parent: Control) -> void:
 		c.draw_colored_polygon(PackedVector2Array([tp, tp + Vector2(-6, -9), tp + Vector2(6, -9)]), Color("#d3962a"))
 		var k := 0
 		for b in bills:
-			var ses: int = int(b["session"])
+			var ses: int = int(pol.next_phase(b)[1])
 			if ses / 365 != yr: continue
 			var p := Vector2(xd.call(ses % 365), y - 8)
 			var top := 52.0 - 17.0 * (k % 2)
@@ -330,15 +369,15 @@ func _bill_tabs(parent: Control) -> void:
 	var s: Dictionary = pol.st()
 	var shown := []
 	for x in s["bills"]:
-		if x["stage"] == "consultation": shown.append(x)
+		if x["stage"] in pol.UNDER_WAY: shown.append(x)
 	var rev: Array = s["bills"].duplicate(); rev.reverse()
 	for x in rev:
-		if x["stage"] != "consultation" and shown.size() < 4: shown.append(x)
+		if not x["stage"] in pol.UNDER_WAY and shown.size() < 4: shown.append(x)
 	if shown.is_empty(): return
 	var h := HFlowContainer.new(); h.add_theme_constant_override("h_separation", 6); parent.add_child(h)
 	for x in shown:
 		var id := int(x["id"])
-		var mark: String = {"consultation": "●", "passed": "✔", "enacted": "✔", "rejected": "✘", "withdrawn": "–"}[x["stage"]]
+		var mark: String = {"consultation": "●", "zk": "◐", "volkskammer": "◑", "passed": "✔", "enacted": "✔", "rejected": "✘", "withdrawn": "–"}[x["stage"]]
 		var btn := _small_button("%s %s" % [mark, pol.topic_name(x["key"], x["is_module"]).left(22)], func(): sel_bill = id; refresh())
 		btn.toggle_mode = true; btn.set_pressed_no_signal(id == int(_current_bill().get("id", -1)))
 		btn.tooltip_text = pol.bill_name(x) + " – " + x["stage"]
@@ -390,12 +429,26 @@ func _bill_card(parent: Control, b: Dictionary) -> void:
 		if b["deals"].size() > 0:
 			var dl := HFlowContainer.new(); dl.add_theme_constant_override("h_separation", 6); v.add_child(dl)
 			for f in b["deals"]: dl.add_child(_chip("Deal: %s back it" % SHORT[f].to_lower(), Hemicycle.color(f)))
+	elif b["stage"] in ["zk", "volkskammer"]:
+		var r0: Dictionary = b["result"]
+		v.add_child(T.label_bold("Politbüro %d : %d%s ✔" % [int(r0["pb_yes"]), int(r0["pb_total"]) - int(r0["pb_yes"]), " (unanimous)" if r0["unanimous"] else ""], 16, T.GOOD))
+		if b["stage"] == "zk":
+			var vz: Dictionary = pol.votes(b); var zk2: Dictionary = pol.zk_votes(vz); var zy2 := 0
+			for f in zk2: zy2 += int(zk2[f])
+			v.add_child(T.label("Central Committee today: %s" % ("acclamation – the Politbüro was unanimous" if r0["unanimous"] else "%d of %d would vote for it (needs %d)" % [zy2, pol.zk_total(), pol.zk_total() / 2 + 1]), 14, T.INK if r0["unanimous"] or zy2 * 2 > pol.zk_total() else T.BAD))
+		else:
+			var ch := clampf(float(pol.p["vk_base"]) + float(pol.p["vk_per_momentum"]) * float(b.get("momentum", 0.0)), 0.4, 1.0)
+			v.add_child(T.label("Central Committee %s ✔ · the Volkskammer passes it with %.0f %% certainty%s" % ["by acclamation" if int(r0.get("zk_yes", 0)) == int(r0.get("zk_total", 1)) else "%d / %d" % [int(r0.get("zk_yes", 0)), int(r0.get("zk_total", 0))], ch * 100.0,
+				"" if int(b.get("balks", 0)) == 0 else " (balked %d×)" % int(b["balks"])], 14, T.INK))
+		_session_label = T.label(_session_text(b), 14, T.ACCENT); v.add_child(_session_label)
+		_momentum(v, b)
 	else:
 		var r: Dictionary = b["result"]
 		if r.has("pb_yes"):
 			var line := "Politbüro %d : %d%s" % [int(r["pb_yes"]), int(r["pb_total"]) - int(r["pb_yes"]), " (unanimous)" if r["unanimous"] else ""]
 			if r.has("zk_yes"): line += " · Central Committee %s" % ("acclamation" if r["unanimous"] else "%d / %d" % [int(r["zk_yes"]), int(r["zk_total"])])
 			v.add_child(T.label_bold(line, 16, T.GOOD if b["stage"] in ["passed", "enacted"] else T.BAD))
+	if b["stage"] in pol.UNDER_WAY: _outline(v)
 	var lg: Array = b["log"].slice(maxi(0, b["log"].size() - (2 if b["stage"] == "consultation" else 4)))
 	v.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.FADED), "\n".join(lg)], 12))
 
@@ -507,6 +560,12 @@ func _area_card(cv: Dictionary) -> Button:
 	b.add_theme_stylebox_override("normal", T.field(T.PAPER_DARK, T.PAPER_LINE, 14, 12))
 	b.add_theme_stylebox_override("hover", T.field(T.PAPER_DARK, T.ACCENT, 14, 12))
 	b.add_theme_stylebox_override("pressed", T.field(T.PAPER_DARK, T.ACCENT, 14, 12))
+	var under := {}
+	for bl in pol.bills_under_way():
+		if bl["key"] == id or bl["key"] in cv["reforms"]: under = bl
+	if not under.is_empty():
+		for st_name in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(st_name, _glow_box())
+		b.custom_minimum_size.y = 236
 	b.pressed.connect(_open_laws.bind(id))
 	b.tooltip_text = cv["description"]
 	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -523,9 +582,9 @@ func _area_card(cv: Dictionary) -> Button:
 	var on := 0
 	for k in cv["available"]: if pol.level_of(k, not game.reg.module(k).is_empty()) > 0: on += 1
 	v.add_child(T.label("%d of %d reform%s in force" % [on, cv["available"].size(), "" if cv["available"].size() == 1 else "s"] if cv["available"].size() > 0 else "No reforms under this option", 13, T.INK_SOFT))
-	for bl in pol.active_bills():
-		if bl["key"] == id or bl["key"] in cv["reforms"]:
-			v.add_child(T.label("Bill in consultation: " + pol.bill_name(bl).get_slice(" (", 0), 13, T.ACCENT)); break
+	if not under.is_empty():
+		v.add_child(T.label_bold("Being passed: " + pol.bill_name(under).get_slice(" (", 0), 13, T.ACCENT))
+		var tr := StageTrack.new(); tr.set_bill(under); v.add_child(tr)
 	for n in v.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
@@ -561,19 +620,27 @@ func _law_def(key: String) -> Dictionary:
 func _option_row(parent: Control, cv: Dictionary, i: int, cur: int) -> void:
 	var id: String = cv["id"]
 	var o: Dictionary = cv["options"][i]
-	var open: bool = sel_topic.size() > 0 and sel_topic[0] == id and sel_level == i and i != cur
+	var ub := _bill_for(id)
+	var passing: bool = not ub.is_empty() and int(ub["level"]) == i
+	var open: bool = sel_topic.size() > 0 and sel_topic[0] == id and sel_level == i and i != cur and ub.is_empty()
 	var v := _card(parent, T.GOOD if i == cur else (T.ACCENT if open else Color.TRANSPARENT))
+	if passing: _outline(v)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h)
 	var nm := T.label_bold(("●  " if i == cur else "○  ") + o["name"], 16, T.INK if i == cur or open else T.INK_SOFT)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(nm)
 	if i == cur:
 		var ph: float = float(cv["progress"])
 		h.add_child(_chip("In force" + ("" if ph >= 1.0 else " – phasing in, %.0f %%" % (ph * 100.0)), T.GOOD))
-	else:
+	elif passing:
+		h.add_child(_chip("Being passed", T.ACCENT))
+	elif ub.is_empty():
 		h.add_child(_small_button("Hide ▴" if open else "Propose ▾", func():
 			sel_topic = [] if open else [id, false]; sel_level = i; sel_framing = "none"; refresh()))
 	var t := T.label(o["text"], 14, T.INK_SOFT); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)
 	if i == cur: return
+	if passing:
+		_under_way(v, ub); _focus = v
+		return
 	var probe := {"key": id, "is_module": false, "level": i}
 	if not open:
 		var pro := []; var con := []
@@ -617,13 +684,19 @@ func _reform_row(parent: Control, key: String) -> void:
 	var is_mod: bool = not game.reg.module(key).is_empty()
 	var d := _law_def(key)
 	var lvl: int = pol.level_of(key, is_mod)
-	var open: bool = sel_topic.size() > 0 and sel_topic[0] == key
+	var ub := _bill_for(key)
+	var open: bool = sel_topic.size() > 0 and sel_topic[0] == key and ub.is_empty()
 	var v := _card(parent, T.ACCENT if open else Color.TRANSPARENT)
+	if not ub.is_empty(): _outline(v)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h)
 	var nm := T.label(d["name"], 15, T.INK if lvl > 0 else T.INK_SOFT); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true; h.add_child(nm)
 	h.add_child(T.bar(lvl, 3.0, T.ACCENT, 90))
 	var ln := T.label(pol.level_name(key, is_mod, lvl), 13, T.MUTED); ln.custom_minimum_size.x = 220; ln.clip_text = true; h.add_child(ln)
 	var cap: int = game.law_cap(key)
+	if not ub.is_empty():
+		h.add_child(_chip("Being passed → %s" % pol.level_name(key, is_mod, int(ub["level"])), T.ACCENT))
+		_under_way(v, ub)
+		return
 	h.add_child(_small_button("Hide ▴" if open else "Change ▾", func():
 		sel_topic = [] if open else [key, is_mod]; sel_framing = "none"
 		sel_level = clampi(1 if lvl == 0 else (lvl - 1 if lvl >= cap else lvl + 1), 0, cap); refresh()))

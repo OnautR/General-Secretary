@@ -18,11 +18,14 @@ func set_bill(b: Dictionary) -> void:
 	failed = -1
 	match str(b.get("stage", "")):
 		"consultation": current = 1
+		"zk": current = 3
+		"volkskammer": current = 4
 		"passed": current = 5
 		"enacted": current = 6
 		"withdrawn": failed = 1; current = 1
 		"rejected":
-			failed = 3 if b.get("result", {}).has("zk_yes") else 2
+			var fs: String = str(b.get("result", {}).get("failed_stage", "zk" if b.get("result", {}).has("zk_yes") else "politburo"))
+			failed = {"politburo": 2, "zk": 3, "volkskammer": 4}.get(fs, 2)
 			current = failed
 	queue_redraw()
 
