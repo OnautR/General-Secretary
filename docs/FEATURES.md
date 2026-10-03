@@ -115,7 +115,10 @@ restless factions mobilise) · demands from discontented factions and coup risk 
 ## Core laws (`core/systems/principle_system.gd`, `data/principles.json`)
 Laws come in two layers. **Core laws** define the regime: 7 areas with one option in force each. **Reforms and
 amendments** (policies and modules, levels 0–3) work inside them and are grouped under their core law
-(`core` field); a core option can cap them (the Stalinist line forbids autonomy and private firms).
+(`core` field). Which reforms exist depends on the option in force (`requires`: e.g. autonomy, performance pay and
+private firms only under planning, NÖS or the socialist market; centralisation only under planning or the Stalinist
+line; surveillance build-up not under rule of law) – switching the option abolishes the others. Options can also cap
+reforms of other core laws (`caps`: terror forbids travel easing).
 
 | Core law | Options (historical first) |
 |---|---|

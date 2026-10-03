@@ -151,6 +151,10 @@ func validate() -> Array:
 	for p in policies + modules:
 		if p.has("core") and principle(p["core"]).is_empty():
 			errors.append("%s: unknown core law %s" % [p["key"], p["core"]])
+		for o in p.get("requires", []):
+			var ok := false
+			for x in principle(p.get("core", ""))["options"] if p.has("core") else []: if x["id"] == o: ok = true
+			if not ok: errors.append("%s: requires %s, which is not an option of its core law" % [p["key"], o])
 	for c in principles["categories"]:
 		for o in c["options"]:
 			for ch in o["effects"]:

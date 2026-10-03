@@ -71,10 +71,10 @@ const PAGES := {
 	},
 	"politburo": {
 		"chamber": "The Politbüro and Central Committee, bills under consultation and the vote",
-		"new": "Draft a new bill: choose a law, its level and how you frame it",
 		"cadres": "Promote your cadres into the Central Committee, retire opponents",
 		"demands": "Your pledges and what the factions demand of you",
-		"laws": "Laws in force and the history of all bills",
+		"laws": "The core laws of the Republic and the reforms each allows – propose a change as a bill",
+		"history": "Every bill with its course, and the Politbüro log",
 	},
 	"industry": {
 		"kombinate": "All Kombinate with their works – expand, modernise, overhaul",

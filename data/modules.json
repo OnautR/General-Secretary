@@ -4,7 +4,7 @@
   {
    "key": "SELF",
    "name": "Self-financing of enterprises (Eigenerwirtschaftung)",
-   "kind": "Structural reform", "core": "C_ECO",
+   "kind": "Structural reform", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "Enterprises keep part of their profit and decide themselves how to invest it (NÖS model, 1963–70).",
    "levels": [
     "Off – all profit goes to the state",
@@ -72,7 +72,7 @@
   {
    "key": "MIT",
    "name": "Private & semi-state firms (1972 decision)",
-   "kind": "Ownership", "core": "C_ECO",
+   "kind": "Ownership", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "In 1972 about 11,000 private and semi-state firms with ~600,000 workers were nationalised. Keep them, or even let new ones start?",
    "levels": [
     "Nationalise – the historical decision, sector disappears",
@@ -140,7 +140,7 @@
   {
    "key": "GEST",
    "name": "Contract production for Western firms (Gestattungsproduktion)",
-   "kind": "Hard currency", "core": "C_GER",
+   "kind": "Hard currency", "core": "C_GER", "requires": ["ABGR", "RAPPROCHE", "CONFED"],
    "description": "Western brands (Salamander, Nivea, Quelle) have their goods made in VEBs. Pays in Valutamark and brings know-how, but the goods leave the country.",
    "levels": [
     "Off",
@@ -248,7 +248,7 @@
   {
    "key": "EXQ",
    "name": "Exquisit & Delikat shops",
-   "kind": "Purchasing power", "core": "C_SOC",
+   "kind": "Purchasing power", "core": "C_SOC", "requires": ["UNITY", "CONSUMER"],
    "description": "Sell scarce goods at high prices in special shops to soak up money people cannot spend.",
    "levels": [
     "Off",

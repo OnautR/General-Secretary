@@ -1,5 +1,5 @@
 {
- "_note": "Core laws: one option per category is in force; the first option of each category is the historical one and has no effect (keeps the calibration). Switching is a Politbüro bill: support = faction stance (-2..+2) for that option; pos = place on the hardline (-) / liberal (+) axis – the further a switch jumps, the harder it gets (params.distance_penalty per step beyond the first). effects = buff channels per year at full transition (same channels as policies), phased in over 'years'. unif = German unification pressure per year (negative = holds it back). reform = counts as a reform course for Moscow (Soviet intervention before 1985, approval after). caps = highest allowed level of a reform while this option is in force. defence_mult multiplies the defence budget line; tension is added to Cold War tension each year. Reforms list their core law in 'core'. From the Gorbachev year Moscow loyalists add gorbachev_mos_per_reform × reform to their support (max +2).",
+ "_note": "Core laws: one option per category is in force; the first option of each category is the historical one and has no effect (keeps the calibration). Switching is a Politbüro bill: support = faction stance (-2..+2) for that option; pos = place on the hardline (-) / liberal (+) axis – the further a switch jumps, the harder it gets (params.distance_penalty per step beyond the first). effects = buff channels per year at full transition (same channels as policies), phased in over 'years'. unif = German unification pressure per year (negative = holds it back). reform = counts as a reform course for Moscow (Soviet intervention before 1985, approval after). caps = highest allowed level of a reform while this option is in force (any core law). A reform's own 'requires' lists the options of its core law under which it exists at all; under any other option it is unavailable and set back to 0. defence_mult multiplies the defence budget line; tension is added to Cold War tension each year. Reforms list their core law in 'core'. From the Gorbachev year Moscow loyalists add gorbachev_mos_per_reform × reform to their support (max +2).",
  "params": {
   "distance_penalty": 0.75,
   "against_line_discontent": 4,
@@ -65,15 +65,7 @@
       "VK": -6,
       "EMIG": 0.2
      },
-     "unif": -6,
-     "caps": {
-      "AUT": 0,
-      "PRI": 0,
-      "LOHN": 0,
-      "DEX": 0,
-      "SELF": 0,
-      "MIT": 0
-     }
+     "unif": -6
     },
     {
      "id": "NOES",
@@ -122,10 +114,7 @@
       "VK": 6
      },
      "unif": 5,
-     "reform": 1.0,
-     "caps": {
-      "CEN": 0
-     }
+     "reform": 1.0
     },
     {
      "id": "SOCIALMARKET",
@@ -152,10 +141,7 @@
       "EMIG": 0.2
      },
      "unif": 20,
-     "reform": 2.0,
-     "caps": {
-      "CEN": 0
-     }
+     "reform": 2.0
     }
    ]
   },
@@ -381,10 +367,7 @@
       "COST": -0.006
      },
      "unif": 8,
-     "reform": 1.0,
-     "caps": {
-      "REP": 1
-     }
+     "reform": 1.0
     }
    ]
   },
@@ -516,7 +499,6 @@
      "unif": -5,
      "tension": 2,
      "caps": {
-      "TRAV": 0,
       "GEST": 1
      }
     },

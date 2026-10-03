@@ -54,6 +54,14 @@ func _initialize() -> void:
 	check(float(c.state["policies"]["intensity"]["AUT"]) == 0.0 and int(c.state["modules"]["level"]["MIT"]) == 0, "the Stalinist line cuts autonomy and private firms back to 0")
 	check(not c.execute({"type": "set_policy_level", "key": "AUT", "level": 1})["ok"], "… and blocks raising them again")
 	check(c.law_cap("AUT") == 0 and c.law_cap("SOZ") == 3, "caps apply only to the listed reforms")
+	check(c.law_available_under("CEN", "PLAN") and not c.law_available_under("CEN", "SOCMARKET"), "centralisation exists under central planning, not under the market")
+	var r2 = Game.new()
+	r2.state["policies"]["intensity"]["REP"] = 1.0
+	r2.execute({"type": "set_principle", "category": "C_SEC", "option": "LAW"})
+	check(float(r2.state["policies"]["intensity"]["REP"]) == 0.0 and r2.law_cap("REP") == 0, "rule of law abolishes the surveillance build-up")
+	var av: Array = []
+	for cv in r2.principle_view()["categories"]: if cv["id"] == "C_SEC": av = cv["available"]
+	check(av.is_empty(), "… so no security reform is listed under rule of law")
 
 	# --- defence doctrine changes the defence budget ---
 	var base = Game.new(); _play(base, 4)

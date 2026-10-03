@@ -36,7 +36,7 @@
   {
    "key": "AUT",
    "name": "Fewer plan targets (input autonomy)",
-   "kind": "Economic reform", "core": "C_ECO",
+   "kind": "Economic reform", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "Directors choose inputs and suppliers themselves instead of following dozens of plan indicators",
    "effects": {
     "TFP": 0.006,
@@ -58,7 +58,7 @@
   {
    "key": "PRI",
    "name": "Price reform",
-   "kind": "Economic reform", "core": "C_ECO",
+   "kind": "Economic reform", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "Consumer and industrial prices moved toward real costs",
    "effects": {
     "MI": -0.005,
@@ -75,7 +75,7 @@
   {
    "key": "LOHN",
    "name": "Performance pay",
-   "kind": "Economic reform", "core": "C_ECO",
+   "kind": "Economic reform", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "Wages tied to output and quality instead of flat tariffs",
    "effects": {
     "TFP": 0.007,
@@ -90,7 +90,7 @@
   {
    "key": "DEX",
    "name": "Direct export rights for Kombinate",
-   "kind": "Economic reform", "core": "C_ECO",
+   "kind": "Economic reform", "core": "C_ECO", "requires": ["PLAN", "NOES", "SOCMARKET"],
    "description": "Kombinate sell abroad themselves and keep part of the hard currency",
    "effects": {
     "RENT": 0.02,
@@ -144,7 +144,7 @@
   {
    "key": "SOZ",
    "name": "Social programme",
-   "kind": "Social policy", "core": "C_SOC",
+   "kind": "Social policy", "core": "C_SOC", "requires": ["UNITY", "CONSUMER"],
    "description": "Higher pensions, child benefits, longer holidays",
    "effects": {
     "SAT": 6,
@@ -159,7 +159,7 @@
   {
    "key": "TRAV",
    "name": "Travel easing",
-   "kind": "Social policy", "core": "C_GER",
+   "kind": "Social policy", "core": "C_GER", "requires": ["ABGR", "RAPPROCHE", "CONFED"],
    "description": "More permits for visits to the West",
    "effects": {
     "SAT": 5,
@@ -176,7 +176,7 @@
   {
    "key": "CEN",
    "name": "Centralisation & tighter plans",
-   "kind": "Hardline", "core": "C_ECO",
+   "kind": "Hardline", "core": "C_ECO", "requires": ["PLAN", "STALIN"],
    "description": "More plan indicators, less room for enterprises",
    "effects": {
     "TFP": -0.003,
@@ -191,7 +191,7 @@
   {
    "key": "REP",
    "name": "Surveillance build-up (repression)",
-   "kind": "Hardline", "core": "C_SEC",
+   "kind": "Hardline", "core": "C_SEC", "requires": ["QUIET", "TERROR"],
    "description": "More Stasi staff, border and informer network",
    "effects": {
     "SAT": -8,

@@ -97,8 +97,10 @@ to the budget). If unsure, ask the user with a one-line explanation of the diffe
   - an entry in the `fits` list of the fitting framings in `data/politburo_members.json`, otherwise every framing
     gets the misfit penalty
 - Every reform needs a `core` field naming its core law (`C_ECO`, `C_SOC`, `C_PARTY`, `C_SEC`, `C_MEDIA`,
-  `C_GER`, `C_DEF`). The Draft-a-bill page lists reforms under their core law; without `core` a law can't be
-  drafted. If a core option should forbid or limit it, add it to that option's `caps`.
+  `C_GER`, `C_DEF`); without it the law can't be drafted. Add `requires` (option ids of that core law) when the
+  reform only makes sense under some options, e.g. a market reform only under NÖS / socialist market. The Laws page
+  lists only the reforms that exist under the option in force, and switching options abolishes the others. To
+  limit a reform from *another* core law, use that option's `caps`.
 
   Also check `personality_traits.json` `stance_shift` entries.
 - Optional: make a faction *demand* the law by adding it to that faction's `agenda` in

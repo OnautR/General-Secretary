@@ -253,6 +253,7 @@ func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
 func principle_view() -> Dictionary: return Principles.view(state, reg)
 func principle_option(category: String) -> String: return Principles.current(state, category)
 func law_cap(key: String) -> int: return Principles.cap(state, reg, key)
+func law_available_under(key: String, option_id: String) -> bool: return Principles.available_under(reg, key, option_id)
 func kombinate() -> Array: return Industry.kombinate_view(state, reg)
 func productivity_by_good() -> Dictionary: return Industry.productivity_by_good(state, reg)
 

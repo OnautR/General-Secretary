@@ -3,10 +3,12 @@ extends "res://ui/game/screens/screen_base.gd"
 ##   Chamber      – seat diagram (Politbüro + Central Committee by faction), the bill under way with its
 ##                  stages, tally and session date, faction deals, and the member card of the clicked seat
 ##                  (projected vote with reasons, persuade / favours / Moscow / Stasi / kompromat)
-##   Draft a bill – category → policy → target level → framing, with a live preview of the vote
+##   Laws         – board of the 7 core laws; a core law opens its screen: the options (vertical) and the
+##                  reforms that exist under the option in force; a chosen option or reform unfolds into a
+##                  bill (target, framing, live preview of the vote)
 ##   Cadres       – Central Committee seats (promote your cadres), members (retire "for health reasons")
 ##   Pledges & demands
-##   Laws         – policies in force and the history of bills
+##   Bill history – every bill with its log, and the Politbüro log
 ## Logic: core/politics.gd.
 
 const Politics := preload("res://core/politics.gd")
@@ -21,10 +23,11 @@ const ACTION_TIPS := {
 
 var sel_bill := -1
 var sel_member := ""
-var sel_kind := ""
+var sel_area := ""         # core law (C_…) open on the Laws page; "" = the board
 var sel_topic := []        # [key, is_module]
 var sel_level := 1
 var sel_framing := "none"
+var _focus: Control           # unfolded row on the Laws page, scrolled into view after a rebuild
 var msg := ""
 var msg_ok := true
 var _sig := ""
@@ -36,10 +39,10 @@ func build() -> void:
 	title = "Politbüro"; icon_name = "politburo"; subtitle = "Central Committee of the SED – bills, factions and members"
 	custom_minimum_size = Vector2(1600, 900)
 	add_page("chamber", "Chamber", _chamber)
-	add_page("new", "Draft a bill", _new_bill)
+	add_page("laws", "Laws", _laws)
 	add_page("cadres", "Cadres", _cadres)
 	add_page("demands", "Pledges & demands", _demands)
-	add_page("laws", "Laws", _laws)
+	add_page("history", "Bill history", _history)
 
 
 ## Rebuild only when something visible changed (the HUD refreshes every game week).
@@ -59,7 +62,7 @@ func _signature() -> String:
 	for b in s["bills"]: bills.append([b["id"], b["stage"], b["won"].size(), b["tried"].size(), b["deals"].size(), b["session"]])
 	var f := []
 	for k in s["factions"]: f.append([roundi(float(s["factions"][k]["discontent"])), s["factions"][k]["demand"].is_empty()])
-	return JSON.stringify([current, sel_bill, sel_member, sel_kind, sel_topic, sel_level, sel_framing, msg, loy, bills, f, s["zk"],
+	return JSON.stringify([current, sel_bill, sel_member, sel_area, sel_topic, sel_level, sel_framing, msg, loy, bills, f, s["zk"],
 		s["pledges"].size(), roundi(float(s["climate"])), s["stasi"], roundi(float(game.macro()["PB"])), roundi(float(game.macro()["MB"])), game.year()])
 
 
@@ -311,7 +314,7 @@ func _chamber(c: Control) -> void:
 	if b.is_empty():
 		var e := _panel(right, "No bill on the agenda", T.BAND)
 		e.add_child(T.rich("[color=#%s]Draft a bill, frame it well, and work on the members before the next session. A unanimous Politbüro is carried by acclamation – a split vote goes to the Central Committee.[/color]" % T.hex(T.MUTED), 14))
-		_add_button(e, _small_button("Draft a bill", show_page.bind("new"), "", true))
+		_add_button(e, _small_button("Draft a bill", _open_laws.bind(""), "", true))
 	else:
 		_bill_card(right, b)
 	if sel_member != "":
@@ -340,7 +343,7 @@ func _bill_tabs(parent: Control) -> void:
 		btn.toggle_mode = true; btn.set_pressed_no_signal(id == int(_current_bill().get("id", -1)))
 		btn.tooltip_text = pol.bill_name(x) + " – " + x["stage"]
 		h.add_child(btn)
-	h.add_child(_small_button("＋ New bill", show_page.bind("new")))
+	h.add_child(_small_button("＋ New bill", _open_laws.bind("")))
 
 
 func _bill_card(parent: Control, b: Dictionary) -> void:
@@ -461,112 +464,218 @@ func _investigate_row(v: Control, id: String) -> void:
 
 
 # ---------------- Draft a bill ----------------
-func _new_bill(c: Control) -> void:
+func _open_laws(area: String) -> void:
+	sel_area = area; sel_topic = []; sel_framing = "none"
+	show_page("laws")
+
+
+func _laws(c: Control) -> void:
 	_message(c)
-	c.add_child(T.label("Bills in consultation: %d of %d · the next session with time for lobbying: %s" % [pol.active_bills().size(), int(pol.p["max_open_bills"]), pol.date_text(pol.next_session())], 14, T.MUTED))
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); c.add_child(row)
-	var kinds := VBoxContainer.new(); kinds.custom_minimum_size.x = 190; row.add_child(kinds)
-	for cat in game.reg.principles["categories"]:
-		var k: String = cat["id"]
-		var b := T.button(cat["name"], func(): sel_kind = k; sel_topic = []; refresh()); b.toggle_mode = true
-		b.set_pressed_no_signal(k == sel_kind); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.focus_mode = Control.FOCUS_NONE; kinds.add_child(b)
-	var topics := VBoxContainer.new(); topics.custom_minimum_size.x = 330; row.add_child(topics)
-	if sel_kind == "":
-		topics.add_child(T.label("Choose an area. Each has one core law and the reforms that work within it.", 14, T.MUTED))
+	_focus = null
+	if sel_area == "": _law_board(c)
+	else: _law_area(c, sel_area)
+	if _focus != null:                          # bring the unfolded option or reform into view
+		var sc := c.get_parent() as ScrollContainer
+		var f: Control = _focus
+		get_tree().process_frame.connect(_scroll_to.bind(sc, f), CONNECT_ONE_SHOT)
+
+
+func _scroll_to(sc: ScrollContainer, f: Control) -> void:
+	if is_instance_valid(f) and is_instance_valid(sc):
+		sc.ensure_control_visible(f)
+
+
+## The board: one card per core law with the option in force.
+func _law_board(c: Control) -> void:
+	var pv: Dictionary = game.principle_view()
+	var top := HBoxContainer.new(); top.add_theme_constant_override("separation", 14); c.add_child(top)
+	var un: float = float(pv["unification"])
+	top.add_child(T.label_bold("German unification pressure", 15, T.BAD if un >= float(pv["warning"]) else T.INK))
+	top.add_child(T.bar(un, float(pv["limit"]), T.BAD, 260))
+	top.add_child(T.label("%.0f / %.0f" % [un, float(pv["limit"])], 14, T.MUTED))
+	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
+	top.add_child(T.label("Bills in consultation: %d of %d · next session %s" % [pol.active_bills().size(), int(pol.p["max_open_bills"]), pol.date_text(pol.next_session())], 14, T.MUTED))
+	c.add_child(T.label("The core laws define the Republic. Open one to change it, or to work with the reforms it allows.", 14, T.MUTED))
+	var grid := GridContainer.new(); grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 12); c.add_child(grid)
+	for cv in pv["categories"]: grid.add_child(_area_card(cv))
+
+
+func _area_card(cv: Dictionary) -> Button:
+	var id: String = cv["id"]
+	var b := Button.new(); b.custom_minimum_size = Vector2(326, 170); b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", T.field(T.PAPER_DARK, T.PAPER_LINE, 14, 12))
+	b.add_theme_stylebox_override("hover", T.field(T.PAPER_DARK, T.ACCENT, 14, 12))
+	b.add_theme_stylebox_override("pressed", T.field(T.PAPER_DARK, T.ACCENT, 14, 12))
+	b.pressed.connect(_open_laws.bind(id))
+	b.tooltip_text = cv["description"]
+	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 14; v.offset_top = 12; v.offset_right = -14; v.offset_bottom = -12
+	v.add_theme_constant_override("separation", 6); b.add_child(v)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); v.add_child(h)
+	h.add_child(T.icon(cv["icon"], 24))
+	h.add_child(T.label(cv["name"].to_upper(), 13, T.MUTED))
+	var cur: int = pol.level_of(id, false)
+	var name := T.label_bold(pol.level_name(id, false, cur), 17); name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(name)
+	if float(cv["progress"]) < 1.0:
+		v.add_child(T.label("Phasing in – %.0f %% in force" % (float(cv["progress"]) * 100.0), 13, T.WARN))
+	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(sp)
+	var on := 0
+	for k in cv["available"]: if pol.level_of(k, not game.reg.module(k).is_empty()) > 0: on += 1
+	v.add_child(T.label("%d of %d reform%s in force" % [on, cv["available"].size(), "" if cv["available"].size() == 1 else "s"] if cv["available"].size() > 0 else "No reforms under this option", 13, T.INK_SOFT))
+	for bl in pol.active_bills():
+		if bl["key"] == id or bl["key"] in cv["reforms"]:
+			v.add_child(T.label("Bill in consultation: " + pol.bill_name(bl).get_slice(" (", 0), 13, T.ACCENT)); break
+	for n in v.find_children("*", "Control", true, false): n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+## One core law: its options listed vertically, then the reforms that exist under the option in force.
+func _law_area(c: Control, id: String) -> void:
+	var cv: Dictionary = {}
+	for x in game.principle_view()["categories"]: if x["id"] == id: cv = x
+	var head := HBoxContainer.new(); head.add_theme_constant_override("separation", 12); c.add_child(head)
+	head.add_child(_small_button("← All core laws", _open_laws.bind("")))
+	head.add_child(T.icon(cv["icon"], 30))
+	head.add_child(T.head(cv["name"], 22))
+	c.add_child(T.label(cv["description"], 14, T.MUTED))
+	var cur: int = pol.level_of(id, false)
+	section(c, "Core law – exactly one option is in force")
+	for i in cv["options"].size(): _option_row(c, cv, i, cur)
+	section(c, "Reforms under \"%s\"" % pol.level_name(id, false, cur))
+	if cv["available"].is_empty():
+		c.add_child(T.label("No reforms exist under this option.", 14, T.MUTED))
+	for k in cv["available"]: _reform_row(c, k)
+	var gone := []
+	for k in cv["reforms"]:
+		if not k in cv["available"]: gone.append(_law_def(k)["name"].get_slice(" (", 0))
+	if not gone.is_empty():
+		c.add_child(T.label("Not possible under this option: " + ", ".join(gone), 13, T.FADED))
+
+
+func _law_def(key: String) -> Dictionary:
+	return game.reg.policy(key) if game.reg.module(key).is_empty() else game.reg.module(key)
+
+
+func _option_row(parent: Control, cv: Dictionary, i: int, cur: int) -> void:
+	var id: String = cv["id"]
+	var o: Dictionary = cv["options"][i]
+	var open: bool = sel_topic.size() > 0 and sel_topic[0] == id and sel_level == i and i != cur
+	var v := _card(parent, T.GOOD if i == cur else (T.ACCENT if open else Color.TRANSPARENT))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h)
+	var nm := T.label_bold(("●  " if i == cur else "○  ") + o["name"], 16, T.INK if i == cur or open else T.INK_SOFT)
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(nm)
+	if i == cur:
+		var ph: float = float(cv["progress"])
+		h.add_child(_chip("In force" + ("" if ph >= 1.0 else " – phasing in, %.0f %%" % (ph * 100.0)), T.GOOD))
 	else:
-		var ck := sel_kind
-		var cur_i: int = pol.level_of(ck, false)
-		topics.add_child(T.label("Core law", 13, T.ACCENT))
-		var cb := T.button("%s  (now %s)" % [game.reg.principle(ck)["name"], pol.level_name(ck, false, cur_i)], func(): sel_topic = [ck, false]; sel_level = 1 if cur_i == 0 else 0; refresh())
-		cb.toggle_mode = true; cb.set_pressed_no_signal(sel_topic.size() > 0 and sel_topic[0] == ck); cb.focus_mode = Control.FOCUS_NONE
-		cb.alignment = HORIZONTAL_ALIGNMENT_LEFT; cb.clip_text = true; topics.add_child(cb)
-		topics.add_child(T.label("Reforms", 13, T.ACCENT))
-	for m in game.reg.modules + game.reg.policies:
-		if m.get("core", "") != sel_kind: continue
-		var is_mod: bool = m.has("levels")
-		var key: String = m["key"]
-		var lvl: int = pol.level_of(key, is_mod)
-		var b := T.button("%s  (now %s)" % [m["name"], pol.level_name(key, is_mod, lvl)], func(): sel_topic = [key, is_mod]; sel_level = 1 if lvl == 0 else (lvl - 1 if lvl == 3 else lvl + 1); refresh())
-		b.toggle_mode = true; b.set_pressed_no_signal(sel_topic.size() > 0 and sel_topic[0] == key); b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; topics.add_child(b)
-	var detail := VBoxContainer.new(); detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(detail)
-	if sel_topic.is_empty():
+		h.add_child(_small_button("Hide ▴" if open else "Propose ▾", func():
+			sel_topic = [] if open else [id, false]; sel_level = i; sel_framing = "none"; refresh()))
+	var t := T.label(o["text"], 14, T.INK_SOFT); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)
+	if i == cur: return
+	var probe := {"key": id, "is_module": false, "level": i}
+	if not open:
+		var pro := []; var con := []
+		for f in Hemicycle.ORDER:
+			if f == "GS": continue
+			var s0: float = pol.faction_line(f, probe)
+			if s0 > 0.0: pro.append(SHORT[f])
+			elif s0 < 0.0: con.append(SHORT[f])
+		var bits := []
+		if not pro.is_empty(): bits.append("For: " + ", ".join(pro))
+		if not con.is_empty(): bits.append("Against: " + ", ".join(con))
+		if float(o.get("unif", 0.0)) > 0.0: bits.append("Unification +%d / year" % int(o["unif"]))
+		v.add_child(T.label(" · ".join(bits), 13, T.MUTED))
 		return
-	var key: String = sel_topic[0]; var is_mod: bool = sel_topic[1]
-	var cur: int = pol.level_of(key, is_mod)
-	var d: Dictionary
-	if pol.is_core(key):
-		d = _core_detail(detail, key, cur)
-	else:
-		d = game.reg.module(key) if is_mod else game.reg.policy(key)
-		detail.add_child(T.head(d["name"], 19))
-		detail.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), d["description"]], 14))
-		if game.law_cap(key) < 3:
-			detail.add_child(T.label("The core laws in force allow at most level %d." % game.law_cap(key), 13, T.WARN))
-	var lv := HBoxContainer.new()
-	if not pol.is_core(key):
-		detail.add_child(lv); lv.add_child(T.label("Target level ", 14))
-	for i in (0 if pol.is_core(key) else 4):
+	_focus = v
+	var chips := HFlowContainer.new(); chips.add_theme_constant_override("h_separation", 6); chips.add_theme_constant_override("v_separation", 4); v.add_child(chips)
+	for f in Hemicycle.ORDER:
+		if f == "GS": continue
+		var s: float = pol.faction_line(f, probe)
+		chips.add_child(_chip("%s %s" % [SHORT[f], "for" if s > 0.0 else ("against" if s < 0.0 else "neutral")], T.GOOD if s > 0.0 else (T.BAD if s < 0.0 else T.MUTED)))
+	if pol.break_penalty(probe) > 0.0:
+		chips.add_child(_chip("Big break with the current line", T.BAD, "Every member is %.1f less inclined: the option is far from the one in force. Going step by step is easier." % pol.break_penalty(probe)))
+	if float(o.get("unif", 0.0)) > 0.0:
+		chips.add_child(_chip("Unification +%d / year" % int(o["unif"]), T.BAD if float(o["unif"]) >= 10.0 else T.WARN, "Pushes the German unification pressure every year it is in force. At 100 the GDR ceases to exist."))
+	if float(o.get("reform", 0.0)) > 0.0:
+		chips.add_child(_chip("Moscow sees a reform course", T.WARN, "Before 1985 this raises the risk of Soviet intervention; from 1985 Moscow welcomes it."))
+	chips.add_child(_chip("Full effect after %d year%s" % [int(o["years"]), "" if int(o["years"]) == 1 else "s"], T.MUTED))
+	var unlocks := []
+	var ends := []
+	for k in cv["reforms"]:
+		var now: bool = k in cv["available"]
+		var then: bool = game.law_available_under(k, o["id"])
+		if then and not now: unlocks.append(_law_def(k)["name"].get_slice(" (", 0))
+		if now and not then: ends.append(_law_def(k)["name"].get_slice(" (", 0))
+	if not unlocks.is_empty(): v.add_child(T.label("Allows: " + ", ".join(unlocks), 13, T.GOOD))
+	if not ends.is_empty(): v.add_child(T.label("Abolishes: " + ", ".join(ends), 13, T.BAD))
+	_bill_box(v, id, false, cur)
+
+
+func _reform_row(parent: Control, key: String) -> void:
+	var is_mod: bool = not game.reg.module(key).is_empty()
+	var d := _law_def(key)
+	var lvl: int = pol.level_of(key, is_mod)
+	var open: bool = sel_topic.size() > 0 and sel_topic[0] == key
+	var v := _card(parent, T.ACCENT if open else Color.TRANSPARENT)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); v.add_child(h)
+	var nm := T.label(d["name"], 15, T.INK if lvl > 0 else T.INK_SOFT); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true; h.add_child(nm)
+	h.add_child(T.bar(lvl, 3.0, T.ACCENT, 90))
+	var ln := T.label(pol.level_name(key, is_mod, lvl), 13, T.MUTED); ln.custom_minimum_size.x = 220; ln.clip_text = true; h.add_child(ln)
+	var cap: int = game.law_cap(key)
+	h.add_child(_small_button("Hide ▴" if open else "Change ▾", func():
+		sel_topic = [] if open else [key, is_mod]; sel_framing = "none"
+		sel_level = clampi(1 if lvl == 0 else (lvl - 1 if lvl >= cap else lvl + 1), 0, cap); refresh()))
+	if not open: return
+	_focus = v
+	var t := T.label(d["description"], 14, T.INK_SOFT); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(t)
+	if cap < 3: v.add_child(T.label("The core laws in force allow at most level %d." % cap, 13, T.WARN))
+	var lv := HBoxContainer.new(); lv.add_theme_constant_override("separation", 6); v.add_child(lv)
+	lv.add_child(T.label("Target level ", 14))
+	for i in 4:
 		var b := T.button(pol.level_name(key, is_mod, i) if not is_mod else str(i), func(): sel_level = i; refresh()); b.toggle_mode = true
-		b.set_pressed_no_signal(i == sel_level); b.disabled = i == cur; b.focus_mode = Control.FOCUS_NONE
+		b.set_pressed_no_signal(i == sel_level); b.disabled = i == lvl or i > cap; b.focus_mode = Control.FOCUS_NONE
 		if is_mod: b.tooltip_text = d["levels"][i]
 		lv.add_child(b)
-	if is_mod: detail.add_child(T.label("%d: %s" % [sel_level, d["levels"][sel_level]], 13, T.INK_SOFT))
-	# framing
-	detail.add_child(T.label("Framing – the argument you lead with", 15, T.ACCENT))
-	var fr := HFlowContainer.new(); fr.add_theme_constant_override("h_separation", 6); detail.add_child(fr)
+	if is_mod: v.add_child(T.label("%d: %s" % [sel_level, d["levels"][sel_level]], 13, T.INK_SOFT))
+	_bill_box(v, key, is_mod, lvl)
+
+
+## The bill for the chosen option or level: framing, live preview of the vote, table it.
+func _bill_box(parent: Control, key: String, is_mod: bool, cur: int) -> void:
+	for bl in pol.active_bills():
+		if bl["key"] == key:
+			parent.add_child(T.label("A bill on this is already in consultation – %s." % _session_text(bl), 14, T.ACCENT))
+			var bid: int = int(bl["id"])
+			_add_button(parent, _small_button("Open it in the chamber", func(): sel_bill = bid; show_page("chamber"), "", true))
+			return
+	var kind: String = pol.bill_kind({"key": key, "is_module": is_mod, "level": sel_level})
+	parent.add_child(T.label("Framing – the argument you lead with", 15, T.ACCENT))
+	var fr := HFlowContainer.new(); fr.add_theme_constant_override("h_separation", 6); parent.add_child(fr)
 	for f in pol.cfg["framings"]:
 		var fid: String = f["id"]
 		var b := T.button(f["name"], func(): sel_framing = fid; refresh()); b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE
 		b.set_pressed_no_signal(fid == sel_framing); b.tooltip_text = f["description"]; fr.add_child(b)
-	var kind: String = d["kind"]
-	var fx := HFlowContainer.new(); fx.add_theme_constant_override("h_separation", 6); detail.add_child(fx)
 	var ff: Dictionary = pol.framing(sel_framing)
 	if not ff["fits"].is_empty() and not kind in ff["fits"]:
-		detail.add_child(T.label("Hardly convincing for %s – the effect is weak." % kind.to_lower(), 13, T.WARN))
+		parent.add_child(T.label("Hardly convincing for %s – the effect is weak." % kind.to_lower(), 13, T.WARN))
+	var fx := HFlowContainer.new(); fx.add_theme_constant_override("h_separation", 6); parent.add_child(fx)
 	for f in Hemicycle.ORDER:
 		var bonus: float = pol.framing_bonus(sel_framing, f, kind)
 		if absf(bonus) > 0.01: fx.add_child(_chip("%s %s%.1f" % [SHORT[f], "+" if bonus > 0.0 else "−", absf(bonus)], T.GOOD if bonus > 0.0 else T.BAD))
-	# preview
 	var preview := {"key": key, "is_module": is_mod, "level": sel_level, "framing": sel_framing, "won": {}, "tried": {}, "deals": {}}
 	var votes: Dictionary = pol.votes(preview)
-	var hc := Hemicycle.new(); hc.pol = pol; hc.custom_minimum_size = Vector2(640, 350); hc.votes = votes; hc.zk_yes = pol.zk_votes(votes)
-	detail.add_child(hc)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); parent.add_child(row)
+	var hc := Hemicycle.new(); hc.pol = pol; hc.custom_minimum_size = Vector2(520, 290); hc.votes = votes; hc.zk_yes = pol.zk_votes(votes)
+	row.add_child(hc)
+	var side := VBoxContainer.new(); side.add_theme_constant_override("separation", 10); side.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(side)
 	var y: int = pol.tally(votes)
-	detail.add_child(T.label_bold("Support today: %d of %d (needs %d)" % [y, votes.size(), votes.size() / 2 + 1], 15, T.GOOD if y * 2 > votes.size() else T.BAD))
+	side.add_child(T.label_bold("Support today: %d of %d (needs %d)" % [y, votes.size(), votes.size() / 2 + 1], 16, T.GOOD if y * 2 > votes.size() else T.BAD))
+	side.add_child(T.label("You can still lobby members, make deals and\nbring in Moscow before the session.", 13, T.MUTED))
 	var go := _small_button("Table the bill – session %s" % pol.date_text(pol.next_session()), _table.bind(key, is_mod), "", true)
 	go.disabled = sel_level == cur or (not pol.is_core(key) and sel_level > game.law_cap(key))
-	_add_button(detail, go)
-
-
-## Core law: the options (pick the target), what the chosen one does and who backs it. Returns name/kind for the framing code.
-func _core_detail(detail: Control, key: String, cur: int) -> Dictionary:
-	var c: Dictionary = game.reg.principle(key)
-	detail.add_child(T.head(c["name"], 19))
-	detail.add_child(T.rich("[color=#%s]%s[/color]" % [T.hex(T.MUTED), c["description"]], 14))
-	var ob := HFlowContainer.new(); ob.add_theme_constant_override("h_separation", 6); ob.add_theme_constant_override("v_separation", 6); detail.add_child(ob)
-	for i in c["options"].size():
-		var b := T.button(c["options"][i]["name"], func(): sel_level = i; refresh()); b.toggle_mode = true
-		b.set_pressed_no_signal(i == sel_level); b.disabled = i == cur; b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = ("In force" if i == cur else c["options"][i]["text"]); ob.add_child(b)
-	var o: Dictionary = c["options"][sel_level]
-	detail.add_child(T.label(o["text"], 14, T.INK_SOFT))
-	var notes := ["takes %d year%s to take full effect" % [int(o["years"]), "" if int(o["years"]) == 1 else "s"]]
-	if float(o.get("unif", 0.0)) > 0.0: notes.append("pushes towards German unification (+%d a year)" % int(o["unif"]))
-	if float(o.get("reform", 0.0)) > 0.0: notes.append("Moscow sees a reform course")
-	for k in o.get("caps", {}):
-		var t: Dictionary = game.reg.policy(k) if game.reg.module(k).is_empty() else game.reg.module(k)
-		notes.append("%s at most level %d" % [t["name"].get_slice(" (", 0), int(o["caps"][k])])
-	detail.add_child(T.label("· " + " · ".join(notes), 13, T.WARN if float(o.get("unif", 0.0)) >= 10.0 else T.MUTED))
-	var sup := HFlowContainer.new(); sup.add_theme_constant_override("h_separation", 6); detail.add_child(sup)
-	var probe := {"key": key, "is_module": false, "level": sel_level}
-	for f in Hemicycle.ORDER:
-		if f == "GS": continue
-		var s: float = pol.faction_line(f, probe)
-		sup.add_child(_chip("%s %s" % [SHORT[f], "for" if s > 0.0 else ("against" if s < 0.0 else "neutral")], T.GOOD if s > 0.0 else (T.BAD if s < 0.0 else T.MUTED)))
-	var pen: float = pol.break_penalty(probe)
-	if pen > 0.0: sup.add_child(_chip("Big break with the current line −%.1f for all" % pen, T.BAD))
-	return {"name": c["name"], "kind": o["kind"], "description": o["text"]}
+	_add_button(side, go)
 
 
 # ---------------- Cadres ----------------
@@ -656,32 +765,13 @@ func _table(key: String, is_mod: bool) -> void:
 
 func _prefill(item: Dictionary) -> void:
 	var d: Dictionary = game.reg.module(item["key"]) if item["module"] else game.reg.policy(item["key"])
-	sel_kind = d.get("core", ""); sel_topic = [item["key"], item["module"]]; sel_level = int(item["level"]); sel_framing = "none"
-	show_page("new")
+	sel_area = d.get("core", ""); sel_topic = [item["key"], item["module"]]; sel_level = int(item["level"]); sel_framing = "none"
+	show_page("laws")
 
 
 # ---------------- Laws ----------------
-func _laws(c: Control) -> void:
+func _history(c: Control) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); c.add_child(row)
-	var left := VBoxContainer.new(); left.custom_minimum_size.x = 640; row.add_child(left)
-	var pv: Dictionary = game.principle_view()
-	var un: float = float(pv["unification"])
-	left.add_child(T.label_bold("German unification pressure %.0f / %.0f" % [un, float(pv["limit"])], 15, T.BAD if un >= float(pv["warning"]) else T.INK))
-	left.add_child(T.bar(un, float(pv["limit"]), T.BAD, 400))
-	for cv in pv["categories"]:
-		var rows := []
-		for m in game.reg.modules + game.reg.policies:
-			if m.get("core", "") == cv["id"]: rows.append(m)
-		var ci: int = pol.level_of(cv["id"], false)
-		section(left, "%s: %s%s" % [cv["name"], pol.level_name(cv["id"], false, ci),
-			"" if float(cv["progress"]) >= 1.0 else " (%.0f %% in force)" % (float(cv["progress"]) * 100.0)])
-		for m in rows:
-			var is_mod: bool = m.has("levels")
-			var lvl: int = pol.level_of(m["key"], is_mod)
-			var h := HBoxContainer.new(); left.add_child(h)
-			var l := T.label(m["name"], 14, T.INK if lvl > 0 else T.MUTED); l.custom_minimum_size.x = 330; l.clip_text = true; h.add_child(l)
-			h.add_child(T.bar(lvl, 3.0, T.ACCENT, 90))
-			var ln := T.label(" " + pol.level_name(m["key"], is_mod, lvl), 12, T.MUTED); ln.clip_text = true; ln.custom_minimum_size.x = 180; h.add_child(ln)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(right)
 	section(right, "History of bills")
 	var bills: Array = pol.st()["bills"].duplicate(); bills.reverse()

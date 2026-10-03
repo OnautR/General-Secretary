@@ -79,10 +79,18 @@ static func tension(st: Dictionary, reg) -> float: return _sum(st, reg, "tension
 static func reform(st: Dictionary, reg) -> float: return _sum(st, reg, "reform", true) if st.has("principles") else 0.0
 
 
-## Highest level a reform may have under the core laws in force (3 = no limit).
+## Whether a reform exists under an option of its core law (all options if it has no "requires").
+static func available_under(reg, key: String, option_id: String) -> bool:
+	var d: Dictionary = reg.policy(key) if reg.module(key).is_empty() else reg.module(key)
+	return not d.has("requires") or option_id in d["requires"]
+
+
+## Highest level a reform may have under the core laws in force (3 = no limit, 0 = not available).
 static func cap(st: Dictionary, reg, key: String) -> int:
 	var c := 3
 	if not st.has("principles"): return c
+	var d: Dictionary = reg.policy(key) if reg.module(key).is_empty() else reg.module(key)
+	if d.has("core") and not available_under(reg, key, st["principles"]["current"][d["core"]]): return 0
 	for cat in st["principles"]["current"]:
 		c = mini(c, int(reg.option(st["principles"]["current"][cat]).get("caps", {}).get(key, 3)))
 	return c
@@ -101,8 +109,10 @@ static func set_option(st: Dictionary, reg, cat: String, option_id: String) -> D
 	s["prev"][cat] = s["current"][cat]
 	s["current"][cat] = option_id
 	s["progress"][cat] = 0.0
-	for k in reg.option(option_id).get("caps", {}):
-		var lim: int = int(reg.option(option_id)["caps"][k])
+	for x in reg.policies + reg.modules:
+		var k: String = x["key"]
+		var lim: int = cap(st, reg, k)
+		if lim >= 3: continue
 		if not reg.module(k).is_empty():
 			st["modules"]["level"][k] = mini(int(st["modules"]["level"][k]), lim)
 		elif float(st["policies"]["intensity"][k]) > float(reg.level_intensity[lim]):
@@ -142,10 +152,13 @@ static func view(st: Dictionary, reg) -> Dictionary:
 	var cats := []
 	for c in reg.principles["categories"]:
 		var reforms := []
+		var available := []
 		for x in reg.modules + reg.policies:
-			if x.get("core", "") == c["id"]: reforms.append(x["key"])
+			if x.get("core", "") != c["id"]: continue
+			reforms.append(x["key"])
+			if available_under(reg, x["key"], s["current"][c["id"]]): available.append(x["key"])
 		cats.append({"id": c["id"], "name": c["name"], "description": c["description"], "icon": c["icon"],
 			"current": s["current"][c["id"]], "prev": s["prev"][c["id"]], "progress": s["progress"][c["id"]],
-			"options": c["options"], "reforms": reforms})
+			"options": c["options"], "reforms": reforms, "available": available})
 	var u: Dictionary = reg.principles["params"]["unification"]
 	return {"categories": cats, "unification": s["unification"], "limit": u["limit"], "warning": u["warning"]}
