@@ -24,6 +24,7 @@ var coldwar: Dictionary = {}
 var economy: Dictionary = {}      # budget settings, lines, economy parameters
 var construction: Dictionary = {} # building & expansion catalogue
 var machinery: Dictionary = {}    # Western machinery packages
+var principles: Dictionary = {}   # core laws: categories with options
 
 var _by_id := {}   # "kind:id" -> definition
 
@@ -49,6 +50,7 @@ func _init(dir: String = "res://data") -> void:
 	economy = load_json(dir + "/economy.json")
 	construction = load_json(dir + "/construction.json")
 	machinery = load_json(dir + "/machinery.json")
+	principles = load_json(dir + "/principles.json")
 	for kind in ["policy", "module", "region", "factory", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit",
 			"setting", "works_action", "bezirk_project", "package"]:
 		var arr: Array = {"policy": policies, "module": modules, "region": regions, "factory": factories,
@@ -57,6 +59,9 @@ func _init(dir: String = "res://data") -> void:
 			"bezirk_project": construction["bezirk_projects"], "package": machinery["packages"]}[kind]
 		for d in arr:
 			_by_id[kind + ":" + str(d.get("id", d.get("key")))] = d
+	for c in principles["categories"]:
+		_by_id["principle:" + c["id"]] = c
+		for o in c["options"]: _by_id["option:" + o["id"]] = o
 	var errors := validate()
 	assert(errors.is_empty(), "Data errors: " + ", ".join(errors))
 
@@ -75,6 +80,9 @@ func setting(key: String) -> Dictionary: return _by_id.get("setting:" + key, {})
 func works_action(id: String) -> Dictionary: return _by_id.get("works_action:" + id, {})
 func bezirk_project(id: String) -> Dictionary: return _by_id.get("bezirk_project:" + id, {})
 func package(id: String) -> Dictionary: return _by_id.get("package:" + id, {})
+## Core law category (C_ECO, C_DEF, …) and one of its options.
+func principle(id: String) -> Dictionary: return _by_id.get("principle:" + id, {})
+func option(id: String) -> Dictionary: return _by_id.get("option:" + id, {})
 
 ## Economy parameter (data/economy.json "params").
 func ep(name: String) -> float:
@@ -140,6 +148,19 @@ func validate() -> Array:
 	for s in economy["settings"]:
 		if not (float(s["min"]) <= float(s["default"]) and float(s["default"]) <= float(s["max"])):
 			errors.append("setting %s: default outside range" % s["key"])
+	for p in policies + modules:
+		if p.has("core") and principle(p["core"]).is_empty():
+			errors.append("%s: unknown core law %s" % [p["key"], p["core"]])
+	for c in principles["categories"]:
+		for o in c["options"]:
+			for ch in o["effects"]:
+				if not ch in channels: errors.append("option %s: unknown channel %s" % [o["id"], ch])
+			for k in o.get("caps", {}):
+				if policy(k).is_empty() and module(k).is_empty(): errors.append("option %s: cap on unknown law %s" % [o["id"], k])
+			for f in o["support"]:
+				if not f in ["ECON", "SEC", "IDEO", "MOS"]: errors.append("option %s: unknown faction %s" % [o["id"], f])
+		if not c["options"][0]["effects"].is_empty():
+			errors.append("core law %s: the historical (first) option must have no effects" % c["id"])
 	for mm in map_modes:
 		if not mm.has("metric"):
 			errors.append("map mode %s: no metric" % mm["id"])

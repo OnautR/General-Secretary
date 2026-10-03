@@ -4,7 +4,7 @@
   {
    "key": "SELF",
    "name": "Self-financing of enterprises (Eigenerwirtschaftung)",
-   "kind": "Structural reform",
+   "kind": "Structural reform", "core": "C_ECO",
    "description": "Enterprises keep part of their profit and decide themselves how to invest it (NÖS model, 1963–70).",
    "levels": [
     "Off – all profit goes to the state",
@@ -72,7 +72,7 @@
   {
    "key": "MIT",
    "name": "Private & semi-state firms (1972 decision)",
-   "kind": "Ownership",
+   "kind": "Ownership", "core": "C_ECO",
    "description": "In 1972 about 11,000 private and semi-state firms with ~600,000 workers were nationalised. Keep them, or even let new ones start?",
    "levels": [
     "Nationalise – the historical decision, sector disappears",
@@ -140,7 +140,7 @@
   {
    "key": "GEST",
    "name": "Contract production for Western firms (Gestattungsproduktion)",
-   "kind": "Hard currency",
+   "kind": "Hard currency", "core": "C_GER",
    "description": "Western brands (Salamander, Nivea, Quelle) have their goods made in VEBs. Pays in Valutamark and brings know-how, but the goods leave the country.",
    "levels": [
     "Off",
@@ -191,7 +191,7 @@
   {
    "key": "OIL",
    "name": "Re-export of Soviet oil",
-   "kind": "Hard currency",
+   "kind": "Hard currency", "core": "C_ECO",
    "description": "Refine cheap Soviet oil and sell the products in the West. Replace the oil at home with lignite.",
    "levels": [
     "Off",
@@ -248,7 +248,7 @@
   {
    "key": "EXQ",
    "name": "Exquisit & Delikat shops",
-   "kind": "Purchasing power",
+   "kind": "Purchasing power", "core": "C_SOC",
    "description": "Sell scarce goods at high prices in special shops to soak up money people cannot spend.",
    "levels": [
     "Off",

@@ -33,6 +33,7 @@ const Budget := preload("res://core/systems/budget_system.gd")
 const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
+const Principles := preload("res://core/systems/principle_system.gd")
 
 const LAST_YEAR := 1989
 
@@ -79,6 +80,7 @@ func advance_year() -> Dictionary:
 	for mo in module_objs: mo.apply_buffs(state, reg, t)       # 2. structural decisions
 	if not calibration_mode: ColdWar.apply_buffs(state, reg, t) #    Cold War, military, Eastern bloc
 	Budget.apply_buffs(state, reg, t)                          #    social spending, science, prices
+	Principles.apply_buffs(state, reg, t)                      #    core laws
 	Construction.apply_buffs(state, reg, t)                    #    Bezirk projects: mood, supply
 	Machinery.apply_buffs(state, reg, t)                       #    COCOM exposure
 	Industry.begin_year(state, reg, t)                         # 3. Bezirk / region bonuses decay
@@ -89,6 +91,7 @@ func advance_year() -> Dictionary:
 	Society.update(state, reg, t)                              # 8. people
 	Politics.update(state, reg, t)                             # 9. power
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
+	Principles.end_year(state, reg, t)                         #    core-law phase-in, German unification
 	Trade.end_year(state)                                      # 10. markets reset
 	state["macro"] = t["new"]
 	var snap: Dictionary = state["macro"].duplicate(true)
@@ -166,6 +169,7 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"set_defence": r = ColdWar.set_level(state, "defence", int(cmd["level"]))
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
+		"set_principle": r = Principles.set_option(state, reg, cmd["category"], cmd["option"])
 		_: r = {"ok": false, "error": "Unknown command " + str(cmd.get("type"))}
 	if r["ok"]:
 		state_changed.emit()
@@ -175,6 +179,8 @@ func execute(cmd: Dictionary) -> Dictionary:
 func _cmd_set_policy(key: String, value: float, check_politburo: bool) -> Dictionary:
 	var pol: Dictionary = reg.policy(key)
 	if pol.is_empty(): return {"ok": false, "error": "Unknown policy " + key}
+	if Policies.level_of(reg, value) > Principles.cap(state, reg, key):
+		return {"ok": false, "error": "Not allowed under the core laws in force (max. level %d)" % Principles.cap(state, reg, key)}
 	if check_politburo:
 		var from := policy_level(key)
 		var to := Policies.level_of(reg, value)
@@ -187,6 +193,8 @@ func _cmd_set_policy(key: String, value: float, check_politburo: bool) -> Dictio
 func _cmd_set_module(key: String, level: int) -> Dictionary:
 	var m: Dictionary = reg.module(key)
 	if m.is_empty(): return {"ok": false, "error": "Unknown module " + key}
+	if level > Principles.cap(state, reg, key):
+		return {"ok": false, "error": "Not allowed under the core laws in force (max. level %d)" % Principles.cap(state, reg, key)}
 	var from: int = state["modules"]["level"][key]
 	if not Politburo.passes(state, reg, m["kind"], from, level):
 		return {"ok": false, "error": "Politbüro rejects the change", "support": Politburo.support(state, reg, m["kind"], from, level)}
@@ -242,6 +250,9 @@ func budget_view() -> Dictionary:
 	return Budget.view(state, reg, project_year())
 func stock() -> Dictionary: return state["stock"]
 func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
+func principle_view() -> Dictionary: return Principles.view(state, reg)
+func principle_option(category: String) -> String: return Principles.current(state, category)
+func law_cap(key: String) -> int: return Principles.cap(state, reg, key)
 func kombinate() -> Array: return Industry.kombinate_view(state, reg)
 func productivity_by_good() -> Dictionary: return Industry.productivity_by_good(state, reg)
 

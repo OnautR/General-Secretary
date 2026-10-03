@@ -1,7 +1,7 @@
 extends RefCounted
 ## Plan fulfilment, Politbüro backing, Moscow relations, negotiating power, status.
 
-const FAIL_STATES := ["Credit freeze", "Unrest", "Ousted", "Soviet intervention"]
+const FAIL_STATES := ["Credit freeze", "Unrest", "Ousted", "Soviet intervention", "German unification"]
 
 
 static func update(st: Dictionary, reg, t: Dictionary) -> void:

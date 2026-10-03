@@ -26,6 +26,7 @@ Arguments after the output file are passed to `tools/screenshot.gd`: `[what] [ar
 | `menu` | | settings menu |
 | `pbdemo` | member id (default `ECON_3`) | Politbüro chamber with a bill, deal and lobbying already done |
 | `pbpage` | page | Politbüro page |
+| `pbdraft` | law key (`C_ECO`, `AUT`, …), then `days`, then target level/option index | Draft-a-bill page with that law selected |
 | `kombinat` | Kombinat id, e.g. `ELECTRONICS` | Kombinat window |
 | `demo` | Kombinat id | Kombinat window with projects and a Western order under way |
 | `region` | region id: `BER KUE BRB LAU CHE SAX THU` | region panel |
