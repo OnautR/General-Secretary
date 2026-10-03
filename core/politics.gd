@@ -32,18 +32,23 @@ const MONTH_DAYS := [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const ACTIONS := ["persuade", "favour", "moscow", "kompromat"]
 const ACTION_NAMES := {"persuade": "Persuade", "favour": "Favours", "moscow": "Call from Moscow", "kompromat": "Kompromat"}
 const LOYALISTS := "GS"      # the General Secretary's own cadres in the ZK
+const UNDER_WAY := ["consultation", "zk", "volkskammer"]
 
 var game
 var cfg: Dictionary       # politburo_members.json
 var traits: Dictionary    # trait id -> definition
 var p: Dictionary         # tuning params
 var news := []            # [title, text, kind] for the HUD, drained by take_news()
+var bill_events: Dictionary   # data/bill_events.json
+var events_out := []      # law events due, drained by take_bill_events()
+var ceremonies := []      # bills that just became law, drained by take_ceremonies()
 
 
 func _init(g) -> void:
 	game = g
 	cfg = Registry.load_json("res://data/politburo_members.json")
 	traits = Registry.load_json("res://data/personality_traits.json")["traits"]
+	bill_events = Registry.load_json("res://data/bill_events.json")
 	p = cfg["params"]
 	ensure_state()
 
@@ -68,6 +73,11 @@ func ensure_state() -> void:
 
 
 func st() -> Dictionary: return game.state["laws"]
+
+
+func take_ceremonies() -> Array:
+	var out := ceremonies; ceremonies = []
+	return out
 
 
 func take_news() -> Array:
@@ -306,6 +316,20 @@ func bill(id: int) -> Dictionary:
 	return {}
 
 
+## Bills on their way through the phases: consultation → Central Committee → Volkskammer.
+func bills_under_way() -> Array:
+	return st()["bills"].filter(func(b): return b["stage"] in UNDER_WAY)
+
+
+## The next phase of a bill under way and its date (absolute day).
+func next_phase(b: Dictionary) -> Array:
+	match b["stage"]:
+		"consultation": return ["Politbüro session", int(b["session"])]
+		"zk": return ["Central Committee plenum", int(b["zk_date"])]
+		"volkskammer": return ["Volkskammer", int(b["vk_date"])]
+	return ["", -1]
+
+
 func active_bills() -> Array:
 	return st()["bills"].filter(func(b): return b["stage"] == "consultation")
 
@@ -319,11 +343,11 @@ func draft(key: String, is_module: bool, level: int, framing_id: String = "none"
 	if not is_core(key) and level > game.law_cap(key):
 		return {"ok": false, "error": "The core laws in force allow at most level %d" % game.law_cap(key)}
 	for b in st()["bills"]:
-		if b["key"] == key and b["stage"] in ["consultation", "passed"]: return {"ok": false, "error": "A bill on this topic is already pending"}
+		if b["key"] == key and b["stage"] in UNDER_WAY + ["passed"]: return {"ok": false, "error": "A bill on this topic is already pending"}
 	if active_bills().size() >= int(p["max_open_bills"]): return {"ok": false, "error": "The agenda is full (%d bills in consultation)" % int(p["max_open_bills"])}
 	var b := {"id": int(st()["next_id"]), "key": key, "is_module": is_module, "level": level, "from": level_of(key, is_module),
 		"framing": framing_id, "stage": "consultation", "session": next_session(), "drafted": now(), "year": game.year(),
-		"won": {}, "tried": {}, "deals": {}, "moscow_used": false, "postponed": 0, "result": {},
+		"won": {}, "tried": {}, "deals": {}, "moscow_used": false, "postponed": 0, "result": {}, "momentum": 0.0, "events": [], "balks": 0,
 		"log": ["%s: drafted, framed as \"%s\"" % [date_text(now()), framing(framing_id)["name"]]]}
 	st()["next_id"] = int(st()["next_id"]) + 1
 	st()["bills"].append(b)
@@ -350,6 +374,7 @@ func reasons(id: String, b: Dictionary) -> Array:
 	if st()["factions"].has(md["faction"]):
 		out.append(["Faction discontent", -(float(st()["factions"][md["faction"]]["discontent"]) - 50.0) / 50.0])
 	if b["deals"].has(md["faction"]): out.append(["Deal with the faction", float(p["deal_bonus"])])
+	if absf(float(b.get("momentum", 0.0))) > 0.01: out.append(["Public momentum of the bill", float(b["momentum"])])
 	if st()["members"][id]["enemy"]: out.append(["Your enemy", -3.0])
 	return out
 
@@ -580,46 +605,157 @@ func vote(b: Dictionary) -> Dictionary:
 	for id in b["won"]:
 		if b["won"][id] == "kompromat": st()["members"][id]["coerced"] = false
 	if yes * 2 <= n:
-		b["stage"] = "rejected"
+		b["stage"] = "rejected"; r["failed_stage"] = "politburo"
 		b["log"].append("%s: Politbüro rejected %d:%d" % [date_text(now()), yes, n - yes])
 		m["PB"] = float(m["PB"]) + float(p["defeat_backing"])
 		_release_deals(b)
 		_news("Politbüro rejects your bill", "%s – %d:%d" % [name, yes, n - yes], "bad")
 		return {"ok": true, "passed": false, "stage": "politburo"}
-	var zk := zk_votes(v)
-	var zy := 0
-	for f in zk: zy += int(zk[f])
-	r["zk"] = zk; r["zk_yes"] = zy; r["zk_total"] = zk_total()
 	if yes < n:
 		for id in v:
 			if not v[id]: add_loyalty(id, float(p["dissent_loyalty"]))
+	for id in v:
+		if id != "HONECKER" and v[id]: add_loyalty(id, float(p["winner_loyalty"]))
+	b["stage"] = "zk"
+	b["zk_date"] = now() + int(p["zk_delay"])
+	b["log"].append("%s: Politbüro %s%d:%d – to the Central Committee plenum on %s" % [date_text(now()), "unanimous " if yes == n else "", yes, n - yes, date_text(int(b["zk_date"]))])
+	_news("Politbüro approves", "%s – %d:%d. Central Committee plenum on %s%s" % [name, yes, n - yes, date_text(int(b["zk_date"])), " (acclamation expected)" if yes == n else ""], "good")
+	return {"ok": true, "passed": true, "stage": "politburo"}
+
+
+## Central Committee plenum, weeks after the Politbüro: a fresh vote (lobbying results, deals and the bill's
+## momentum count). A bill the Politbüro passed unanimously is carried by acclamation.
+func zk_vote(b: Dictionary) -> Dictionary:
+	var name := bill_name(b)
+	var r: Dictionary = b["result"]
+	var m: Dictionary = game.state["macro"]
+	var v := votes(b)
+	var zk := zk_votes(v)
+	var zy := 0
+	for f in zk: zy += int(zk[f])
+	if bool(r.get("unanimous", false)): zy = zk_total()
+	r["zk"] = zk; r["zk_yes"] = zy; r["zk_total"] = zk_total()
 	if zy * 2 <= zk_total():
-		b["stage"] = "rejected"
-		b["log"].append("%s: Politbüro %d:%d, but the Central Committee refused %d of %d" % [date_text(now()), yes, n - yes, zk_total() - zy, zk_total()])
+		b["stage"] = "rejected"; r["failed_stage"] = "zk"
+		b["log"].append("%s: the Central Committee refused – %d of %d" % [date_text(now()), zy, zk_total()])
 		m["PB"] = float(m["PB"]) + float(p["zk_defeat_backing"])
 		_release_deals(b)
 		_news("Central Committee revolt", "%s – only %d of %d ZK members for it" % [name, zy, zk_total()], "bad")
 		return {"ok": true, "passed": false, "stage": "zk"}
+	b["stage"] = "volkskammer"
+	b["vk_date"] = now() + int(p["vk_delay"])
+	b["log"].append("%s: Central Committee %s – to the Volkskammer on %s" % [date_text(now()), "by acclamation" if zy == zk_total() else "%d / %d" % [zy, zk_total()], date_text(int(b["vk_date"]))])
+	_news("Central Committee approves", "%s – %s. Volkskammer on %s" % [name, "acclamation" if zy == zk_total() else "%d of %d" % [zy, zk_total()], date_text(int(b["vk_date"]))], "good")
+	return {"ok": true, "passed": true, "stage": "zk"}
+
+
+## Volkskammer: usually unanimous – but with little momentum the bloc parties' delegates may balk and delay it.
+func vk_vote(b: Dictionary) -> Dictionary:
+	var name := bill_name(b)
+	var chance := clampf(float(p["vk_base"]) + float(p["vk_per_momentum"]) * float(b.get("momentum", 0.0)), 0.4, 1.0)
+	if roll() > chance:
+		b["balks"] = int(b.get("balks", 0)) + 1
+		game.state["macro"]["PB"] = float(game.state["macro"]["PB"]) + float(p["vk_balk_backing"])
+		if int(b["balks"]) > int(p["vk_max_balks"]):
+			b["stage"] = "rejected"; b["result"]["failed_stage"] = "volkskammer"
+			b["log"].append("%s: the Volkskammer refuses for the last time" % date_text(now()))
+			_release_deals(b)
+			_news("Volkskammer refuses", name + " – the bill is dead", "bad")
+			return {"ok": true, "passed": false, "stage": "volkskammer"}
+		b["vk_date"] = now() + int(p["vk_delay"])
+		b["log"].append("%s: delegates of the bloc parties balk – new reading on %s" % [date_text(now()), date_text(int(b["vk_date"]))])
+		_news("Volkskammer balks", "%s – new reading on %s. More momentum would help." % [name, date_text(int(b["vk_date"]))], "bad")
+		return {"ok": true, "passed": false, "stage": "delayed"}
 	b["stage"] = "passed"
-	b["log"].append("%s: Politbüro %s%d:%d · ZK %s · Volkskammer unanimous · in force 1 January %d" % [date_text(now()),
-		"unanimous " if yes == n else "", yes, n - yes, "acclamation" if yes == n else "%d/%d" % [zy, zk_total()], game.year() + 2])
-	for id in v:
-		if id != "HONECKER" and v[id]: add_loyalty(id, float(p["winner_loyalty"]))
+	b["year"] = game.year()
+	b["log"].append("%s: Volkskammer unanimous – in force 1 January %d" % [date_text(now()), game.year() + 2])
 	for f in cfg["factions"]:
 		var s := faction_line(f, b)
 		if s < 0.0: add_discontent(f, float(p["law_against_line"]) * absf(s))
-	_news("Law passed", "%s – Politbüro %d:%d%s" % [name, yes, n - yes, "" if yes == n else ", ZK %d/%d" % [zy, zk_total()]], "good")
-	return {"ok": true, "passed": true, "stage": "done"}
+	_news("Law adopted", "%s – in force on 1 January %d" % [name, game.year() + 2], "good")
+	return {"ok": true, "passed": true, "stage": "volkskammer"}
 
 
 ## Daily hook: hold the Politbüro session when it is due.
 func on_day() -> Array:
 	var out := []
-	for b in active_bills():
-		if int(b["session"]) <= now():
-			out.append(vote(b))
+	for b in bills_under_way():
+		match b["stage"]:
+			"consultation": if int(b["session"]) <= now(): out.append(vote(b))
+			"zk": if int(b["zk_date"]) <= now(): out.append(zk_vote(b))
+			"volkskammer": if int(b["vk_date"]) <= now(): out.append(vk_vote(b))
+	if now() % 7 == 0:
+		_maybe_bill_event()
 	update_pledges(false)
 	return out
+
+
+# ======================= law events =======================
+## Which way a bill moves: liberal (towards reform, freedom, the market), hardline (back towards control).
+func bill_direction(b: Dictionary) -> String:
+	if is_core(b["key"]):
+		var d := float(core_option(b["key"], int(b["level"]))["pos"]) - float(core_option(b["key"], level_of(b["key"], false))["pos"])
+		return "liberal" if d > 0.0 else "hardline"
+	var k := kind_of(b["key"], b["is_module"])
+	var up: bool = step_of(b) > 0
+	if k == "Hardline": return "hardline" if up else "liberal"
+	return "liberal" if up else "hardline"
+
+
+## Weekly: a bill under way may draw an event (at most max_per_bill per bill, each event once per bill).
+func _maybe_bill_event() -> void:
+	var bp: Dictionary = bill_events["params"]
+	for b in bills_under_way():
+		if b.get("events", []).size() >= int(bp["max_per_bill"]) or roll() > float(bp["chance_per_week"]): continue
+		var dir := bill_direction(b)
+		var kind := bill_kind(b)
+		var pool := []
+		for e in bill_events["events"]:
+			if e["id"] in b.get("events", []): continue
+			if not ("any" in e["for"] or dir in e["for"]): continue
+			if e.has("kinds") and not kind in e["kinds"]: continue
+			pool.append(e)
+		if pool.is_empty(): continue
+		var e: Dictionary = pool[mini(pool.size() - 1, int(roll() * pool.size()))].duplicate(true)
+		if not b.has("events"): b["events"] = []
+		b["events"].append(e["id"])
+		var law := bill_name(b)
+		e["text"] = e["text"].replace("{law}", law)
+		e["bill_id"] = int(b["id"])
+		events_out.append(e)
+		return                                      # one event a week is enough
+
+
+func take_bill_events() -> Array:
+	var out := events_out; events_out = []
+	return out
+
+
+## Applies a law-event choice: the usual effects through Events, then momentum, climate and a chance roll.
+## Returns the outcome text ("" if there was no roll).
+func resolve_bill_event(e: Dictionary, idx: int, events) -> String:
+	var o: Dictionary = e["options"][idx]
+	var fx: Dictionary = o["effects"]
+	events.choose(e, idx)
+	_apply_bill_fx(e, fx)
+	if not fx.has("chance"): return ""
+	var ok: bool = roll() < float(fx["chance"]["p"])
+	var sub: Dictionary = fx["chance"]["success" if ok else "failure"]
+	events.choose({"title": e["title"], "options": [{"text": "success" if ok else "failure", "effects": sub}]}, 0)
+	_apply_bill_fx(e, sub)
+	var txt: String = o.get("outcomes", ["", ""])[0 if ok else 1] if o.get("outcomes", []).size() == 2 else ""
+	_news("It worked" if ok else "It backfired", txt if txt != "" else e["title"], "good" if ok else "bad")
+	return txt
+
+
+func _apply_bill_fx(e: Dictionary, fx: Dictionary) -> void:
+	if fx.has("climate"): add_climate(float(fx["climate"]))
+	if fx.has("bill"):
+		var b := bill(int(e.get("bill_id", -1)))
+		if not b.is_empty():
+			var cap := float(p["momentum_cap"])
+			b["momentum"] = clampf(float(b.get("momentum", 0.0)) + float(fx["bill"]), -cap, cap)
+			b["log"].append("%s: %s – momentum %+.1f" % [date_text(now()), e["title"], float(fx["bill"])])
 
 
 # ======================= cadres =======================
@@ -786,6 +922,7 @@ func new_year() -> Array:
 			elif b["is_module"]: game.state["modules"]["level"][b["key"]] = int(b["level"])
 			else: game.state["policies"]["intensity"][b["key"]] = Policies.level_to_intensity(game.reg, int(b["level"]))
 			b["stage"] = "enacted"; b["log"].append("In force from 1 January %d" % (game.year() + 1))
+			ceremonies.append(b)
 			done.append(b)
 	st()["stasi"] = minf(float(p["stasi_max"]), float(st()["stasi"]) + float(p["stasi_per_year"]) \
 		+ round(float(p["stasi_per_repression"]) * float(game.state["policies"]["intensity"].get("REP", 0.0))))

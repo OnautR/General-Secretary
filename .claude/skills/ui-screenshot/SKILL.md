@@ -26,6 +26,9 @@ Arguments after the output file are passed to `tools/screenshot.gd`: `[what] [ar
 | `menu` | | settings menu |
 | `pbdemo` | member id (default `ECON_3`) | Politbüro chamber with a bill, deal and lobbying already done |
 | `pbpage` | page | Politbüro page |
+| `pbpassing` | law key, `days`, stage (`consultation`/`zk`/`volkskammer`), target level | Laws page with that law being passed (outline, stage track, momentum) |
+| `lawevent` | law key, `days`, event id from `data/bill_events.json` | a law event popup |
+| `proclaim` | law key, `days`, `-`, target level | the *Law proclaimed* popup |
 | `pbdraft` | law key (`C_ECO`, `AUT`, …), then `days`, then target level/option index | Draft-a-bill page with that law selected |
 | `kombinat` | Kombinat id, e.g. `ELECTRONICS` | Kombinat window |
 | `demo` | Kombinat id | Kombinat window with projects and a Western order under way |

@@ -60,7 +60,11 @@ func _initialize() -> void:
 	for id in pol.votes(b):
 		if not pol.votes(b)[id]: b["won"][id] = "persuade"
 	var vr: Dictionary = pol.convene(b)
-	check(vr["passed"] and b["result"]["unanimous"] and int(b["result"]["zk_yes"]) == 150, "unanimous Politbüro → ZK acclamation 150/150")
+	check(vr["passed"] and b["result"]["unanimous"] and b["stage"] == "zk", "unanimous Politbüro → on to the Central Committee")
+	pol.zk_vote(b)
+	check(int(b["result"]["zk_yes"]) == 150 and b["stage"] == "volkskammer", "… which carries it by acclamation 150/150")
+	pol.p["vk_base"] = 1.0; pol.vk_vote(b)
+	check(b["stage"] == "passed", "… and the Volkskammer adopts it")
 
 	# --- split vote → ZK plenum by faction blocks ---
 	var r2: Dictionary = pol.draft("TRAV", false, 2, "none")
@@ -73,7 +77,8 @@ func _initialize() -> void:
 		check(int(zk["SEC"]) < int(s["zk"]["SEC"]), "split vote: blocks follow their Politbüro members")
 	var loy_sec: float = s["members"]["SEC_3"]["loyalty"]
 	pol.vote(b2)
-	check(b2["stage"] in ["rejected", "passed"], "travel easing voted: %s (%d:%d)" % [b2["stage"], b2["result"]["pb_yes"], int(b2["result"]["pb_total"]) - int(b2["result"]["pb_yes"])])
+	if b2["stage"] == "zk": pol.zk_vote(b2)
+	check(b2["stage"] in ["rejected", "volkskammer"], "travel easing voted: %s (%d:%d)" % [b2["stage"], b2["result"]["pb_yes"], int(b2["result"]["pb_total"]) - int(b2["result"]["pb_yes"])])
 
 	# --- session day triggers the vote ---
 	var r3: Dictionary = pol.draft("SOZ", false, 1, "principle")

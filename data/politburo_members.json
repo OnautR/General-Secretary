@@ -410,7 +410,7 @@
   "winner_loyalty": 1,
   "coup_backing": 25,
   "coup_factions": 2,
-  "session_every": 28,
+  "session_every": 28, "zk_delay": 35, "vk_delay": 21, "vk_base": 0.88, "vk_per_momentum": 0.08, "vk_balk_backing": -2, "vk_max_balks": 2, "momentum_cap": 3,
   "session_offset": 20,
   "session_lead": 10,
   "max_open_bills": 3,

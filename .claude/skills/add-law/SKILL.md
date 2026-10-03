@@ -121,6 +121,12 @@ Then run the `balance-check` skill: baseline vs. `set_policy_level`/`set_module_
 whether the upside is worth the cost and whether it breaks the game (early loss, NaN, runaway growth).
 First guesses are often too strong. Retune and rerun, and report the before/after in your summary.
 
+## 4b. Law events
+
+Bills draw events while under way (`data/bill_events.json`, see "Law events" in `docs/FEATURES.md`). A new kind of
+law may deserve its own event: give it `for` (liberal / hardline / any), optional `kinds`, and two options with real
+costs; use `bill` (momentum) and `chance` {p, success, failure} with two `outcomes` texts.
+
 ## 5. Tests, saves, docs
 
 - `./run_tests.sh` must stay green. Registry validation runs on load, so a typo in a channel fails every test.

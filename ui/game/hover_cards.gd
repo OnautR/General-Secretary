@@ -228,9 +228,10 @@ static func politburo(hud) -> Control:
 		if not dem.is_empty():
 			any = true
 			_text(v, "   demands: %s (by end of %d)" % [dem["item"]["text"], int(dem["deadline"])], 12, T.BAD)
-	var act: Array = hud.pol.active_bills()
+	var act: Array = hud.pol.bills_under_way()
 	for b in act:
-		_text(v, "Bill in consultation: %s – session %s" % [hud.pol.bill_name(b), hud.pol.date_text(int(b["session"]))], 12, T.INK_SOFT)
+		var ph: Array = hud.pol.next_phase(b)
+		_text(v, "Bill under way: %s – %s %s" % [hud.pol.bill_name(b), ph[0], hud.pol.date_text(int(ph[1]))], 12, T.INK_SOFT)
 	v.add_child(_chart(hud, "Backing in the Politbüro", [["PB", "backing", C_ORANGE]]))
 	var pbk := float(hud.game.reg.params["pbkrit"])
 	_text(v, "Backing rises with plan fulfilment and a good mood, and falls with a debt ratio above 1. It is spent on lobbying and bills. Below %.0f you are ousted." % pbk

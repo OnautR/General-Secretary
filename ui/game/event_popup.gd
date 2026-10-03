@@ -46,7 +46,17 @@ func _show_next() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); pad.add_child(v)
 	var art := PanelContainer.new(); art.custom_minimum_size = Vector2(620, 180)
 	art.add_theme_stylebox_override("panel", T.field(Color("#e6d9bd"), T.PAPER_LINE, 10, 10)); v.add_child(art)
-	var art_label := T.label("[ illustration: %s ]" % e["id"], 12, T.MUTED); art.add_child(art_label)
+	if e.has("ceremony"):                         # a law proclaimed: coat of arms and a red seal instead of a picture
+		art.add_theme_stylebox_override("panel", T.field(Color("#efe3c4"), T.GOLD, 10, 10))
+		var c := CenterContainer.new(); art.add_child(c)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 26); c.add_child(h)
+		var arms := TextureRect.new(); arms.texture = T.ui_tex("wappen"); arms.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arms.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; arms.custom_minimum_size = Vector2(150, 150); h.add_child(arms)
+		var seal := T.label("IN FORCE", 30, T.BAD); seal.add_theme_font_override("font", T.font("head"))
+		seal.add_theme_stylebox_override("normal", T.field(Color(T.BAD, 0.06), T.BAD, 16, 6)); seal.rotation_degrees = -8
+		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(seal)
+	else:
+		var art_label := T.label("[ illustration: %s ]" % e["id"], 12, T.MUTED); art.add_child(art_label)
 	var txt := T.rich(e["text"], 16); txt.custom_minimum_size.x = 620; v.add_child(txt)
 	for i in e["options"].size():
 		var o: Dictionary = e["options"][i]

@@ -115,4 +115,11 @@ static func effect_text(fx: Dictionary) -> String:
 		parts.append("[color=#%s]Growth this year %+.1f pts[/color]" % ["2e7d32" if fx["growth"] > 0 else "c62828", float(fx["growth"]) * 100.0])
 	for f in fx.get("faction_discontent", {}):
 		parts.append("[color=#c62828]%s discontent +%.0f[/color]" % [f, fx["faction_discontent"][f]])
+	if fx.has("bill"):
+		parts.append("[color=#%s]Momentum for the bill %+.1f[/color]" % ["2e7d32" if float(fx["bill"]) > 0 else "c62828", float(fx["bill"])])
+	if fx.has("climate"):
+		parts.append("[color=#c62828]Climate of fear %+.0f[/color]" % float(fx["climate"]))
+	if fx.has("chance"):
+		var ch: Dictionary = fx["chance"]
+		parts.append("[b]%.0f %%:[/b] %s · [b]otherwise:[/b] %s" % [float(ch["p"]) * 100.0, effect_text(ch["success"]), effect_text(ch["failure"])])
 	return " · ".join(parts)
