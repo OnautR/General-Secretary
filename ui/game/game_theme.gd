@@ -51,6 +51,8 @@ static func font(kind: String) -> Font:
 			f = v
 		"bold": f = load("res://art/fonts/PTSans-Bold.ttf")
 		"num": f = load("res://art/fonts/PTSansNarrow-Bold.ttf")
+		"serif": f = load("res://art/fonts/PTSerif-Regular.ttf")
+		"serif_bold": f = load("res://art/fonts/PTSerif-Bold.ttf")
 		_: f = load("res://art/fonts/PTSans-Regular.ttf")
 	_fonts[kind] = f
 	return f
@@ -167,7 +169,7 @@ static func icon(name: String, size: int = 28) -> TextureRect:
 ## Prototype picture (art/ui/<name>.png) or symbol (art/ui/icons/<name>.png).
 ## Symbols with an outline (game-icons) are drawn 544/512 larger, as in the prototype.
 static func ui_tex(name: String) -> Texture2D:
-	for p in ["res://art/ui/%s.png" % name, "res://art/ui/icons/%s.png" % name]:
+	for p in ["res://art/ui/%s.png" % name, "res://art/ui/%s.jpg" % name, "res://art/ui/icons/%s.png" % name]:
 		if ResourceLoader.exists(p): return load(p)
 	return null
 

@@ -140,14 +140,17 @@ func _proclaim(b: Dictionary) -> void:
 	var votes := "Politbüro %s · Central Committee %s · Volkskammer unanimous" % [
 		"unanimous" if r.get("unanimous", false) else "%d : %d" % [int(r.get("pb_yes", 0)), int(r.get("pb_total", 0)) - int(r.get("pb_yes", 0))],
 		"by acclamation" if int(r.get("zk_yes", 0)) == int(r.get("zk_total", -1)) else "%d / %d" % [int(r.get("zk_yes", 0)), int(r.get("zk_total", 0))]]
-	var what := ""
+	var title := ""; var text := ""; var note := ""
 	if pol.is_core(b["key"]):
 		var o: Dictionary = pol.core_option(b["key"], int(b["level"]))
-		what = "[b]%s[/b]\n%s\n\nIt takes full effect over %d year%s." % [o["name"], o["text"], int(o["years"]), "" if int(o["years"]) == 1 else "s"]
+		title = o["name"]; text = o["text"]
+		note = "%s. It takes full effect over %d year%s." % [pol.topic_name(b["key"], false), int(o["years"]), "" if int(o["years"]) == 1 else "s"]
 	else:
-		what = "[b]%s → %s[/b]" % [pol.topic_name(b["key"], b["is_module"]), pol.level_name(b["key"], b["is_module"], int(b["level"]))]
+		var d: Dictionary = game.reg.module(b["key"]) if b["is_module"] else game.reg.policy(b["key"])
+		title = "%s – %s" % [pol.topic_name(b["key"], b["is_module"]).get_slice(" (", 0), pol.level_name(b["key"], b["is_module"], int(b["level"]))]
+		text = d["description"]
 	popup.push({"id": "law_" + str(b["key"]).to_lower(), "title": "Law proclaimed", "icon": "laws", "ceremony": true,
-		"text": "[center][i]Gesetzblatt der Deutschen Demokratischen Republik – 1 January %d[/i][/center]\n\n%s\n\n[color=#6b5b45]%s[/color]" % [game.year() + 1, what, votes],
+		"date": "Berlin, 1 January %d · Part I" % (game.year() + 1), "law_title": title, "law_text": text, "law_note": note, "votes": votes, "text": "",
 		"options": [{"text": "Proclaim it", "effects": {}}]}, clock.date_text())
 
 
