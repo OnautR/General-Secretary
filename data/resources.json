@@ -49,6 +49,41 @@
    "unit": "Mt",
    "lot": 0.5,
    "contract_price_xtr": 0.03
+  },
+  {
+   "id": "cotton",
+   "name": "Cotton",
+   "unit": "kt",
+   "lot": 5.0,
+   "contract_price_xtr": 0.0016
+  },
+  {
+   "id": "coffee",
+   "name": "Raw coffee",
+   "unit": "kt",
+   "lot": 2.0,
+   "contract_price_xtr": 0.004
+  },
+  {
+   "id": "timber",
+   "name": "Pulp & timber",
+   "unit": "Mt",
+   "lot": 0.1,
+   "contract_price_xtr": 0.25
+  },
+  {
+   "id": "alumina",
+   "name": "Alumina & aluminium",
+   "unit": "kt",
+   "lot": 5.0,
+   "contract_price_xtr": 0.0016
+  },
+  {
+   "id": "uranium",
+   "name": "Uranium",
+   "unit": "t",
+   "lot": 25.0,
+   "contract_price_xtr": 0.00025
   }
  ],
  "deposits": [
@@ -115,6 +150,14 @@
    "bezirk": "MAG",
    "capacity": 2.4,
    "reserves": 150.0
+  },
+  {
+   "id": "WISMUT_U",
+   "name": "Ronneburg & Erzgebirge uranium",
+   "resource": "uranium",
+   "bezirk": "GER",
+   "capacity": 10500.0,
+   "reserves": 120000.0
   }
  ],
  "extra_contract_share": 0.15,

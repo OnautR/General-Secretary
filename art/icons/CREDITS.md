@@ -16,6 +16,11 @@ License: https://creativecommons.org/licenses/by/3.0/
 - gas: carl-olsen/flame.svg
 - copper: delapouite/wire-coil.svg
 - potash: delapouite/fertilizer-bag.svg
+- cotton: delapouite/cotton-flower.svg
+- coffee: delapouite/coffee-beans.svg
+- timber: delapouite/wood-pile.svg
+- alumina: lorc/metal-bar.svg
+- uranium: lorc/radioactive.svg
 - income: delapouite/money-stack.svg
 - growth: delapouite/growth.svg
 - satisfaction: lorc/cheerful.svg

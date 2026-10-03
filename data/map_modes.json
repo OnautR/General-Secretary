@@ -142,6 +142,7 @@
     "gas": "#0277bd",
     "copper": "#ef6c00",
     "potash": "#ad1457",
+    "uranium": "#c0ca33",
     "none": "#e0e0e0"
    },
    "higher_is_good": true

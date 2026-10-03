@@ -64,7 +64,8 @@ const STAT_LINKS := {"Bal": ["economy", "budget"], "D": ["economy", "valuta"], "
 	"NI": ["economy", "income"], "PE": ["economy", "income"], "MB": ["foreign", "moscow"], "PB": ["politburo", "chamber"]}
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const RESOURCE_NAMES := {"lignite": "Lignite", "hard_coal": "Hard coal", "iron_ore": "Iron ore", "oil": "Crude oil",
-	"gas": "Natural gas", "copper": "Copper", "potash": "Potash"}
+	"gas": "Natural gas", "copper": "Copper", "potash": "Potash", "cotton": "Cotton", "coffee": "Raw coffee",
+	"timber": "Pulp & timber", "alumina": "Alumina", "uranium": "Uranium"}
 const KINDS := {"bad": [Color("#b3261e"), "warning"], "good": [Color("#5f8f3e"), "plan_disc"],
 	"politburo": [Color("#b3261e"), "notif_politburo"], "info": [Color("#a88f66"), "national_income"]}
 const MAX_NOTIFICATIONS := 6

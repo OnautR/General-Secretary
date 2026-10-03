@@ -35,7 +35,11 @@ RESOURCES = [
     ("lignite", "Lignite", "Mt", 5.0, 0.004), ("hard_coal", "Hard coal & coke", "Mt", 0.5, 0.020),
     ("iron_ore", "Iron ore", "Mt", 0.5, 0.012), ("oil", "Crude oil", "Mt", 1.0, 0.040),
     ("gas", "Natural gas", "bn m³", 0.5, 0.030), ("copper", "Copper", "kt", 5.0, 0.0015),
-    ("potash", "Potash", "Mt", 0.5, 0.030)]
+    ("potash", "Potash", "Mt", 0.5, 0.030),
+    # imported raw materials and the uranium the SDAG Wismut delivers to the Soviet Union
+    ("cotton", "Cotton", "kt", 5.0, 0.0016), ("coffee", "Raw coffee", "kt", 2.0, 0.004),
+    ("timber", "Pulp & timber", "Mt", 0.1, 0.25), ("alumina", "Alumina & aluminium", "kt", 5.0, 0.0016),
+    ("uranium", "Uranium", "t", 25.0, 0.00025)]
 
 # Deposits: id, name, resource, bezirk, max extraction per year (≈3× 1970 so it only binds after expansions), reserves
 DEPOSITS = [
@@ -46,7 +50,8 @@ DEPOSITS = [
     ("ALTMARK", "Altmark natural gas", "gas", "MAG", 12.0, 150.0),
     ("MANSFELD_CU", "Mansfeld copper shale", "copper", "HAL", 75.0, 600.0),
     ("WERRA", "Werra potash", "potash", "SUH", 4.8, 150.0),
-    ("ZIELITZ_K", "Zielitz potash", "potash", "MAG", 2.4, 150.0)]
+    ("ZIELITZ_K", "Zielitz potash", "potash", "MAG", 2.4, 150.0),
+    ("WISMUT_U", "Ronneburg & Erzgebirge uranium", "uranium", "GER", 10500.0, 120000.0)]
 
 # ---------------- Kombinate ----------------
 # id, name, good, sector, modernisation_gain, critical inputs
@@ -59,13 +64,14 @@ KOMBINATE = [
     ("GAS", "Natural gas Salzwedel", "RAW", "mining", 0.8, []),
     ("COPPER", "Mansfeld copper combine", "RAW", "mining", 0.7, []),
     ("POTASH", "Potash combine", "RAW", "mining", 0.7, []),
+    ("URANIUM", "SDAG Wismut", "RAW", "mining", 0.6, []),
     ("HEAVY", "Heavy machinery & power engineering", "MACH", "machinery", 1.1, ["copper"]),
     ("TOOLS", "Machine tools combine", "MACH", "machinery", 1.2, ["copper"]),
     ("ELECTRONICS", "Robotron electronics combine", "MACH", "electronics", 1.4, ["copper"]),
     ("OPTICS", "Carl Zeiss Jena", "MACH", "precision", 1.4, []),
     ("SHIPS", "Shipbuilding combine", "MACH", "shipbuilding", 1.0, []),
     ("CARS", "IFA passenger cars", "CONS", "vehicles", 1.1, ["copper"]),
-    ("TEXTILES", "Textile & clothing combine", "CONS", "textiles", 0.8, []),
+    ("TEXTILES", "Textile & clothing combine", "CONS", "textiles", 0.8, ["cotton"]),
     ("LIGHTING", "Narva lighting", "CONS", "electrical", 1.1, ["copper"]),
     ("FILM", "ORWO photochemicals", "CONS", "chemicals", 1.0, []),
     ("FOOD", "Fish & food combine", "CONS", "food", 0.8, []),
@@ -87,6 +93,7 @@ SITES = [
     ("MANSFELD", "Mansfeld copper", "COPPER", "HAL", 0.015, 20, [11.45, 51.59], 4, {"copper": 25.0}, "MANSFELD_CU"),
     ("KALI", "Potash Werra (Merkers)", "POTASH", "SUH", 0.010, 12, [10.12, 50.82], 3, {"potash": 1.6}, "WERRA"),
     ("ZIELITZ", "Potash Zielitz", "POTASH", "MAG", 0.004, 4, [11.67, 52.29], 3, {"potash": 0.8}, "ZIELITZ_K"),
+    ("WISMUT", "Wismut uranium mines Ronneburg & Aue", "URANIUM", "GER", 0.006, 10, [12.18, 50.86], 4, {"uranium": 3500.0}, "WISMUT_U"),
     ("BORSIG", "Bergmann-Borsig power engineering", "HEAVY", "BER", 0.015, 8, [13.30, 52.58], 1, None, None),
     ("SKET", "SKET heavy machinery Magdeburg", "HEAVY", "MAG", 0.025, 15, [11.63, 52.13], 2, None, None),
     ("HECKERT", "Machine tools Karl-Marx-Stadt", "TOOLS", "KMS", 0.030, 20, [12.92, 50.83], 2, None, None),
@@ -112,7 +119,11 @@ DEMAND_1970 = {
     "oil": {"REFINERY": 9.0, "CHEMICALS": 3.0},
     "gas": {"CHEMICALS": 1.5, "REST": 1.0},
     "copper": {"HEAVY": 8.0, "TOOLS": 8.0, "ELECTRONICS": 10.0, "CARS": 5.0, "LIGHTING": 4.0, "ARMS": 2.0},
-    "potash": {"REST": 0.7}}
+    "potash": {"REST": 0.7},
+    "cotton": {"TEXTILES": 100.0},
+    "coffee": {"FOOD": 60.0},
+    "timber": {"REST": 1.5, "TEXTILES": 0.3, "FILM": 0.1},
+    "alumina": {"CARS": 25.0, "ELECTRONICS": 10.0, "HEAVY": 10.0, "LIGHTING": 5.0}}
 
 
 def main():

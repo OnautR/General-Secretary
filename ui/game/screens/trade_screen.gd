@@ -7,7 +7,7 @@ extends "res://ui/game/screens/side_panel_base.gd"
 
 const Flags := preload("res://ui/game/flags.gd")
 const GOODS := ["MACH", "RAW", "CONS", "ARMS"]
-const RESOURCES := ["oil", "gas", "hard_coal", "lignite", "iron_ore", "copper", "potash"]
+const RESOURCES := ["oil", "gas", "hard_coal", "lignite", "iron_ore", "copper", "potash", "alumina", "timber", "cotton", "coffee", "uranium"]
 
 var pick := {}              # "good:buy" / "good:sell" -> partner chosen while no contract runs (missing = best)
 var contracts := {}         # game.trade_contracts() of this refresh

@@ -50,7 +50,7 @@ func _init() -> void:
 	check(int(wm["KMS"]["value"]) == 1 and int(wm["DRE"]["value"]) == 0, "Western machinery mode: 1 installation in Karl-Marx-Stadt")
 	var works := 0
 	for f in g.works(): if f["good"] != null: works += 1
-	check(g.factory_markers().size() == works and g.deposit_markers().size() == 8, "%d works and 8 deposits with coordinates" % works)
+	check(g.factory_markers().size() == works and g.deposit_markers().size() == g.reg.deposits.size(), "%d works and %d deposits with coordinates" % [works, g.reg.deposits.size()])
 	check(g.map_mode("industry")["regions"]["LAU"]["value"] == "RAW", "Lusatia is a raw-material region")
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

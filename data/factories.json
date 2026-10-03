@@ -24,7 +24,7 @@
    "sector": "refinery",
    "modernisation_gain": 0.8,
    "inputs": {
-    "lignite": 0.847713,
+    "lignite": 0.835277,
     "oil": 0.924708
    },
    "critical": [
@@ -55,7 +55,7 @@
    "sector": "energy",
    "modernisation_gain": 0.7,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -66,7 +66,7 @@
    "sector": "mining",
    "modernisation_gain": 0.6,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -77,7 +77,7 @@
    "sector": "mining",
    "modernisation_gain": 0.8,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -88,7 +88,7 @@
    "sector": "mining",
    "modernisation_gain": 0.7,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -99,7 +99,18 @@
    "sector": "mining",
    "modernisation_gain": 0.7,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
+   },
+   "critical": []
+  },
+  {
+   "id": "URANIUM",
+   "name": "SDAG Wismut",
+   "good": "RAW",
+   "sector": "mining",
+   "modernisation_gain": 0.6,
+   "inputs": {
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -110,8 +121,9 @@
    "sector": "machinery",
    "modernisation_gain": 1.1,
    "inputs": {
-    "lignite": 0.847713,
-    "copper": 0.719217
+    "lignite": 0.835277,
+    "copper": 0.719217,
+    "alumina": 0.899022
    },
    "critical": [
     "copper"
@@ -124,7 +136,7 @@
    "sector": "machinery",
    "modernisation_gain": 1.2,
    "inputs": {
-    "lignite": 0.847713,
+    "lignite": 0.835277,
     "copper": 0.958957
    },
    "critical": [
@@ -138,8 +150,9 @@
    "sector": "electronics",
    "modernisation_gain": 1.4,
    "inputs": {
-    "lignite": 0.847713,
-    "copper": 1.438435
+    "lignite": 0.835277,
+    "copper": 1.438435,
+    "alumina": 1.438435
    },
    "critical": [
     "copper"
@@ -152,7 +165,7 @@
    "sector": "precision",
    "modernisation_gain": 1.4,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -163,7 +176,7 @@
    "sector": "shipbuilding",
    "modernisation_gain": 1.0,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277
    },
    "critical": []
   },
@@ -174,8 +187,9 @@
    "sector": "vehicles",
    "modernisation_gain": 1.1,
    "inputs": {
-    "lignite": 0.847713,
-    "copper": 0.513727
+    "lignite": 0.835277,
+    "copper": 0.513727,
+    "alumina": 2.568634
    },
    "critical": [
     "copper"
@@ -188,9 +202,13 @@
    "sector": "textiles",
    "modernisation_gain": 0.8,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277,
+    "cotton": 6.538341,
+    "timber": 0.019615
    },
-   "critical": []
+   "critical": [
+    "cotton"
+   ]
   },
   {
    "id": "LIGHTING",
@@ -199,8 +217,9 @@
    "sector": "electrical",
    "modernisation_gain": 1.1,
    "inputs": {
-    "lignite": 0.847713,
-    "copper": 0.958957
+    "lignite": 0.835277,
+    "copper": 0.958957,
+    "alumina": 1.198696
    },
    "critical": [
     "copper"
@@ -213,7 +232,8 @@
    "sector": "chemicals",
    "modernisation_gain": 1.0,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277,
+    "timber": 0.035961
    },
    "critical": []
   },
@@ -224,7 +244,8 @@
    "sector": "food",
    "modernisation_gain": 0.8,
    "inputs": {
-    "lignite": 0.847713
+    "lignite": 0.835277,
+    "coffee": 14.38435
    },
    "critical": []
   },
@@ -235,7 +256,7 @@
    "sector": "arms",
    "modernisation_gain": 1.1,
    "inputs": {
-    "lignite": 0.847713,
+    "lignite": 0.835277,
     "copper": 1.027454
    },
    "critical": [
@@ -249,10 +270,11 @@
    "sector": "other",
    "modernisation_gain": 1.0,
    "inputs": {
-    "lignite": 0.724044,
-    "hard_coal": 0.024135,
-    "gas": 0.008045,
-    "potash": 0.005631
+    "lignite": 0.733895,
+    "hard_coal": 0.024463,
+    "gas": 0.008154,
+    "potash": 0.005708,
+    "timber": 0.012232
    },
    "critical": []
   }
@@ -266,7 +288,7 @@
    "region": "BRB",
    "good": "RAW",
    "share_1970": 0.03,
-   "workers": 48.2,
+   "workers": 47.2,
    "coords": [
     14.64,
     52.15
@@ -284,7 +306,7 @@
    "region": "BRB",
    "good": "RAW",
    "share_1970": 0.02,
-   "workers": 72.3,
+   "workers": 70.8,
    "coords": [
     12.55,
     52.41
@@ -302,7 +324,7 @@
    "region": "THU",
    "good": "RAW",
    "share_1970": 0.01,
-   "workers": 28.9,
+   "workers": 28.3,
    "coords": [
     11.43,
     50.65
@@ -322,7 +344,7 @@
    "region": "BRB",
    "good": "RAW",
    "share_1970": 0.035,
-   "workers": 33.8,
+   "workers": 33.1,
    "coords": [
     14.28,
     53.06
@@ -340,7 +362,7 @@
    "region": "CHE",
    "good": "RAW",
    "share_1970": 0.05,
-   "workers": 144.7,
+   "workers": 141.7,
    "coords": [
     12.02,
     51.32
@@ -358,7 +380,7 @@
    "region": "CHE",
    "good": "RAW",
    "share_1970": 0.04,
-   "workers": 192.9,
+   "workers": 188.9,
    "coords": [
     12.1,
     51.5
@@ -376,7 +398,7 @@
    "region": "LAU",
    "good": "RAW",
    "share_1970": 0.04,
-   "workers": 192.9,
+   "workers": 188.9,
    "coords": [
     14.35,
     51.53
@@ -396,7 +418,7 @@
    "region": "SAX",
    "good": "RAW",
    "share_1970": 0.02,
-   "workers": 120.5,
+   "workers": 118.1,
    "coords": [
     12.45,
     51.2
@@ -416,7 +438,7 @@
    "region": "SAX",
    "good": "RAW",
    "share_1970": 0.004,
-   "workers": 38.6,
+   "workers": 37.8,
    "coords": [
     12.62,
     50.72
@@ -436,7 +458,7 @@
    "region": "CHE",
    "good": "RAW",
    "share_1970": 0.003,
-   "workers": 14.5,
+   "workers": 14.2,
    "coords": [
     11.15,
     52.85
@@ -456,7 +478,7 @@
    "region": "CHE",
    "good": "RAW",
    "share_1970": 0.015,
-   "workers": 96.4,
+   "workers": 94.5,
    "coords": [
     11.45,
     51.59
@@ -476,7 +498,7 @@
    "region": "THU",
    "good": "RAW",
    "share_1970": 0.01,
-   "workers": 57.9,
+   "workers": 56.7,
    "coords": [
     10.12,
     50.82
@@ -496,7 +518,7 @@
    "region": "CHE",
    "good": "RAW",
    "share_1970": 0.004,
-   "workers": 19.3,
+   "workers": 18.9,
    "coords": [
     11.67,
     52.29
@@ -509,6 +531,26 @@
    "deposit": "ZIELITZ_K"
   },
   {
+   "id": "WISMUT",
+   "name": "Wismut uranium mines Ronneburg & Aue",
+   "kombinat": "URANIUM",
+   "bezirk": "GER",
+   "region": "THU",
+   "good": "RAW",
+   "share_1970": 0.006,
+   "workers": 47.2,
+   "coords": [
+    12.18,
+    50.86
+   ],
+   "pollution": 4,
+   "upgradable": true,
+   "extracts": {
+    "uranium": 2097.717683
+   },
+   "deposit": "WISMUT_U"
+  },
+  {
    "id": "BORSIG",
    "name": "Bergmann-Borsig power engineering",
    "kombinat": "HEAVY",
@@ -516,7 +558,7 @@
    "region": "BER",
    "good": "MACH",
    "share_1970": 0.015,
-   "workers": 38.6,
+   "workers": 37.8,
    "coords": [
     13.3,
     52.58
@@ -534,7 +576,7 @@
    "region": "CHE",
    "good": "MACH",
    "share_1970": 0.025,
-   "workers": 72.3,
+   "workers": 70.8,
    "coords": [
     11.63,
     52.13
@@ -552,7 +594,7 @@
    "region": "SAX",
    "good": "MACH",
    "share_1970": 0.03,
-   "workers": 96.4,
+   "workers": 94.5,
    "coords": [
     12.92,
     50.83
@@ -570,7 +612,7 @@
    "region": "SAX",
    "good": "MACH",
    "share_1970": 0.025,
-   "workers": 144.7,
+   "workers": 141.7,
    "coords": [
     13.74,
     51.05
@@ -588,7 +630,7 @@
    "region": "THU",
    "good": "MACH",
    "share_1970": 0.02,
-   "workers": 168.8,
+   "workers": 165.3,
    "coords": [
     11.59,
     50.93
@@ -606,7 +648,7 @@
    "region": "KUE",
    "good": "MACH",
    "share_1970": 0.02,
-   "workers": 72.3,
+   "workers": 70.8,
    "coords": [
     12.08,
     54.15
@@ -624,7 +666,7 @@
    "region": "SAX",
    "good": "CONS",
    "share_1970": 0.02,
-   "workers": 48.2,
+   "workers": 47.2,
    "coords": [
     12.5,
     50.72
@@ -642,7 +684,7 @@
    "region": "THU",
    "good": "CONS",
    "share_1970": 0.015,
-   "workers": 38.6,
+   "workers": 37.8,
    "coords": [
     10.32,
     50.97
@@ -660,7 +702,7 @@
    "region": "LAU",
    "good": "CONS",
    "share_1970": 0.015,
-   "workers": 48.2,
+   "workers": 47.2,
    "coords": [
     14.33,
     51.76
@@ -678,7 +720,7 @@
    "region": "SAX",
    "good": "CONS",
    "share_1970": 0.04,
-   "workers": 289.3,
+   "workers": 283.4,
    "coords": [
     12.7,
     50.8
@@ -696,7 +738,7 @@
    "region": "BER",
    "good": "CONS",
    "share_1970": 0.015,
-   "workers": 48.2,
+   "workers": 47.2,
    "coords": [
     13.45,
     52.51
@@ -714,7 +756,7 @@
    "region": "CHE",
    "good": "CONS",
    "share_1970": 0.01,
-   "workers": 72.3,
+   "workers": 70.8,
    "coords": [
     12.27,
     51.66
@@ -732,7 +774,7 @@
    "region": "KUE",
    "good": "CONS",
    "share_1970": 0.015,
-   "workers": 48.2,
+   "workers": 47.2,
    "coords": [
     12.1,
     54.09
@@ -750,7 +792,7 @@
    "region": "THU",
    "good": "ARMS",
    "share_1970": 0.004,
-   "workers": 28.9,
+   "workers": 28.3,
    "coords": [
     10.69,
     50.61
@@ -768,7 +810,7 @@
    "region": "CHE",
    "good": "ARMS",
    "share_1970": 0.003,
-   "workers": 24.1,
+   "workers": 23.6,
    "coords": [
     11.73,
     52.02
@@ -785,7 +827,7 @@
    "bezirk": "BER",
    "region": "BER",
    "good": null,
-   "share_1970": 0.028660588,
+   "share_1970": 0.028275882,
    "workers": 378.3,
    "coords": [
     13.4,
@@ -803,7 +845,7 @@
    "bezirk": "ROS",
    "region": "KUE",
    "good": null,
-   "share_1970": 0.054691765,
+   "share_1970": 0.053957647,
    "workers": 721.9,
    "coords": [
     12.3,
@@ -821,7 +863,7 @@
    "bezirk": "POT",
    "region": "BRB",
    "good": null,
-   "share_1970": 0.047329412,
+   "share_1970": 0.046694118,
    "workers": 624.7,
    "coords": [
     12.75,
@@ -839,7 +881,7 @@
    "bezirk": "COT",
    "region": "LAU",
    "good": null,
-   "share_1970": 0.022612941,
+   "share_1970": 0.022309412,
    "workers": 298.5,
    "coords": [
     14.2,
@@ -857,7 +899,7 @@
    "bezirk": "MAG",
    "region": "CHE",
    "good": null,
-   "share_1970": 0.08493,
+   "share_1970": 0.08379,
    "workers": 1121.0,
    "coords": [
     11.9,
@@ -875,7 +917,7 @@
    "bezirk": "LEI",
    "region": "SAX",
    "good": null,
-   "share_1970": 0.141725294,
+   "share_1970": 0.139822941,
    "workers": 1870.6,
    "coords": [
     12.9,
@@ -893,7 +935,7 @@
    "bezirk": "ERF",
    "region": "THU",
    "good": null,
-   "share_1970": 0.06705,
+   "share_1970": 0.06615,
    "workers": 885.0,
    "coords": [
     11.1,

@@ -76,7 +76,7 @@ Extension ideas: RGW five-year delivery contracts (fixed quotas), world oil pric
 more goods (grain, electronics).
 
 ## Kombinate and works
-18 Kombinate, each producing one good (machines, raw materials & energy, consumer goods), grouped where
+20 Kombinate, each producing one good (machines, raw materials & energy, consumer goods), grouped where
 it makes sense: steel (EKO, Brandenburg/Hennigsdorf, Maxhütte), chemicals (Leuna, Buna/Bitterfeld),
 lignite & energy (Lusatia, Central German field), cars (Sachsenring, Eisenach), textiles (Cottbus, Saxony),
 heavy machinery (SKET, Bergmann-Borsig), potash (Werra, Zielitz) and single-site combines (Zeiss, Robotron,
@@ -92,10 +92,19 @@ modernisation, expansions (+10 % capacity, +5 % workers), wear and shortages. Ev
 funds hold it down, worn plants grow slower and lose output to breakdowns.
 
 ## Resources and deposits
-7 resources in physical units: lignite (Mt), hard coal & coke (Mt), iron ore (Mt), crude oil (Mt),
-natural gas (bn m³), copper (kt), potash (Mt). 8 deposits, each in a Bezirk, with reserves and a maximum
-yearly extraction (e.g. Lusatian lignite – Cottbus, Zwickau hard coal – Karl-Marx-Stadt,
-Mansfeld copper – Halle, Werra potash – Suhl, Altmark gas – Magdeburg). Mining works extract from their deposit.
+12 resources in physical units: lignite (Mt), hard coal & coke (Mt), iron ore (Mt), crude oil (Mt),
+natural gas (bn m³), copper (kt), potash (Mt), alumina & aluminium (kt: cars, electronics, heavy machinery,
+lighting), pulp & timber (Mt: construction & services, viscose, film), cotton (kt: textiles, critical), raw
+coffee (kt: food) and uranium (t: mined by the SDAG Wismut, no domestic use). 9 deposits, each in a Bezirk, with
+reserves and a maximum yearly extraction (e.g. Lusatian lignite – Cottbus, Zwickau hard coal – Karl-Marx-Stadt,
+Mansfeld copper – Halle, Werra potash – Suhl, Altmark gas – Magdeburg, Wismut uranium – Gera). Mining works
+extract from their deposit. Cotton, coffee, timber and alumina are imported in full (plan imports in 1970).
+
+**Bloc-exclusive trade.** A market good can name its `partners` (markets.json): uranium is sold only to the
+Soviet Union; coffee comes only from the West (Rotterdam, Hamburg) and India – never from the RGW; cotton from
+the Soviet Union or India/Syria; pulp & timber from Sweden or the Soviet Union; alumina from Hungary or
+Yugoslavia. Non-aligned partners now also sell (cotton, coffee, alumina) for hard currency. Coffee has its own
+history (the 1977 coffee crisis), as do cotton, timber, alumina and uranium.
 
 Yearly balance per resource (`ResourceSystem.balance`):
 1. demand = Σ work capacity × Kombinat input coefficient

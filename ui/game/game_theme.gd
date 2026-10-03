@@ -34,7 +34,8 @@ const WARN := Color("#b26a00")
 const GOOD_COLORS := {"MACH": Color("#1c4f93"), "RAW": Color("#5d4033"), "CONS": Color("#c75a00"), "ARMS": Color("#4a5a2a"), "other": Color("#8d8577")}
 const GOOD_NAMES := {"MACH": "Machines", "RAW": "Raw materials & energy", "CONS": "Consumer goods", "ARMS": "Arms", "other": "Other economy"}
 const GOOD_ICONS := {"MACH": "good_MACH", "RAW": "good_RAW", "CONS": "good_CONS", "ARMS": "good_ARMS"}
-const RESOURCE_ICONS := {"lignite": "lignite", "hard_coal": "hard_coal", "iron_ore": "iron_ore", "oil": "oil", "gas": "gas", "copper": "copper", "potash": "potash"}
+const RESOURCE_ICONS := {"lignite": "lignite", "hard_coal": "hard_coal", "iron_ore": "iron_ore", "oil": "oil", "gas": "gas", "copper": "copper", "potash": "potash",
+	"cotton": "cotton", "coffee": "coffee", "timber": "timber", "alumina": "alumina", "uranium": "uranium"}
 
 static var _fonts := {}
 static var _icons := {}

@@ -140,6 +140,10 @@ func validate() -> Array:
 		for g in m["goods"]:
 			if tradeable(g).is_empty():
 				errors.append("market %s: unknown good %s" % [m["id"], g])
+		for g in m["goods"]:
+			for pid in m["goods"][g].get("partners", []):
+				if country(pid).get("market", "") != m["id"]:
+					errors.append("market %s: %s has a partner %s that is not in this market" % [m["id"], g, pid])
 		for c in m.get("countries", []):
 			for g in c.get("goods", []) + c.get("prices", {}).keys():
 				if g != "all" and not m["goods"].has(g):

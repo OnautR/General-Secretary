@@ -153,5 +153,15 @@ func _init() -> void:
 	check(absf(float(k2.state["trade"]["flows_prev"]["oil"]["imported"]) - 24.0) < 1e-6, "twelve monthly oil deliveries in the year (%.0f Mt)" % k2.state["trade"]["flows_prev"]["oil"]["imported"])
 	check(float(k2.state["resources"]["last"]["lignite"]["contract_export"]) > 50.0, "lignite exported without stock comes out of production (%.0f Mt)" % k2.state["resources"]["last"]["lignite"]["contract_export"])
 	check(k2.execute({"type": "set_contract", "good": "oil", "side": "buy", "lots": 0})["ok"] and not k2.trade_contracts().has("oil:buy"), "a contract ends at 0 lots")
+	# bloc-exclusive goods: uranium only to the Soviet Union, coffee never from the RGW
+	var x = Game.new()
+	var ur: Dictionary = x.trade_offers("uranium", 25.0)
+	check(ur["offers"].size() == 1 and ur["offers"][0]["country"] == "SU" and ur["best_buy"] == "", "uranium: sold only to the Soviet Union, never bought")
+	var cof: Dictionary = x.trade_offers("coffee", 2.0)
+	var cof_cur := {}
+	for o2 in cof["offers"]: cof_cur[o2["currency"]] = true
+	check(not cof_cur.has("XTR") and cof["best_buy"] != "", "coffee: only for hard currency (best from %s)" % cof["best_buy"])
+	check(not x.execute({"type": "buy", "market": "WEST", "good": "coffee", "amount": 2.0, "country": "AUT"})["ok"], "Austria is no coffee partner")
+	check(x.execute({"type": "set_contract", "good": "cotton", "side": "buy", "lots": 1, "country": "IND"})["ok"], "the non-aligned sell cotton now")
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

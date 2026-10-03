@@ -155,10 +155,13 @@ static func _noise(sd: int, country_id: String, good: String, month: int) -> flo
 	return r.randf_range(-1.0, 1.0)
 
 
-## True if the country belongs to the market and trades the good there.
+## True if the country belongs to the market and trades the good there (a market good with "partners"
+## – uranium, coffee, cotton … – is traded only with those countries).
 static func trades(reg, country_id: String, market_id: String, good: String) -> bool:
 	var c: Dictionary = reg.country(country_id)
-	return not c.is_empty() and c["market"] == market_id and (not c.has("goods") or good in c["goods"])
+	if c.is_empty() or c["market"] != market_id or (c.has("goods") and not good in c["goods"]): return false
+	var gd: Dictionary = reg.market(market_id)["goods"].get(good, {})
+	return not gd.has("partners") or country_id in gd["partners"]
 
 
 ## Price per bn M of domestic value, averaged over the traded amount (the pressure the trade
