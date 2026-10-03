@@ -170,6 +170,16 @@ func _initialize() -> void:
 	var logged := false
 	for tpp in main.game.trade_partners(): logged = logged or (tpp["id"] == "POL" and float(tpp["now"]["bought"]) > 0.0)
 	check(logged and main.game.state["accounts"]["rgw_balance"] < d0, "buying from a chosen partner (Poland) books the trade")
+	# merged view: each resource shows its monthly balance; the suggestion button sets the contracts
+	main.game.execute({"type": "set_contract", "good": "oil", "side": "buy", "lots": 5})
+	tp.show_tab("resources"); await process_frame
+	var fix: Button = null
+	for b in tp.content.find_children("*", "Button", true, false):
+		if b.text == "Use it" and fix == null: fix = b
+	check(fix != null, "Trade → Resources shows the monthly balance with a suggestion (surplus oil)")
+	if fix != null:
+		fix.pressed.emit(); await process_frame
+		check(int(main.game.trade_contracts().get("oil:buy", {}).get("lots", 0)) < 5, "the suggestion cuts the needless oil imports (%d lots left)" % int(main.game.trade_contracts().get("oil:buy", {}).get("lots", 0)))
 	hud.close_side(); await create_timer(0.8).timeout
 	check(not hud.map_view.routes.active and not camera.free_view and is_equal_approx(camera.zoom.x, z0), "closing Trade flies back (zoom %.2f)" % camera.zoom.x)
 	var tile: Control = T.tile("Debt ratio", "1.0")

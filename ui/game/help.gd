@@ -83,11 +83,10 @@ const PAGES := {
 	},
 	"trade": {
 		"goods": "Machines, raw materials, consumer goods and arms – best partner picked for you",
-		"resources": "Oil, gas, coal, ore, copper and potash from your trading partners",
+		"resources": "Each resource's monthly balance – and the import / export contracts that close the gap",
 		"partners": "Your trading partners in West, East and the non-aligned world – hover one to see its route",
 	},
 	"resources": {
-		"monthly": "Monthly balance: production and imports against consumption and exports",
 		"balance": "How each raw material was covered last year",
 		"deposits": "Deposits by resource with remaining reserves",
 	},

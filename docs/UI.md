@@ -106,14 +106,16 @@ Open from anywhere with `hud.open(screen_id, page_id)`. Clicking the same side b
 Side panels run commands through `run(cmd, ok_text)`, which shows the result at the top of the panel.
 
 - **Industry** (side): tabs Kombinate (filter by good, cards with colour stripe per good, works folded per Kombinat with tech, wear, Western installations and Expand / Modernise / Overhaul / Install / Western…), Bezirke (cards with logistics / pollution / wear / mood bars and projects under way; Open → Bezirk window), Stockpiles (machines by origin, which machines to install first, raw release).
-- **Resources** (side): tabs Monthly (table per resource: production, import (plan + contracts), consumption,
-  export (plan + contracts) and the balance per month – green = coming in / surplus, red = going out / deficit;
-  link to the Trade contracts), Balance (one stacked bar per resource: domestic, plan import, extra RGW, from stock, shortage) and Deposits (grouped by resource, reserves bar, years left, Bezirk).
+- **Resources** (side): tabs Balance (link to Trade → Resources for the monthly view) (one stacked bar per resource: domestic, plan import, extra RGW, from stock, shortage) and Deposits (grouped by resource, reserves bar, years left, Bezirk).
 - **Trade** (side, `screens/trade_screen.gd`): tabs Goods · Resources · Partners; account tiles (Western debt, reserves,
   clearing balance) and the monthly contract total per currency. Each good is one card with an IMPORT and an
   EXPORT line: small flag, partner, price, *best* chip, **− n / mo +** (monthly contract, `set_contract`) and **▾**
   to pick another partner; a running contract adds a status line (what, from whom, last month paid/earned or why
-  it failed). Machines keep one-time Buy/Sell 1 lot buttons. ▾ lists all offers with flags, best first; a chosen partner shows ✕ = back to the best offer. Prices drift month
+  it failed). Machines keep one-time Buy/Sell 1 lot buttons. On the Resources tab every card first shows the
+  resource's monthly balance (production, import, use, export – green in, red out – and "= +x surplus" /
+  "= −x deficit", tinted green/red; last year ÷ 12 plus the contracts) and a suggestion: "Short 4.5 Mt a month →
+  import 9 lots more" with **Cover it**, or "Surplus … → import 3 lots less / export n lots" with **Use it**
+  (cuts the opposite contract first, keeps chosen partners). ▾ lists all offers with flags, best first; a chosen partner shows ✕ = back to the best offer. Prices drift month
   by month and react to your own trades (red/green ▲▼ next to a price; its tooltip says how much market and
   partner moved), so the best partner changes. Partners tab: one card per country with flag, capital, this year's trade and
   what it currently offers best. Each good card shows the long-run price level per market (chip "West ×3.4 ·

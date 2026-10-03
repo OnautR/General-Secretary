@@ -61,11 +61,18 @@ func _goods(c: VBoxContainer) -> void:
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(n)
 
 
+## Resources: the monthly balance of each resource right above its contracts, with a one-click
+## suggestion how many lots would close the gap (or use the surplus).
 func _resources(c: VBoxContainer) -> void:
-	for r in RESOURCES: _row(c, r)
+	var rows := {}
+	for r in game.resource_month_view(): rows[r["id"]] = r
+	var intro := T.label("Per month: production and imports against consumption and exports – "
+		+ ("estimate from the 1970 plan" if rows.values()[0]["estimate"] else "last year ÷ 12") + " plus your contracts.", 12, T.MUTED)
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(intro)
+	for r in RESOURCES: _row(c, r, rows.get(r, {}))
 
 
-func _row(c: VBoxContainer, good: String) -> void:
+func _row(c: VBoxContainer, good: String, month: Dictionary = {}) -> void:
 	var td: Dictionary = game.reg.tradeable(good)
 	var amount: float = float(td["lot"])
 	var o: Dictionary = game.trade_offers(good, amount)
@@ -78,6 +85,7 @@ func _row(c: VBoxContainer, good: String) -> void:
 	var tr := _trend_chip(o["trend"])
 	if tr != null: top.add_child(tr)
 	top.add_child(T.with_tip(T.label("in stock %s" % _amt(o["stock"], td["unit"]), 12, T.MUTED), "Held in the state reserves – sell from here"))
+	if not month.is_empty(): _balance(v, month, td)
 	for side in ["buy", "sell"]: _offer_line(v, o, side, amount)
 	for side in ["buy", "sell"]:
 		if contracts.has(good + ":" + side): _status_line(v, contracts[good + ":" + side], td["unit"])
@@ -163,6 +171,89 @@ func _sorted(o: Dictionary, side: String) -> Array:
 			return va < vb
 		return va > vb)
 	return l
+
+
+## Monthly balance strip: production + import − consumption − export = surplus / deficit, and the suggestion.
+func _balance(v: VBoxContainer, m: Dictionary, td: Dictionary) -> void:
+	var net: float = m["net"]
+	var col := T.GOOD if net >= 0.005 else (T.BAD if net <= -0.005 else T.MUTED)
+	var box := PanelContainer.new(); v.add_child(box)
+	var sb := StyleBoxFlat.new(); sb.bg_color = Color(col, 0.07); sb.border_color = Color(col, 0.35); sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3); sb.content_margin_left = 8; sb.content_margin_right = 8; sb.content_margin_top = 3; sb.content_margin_bottom = 3
+	box.add_theme_stylebox_override("panel", sb)
+	var bv := VBoxContainer.new(); bv.add_theme_constant_override("separation", 1); box.add_child(bv)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); bv.add_child(h)
+	var imp: float = m["plan_import"] + m["contract_import"]
+	var outv: float = m["plan_export"] + m["contract_export"]
+	for part in [["production", m["production"], "Domestic production"],
+			["import", imp, "Plan import %s · your contracts %s" % [_q(m["plan_import"]), _q(m["contract_import"])]],
+			["use", -m["consumption"], "Consumed by the works"],
+			["export", -outv, "Plan export %s (surplus above the reserve cap) · your contracts %s" % [_q(m["plan_export"]), _q(m["contract_export"])]]]:
+		h.add_child(_part(part[0], part[1], part[2]))
+	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sp.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(sp)
+	var unit: String = td["unit"]
+	var nl := T.num(("= +%s surplus" if net >= 0.005 else ("= −%s deficit" if net <= -0.005 else "= %s balanced")) % _q(absf(net)) + " / mo", 14, col)
+	h.add_child(T.with_tip(nl, ("%s %s a month more than needed: it goes into the reserves (above the cap it is exported under the plan)" % [_q(net), unit]) if net >= 0.0
+		else ("%s %s a month missing: covered from the reserves (%s), then by extra RGW deliveries – the rest is a shortage." % [_q(-net), unit, _months(m["stock"], -net)])))
+	# suggestion: lots that close the gap (first by cutting the opposite contract)
+	var lot: float = td["lot"]
+	var imp_lots := int(contracts.get(m["id"] + ":buy", {}).get("lots", 0))
+	var exp_lots := int(contracts.get(m["id"] + ":sell", {}).get("lots", 0))
+	var mx := int(game.reg.market_cfg.get("contract_max_lots", 10))
+	var s := HBoxContainer.new(); s.add_theme_constant_override("separation", 8)
+	if net <= -lot * 0.5:
+		var need := int(ceil(-net / lot - 1e-6))
+		var cut := mini(exp_lots, need)
+		var add := mini(need - cut, mx - imp_lots)
+		var txt := "Short %s %s a month → " % [_q(-net), unit] + (("export %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
+		if add > 0: txt += (" and " if cut > 0 else "") + "import %d lot%s more" % [add, "" if add == 1 else "s"]
+		if cut + add == 0: txt += "imports are at the limit"
+		s.add_child(T.label(txt, 12, T.BAD))
+		if cut + add > 0: s.add_child(_fix_button("Cover it", m["id"], imp_lots + add, exp_lots - cut))
+	elif net >= lot:
+		var spare := int(floor(net / lot + 1e-6))
+		var cut := mini(imp_lots, spare)
+		var add := mini(spare - cut, mx - exp_lots)
+		var txt := "Surplus %s %s a month → " % [_q(net), unit] + (("import %d lot%s less" % [cut, "" if cut == 1 else "s"]) if cut > 0 else "")
+		if add > 0: txt += (" and " if cut > 0 else "") + "export %d lot%s" % [add, "" if add == 1 else "s"]
+		if cut + add == 0: txt += "exports are at the limit"
+		s.add_child(T.label(txt, 12, T.GOOD))
+		if cut + add > 0: s.add_child(_fix_button("Use it", m["id"], imp_lots - cut, exp_lots + add))
+	else:
+		return
+	bv.add_child(s)
+
+
+## Sets both contracts of a resource (keeping their partners) – the suggestion's button.
+func _fix_button(text: String, good: String, imp_lots: int, exp_lots: int) -> Button:
+	var b := T.button(text, func():
+		for e in [["buy", imp_lots], ["sell", exp_lots]]:
+			var c: Dictionary = contracts.get(good + ":" + e[0], {})
+			var country: String = c.get("country", pick.get(good + ":" + e[0], ""))
+			if int(c.get("lots", 0)) != int(e[1]):
+				run({"type": "set_contract", "good": good, "side": e[0], "lots": e[1], "country": country}, "Contracts adjusted."), 0)
+	b.add_theme_font_size_override("font_size", 12); b.custom_minimum_size.y = 24
+	b.tooltip_text = "Set the monthly contracts to import %d and export %d lot%s a month (best partners unless you fixed one)" % [imp_lots, exp_lots, "" if exp_lots == 1 else "s"]
+	return b
+
+
+## One "label value" pair of the balance strip: green in, red out.
+func _part(name: String, val: float, tip: String) -> Control:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 3)
+	h.add_child(T.label(name, 11, T.MUTED))
+	var col := T.GOOD if val >= 0.005 else (T.BAD if val <= -0.005 else T.FADED)
+	h.add_child(T.num(("+" if val > 0.0 else "−") + _q(absf(val)) if absf(val) >= 0.005 else "–", 13, col))
+	h.mouse_filter = Control.MOUSE_FILTER_PASS; h.tooltip_text = tip
+	return h
+
+
+func _q(v: float) -> String:
+	return "%.1f" % v if absf(v) >= 10.0 else ("%.2f" % v if absf(v) >= 0.1 else "%.3f" % v)
+
+
+func _months(stock: float, per_month: float) -> String:
+	if stock <= 1e-6: return "empty"
+	return "%s in stock, enough for %.1f months" % [_q(stock), stock / per_month]
 
 
 ## − lots per month + for a contract.
