@@ -121,6 +121,11 @@ Then run the `balance-check` skill: baseline vs. `set_policy_level`/`set_module_
 whether the upside is worth the cost and whether it breaks the game (early loss, NaN, runaway growth).
 First guesses are often too strong. Retune and rerun, and report the before/after in your summary.
 
+## 4a. Public opinion
+
+Add the new law to `answers` in `data/public_opinion.json` for every grievance it addresses (positive) or worsens
+(negative): living, supply, housing, freedom. The probe prints the grievances and each option's public reception.
+
 ## 4b. Law events
 
 Bills draw events while under way (`data/bill_events.json`, see "Law events" in `docs/FEATURES.md`). A new kind of

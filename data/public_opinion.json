@@ -1,0 +1,33 @@
+{
+ "_note": "Public opinion (core/public_opinion.gd). Grievances 0–100 are computed from the state each time they are needed. answers: how a law addresses a grievance – for a reform the value is reached after two levels (×0.5 per level of change, at most ×1), for a core law the target option's value minus the current one's; positive = the people welcome it. sensitivity: how strongly each faction's members follow public opinion on that grievance (negative = the street hardens them). The effect on a member's score = Σ sensitivity × grievance/100 × answer × pressure × scale, pressure = clamp(base + (z_ref − satisfaction) / z_span, min, max): the more discontent, the more weight.",
+ "params": {"scale": 3.5, "pressure_base": 0.5, "z_ref": 55, "z_span": 20, "pressure_min": 0.3, "pressure_max": 2.0,
+            "vk_per_opinion": 0.06, "show_from": 25},
+ "grievances": {
+  "living":  {"name": "Living standard", "demand": "more consumer goods and social benefits",
+              "base": 35, "per_expectation_gap": 3.0, "per_consumption_cut": 4.0},
+  "supply":  {"name": "Shortages", "demand": "economic reform and better supply",
+              "base": 15, "logistics_ref": 60, "per_logistics_point": 1.5, "per_overhang_pct": 0.6, "per_resource_shortage": 6},
+  "housing": {"name": "Housing", "demand": "flats – the housing and social programme",
+              "per_waiting_share": 45},
+  "freedom": {"name": "Freedom", "demand": "less repression, travel, an open press",
+              "base": 20, "per_climate": 0.5, "per_surveillance": 30, "per_10k_emigrants_above": 15, "emigrant_ref": 16000,
+              "options": {"TERROR": 40, "POLICE": 15, "TOTAL": 20, "CULT": 10, "ISOL": 10, "QUIET": 0},
+              "border": [-10, -5, 0, 10]}
+ },
+ "answers": {
+  "living":  {"SOZ": 1.0, "EXQ": -0.4, "PRI": -1.0, "SHIFT": -0.4, "CONSUMER": 1.0, "ACCUM": -1.0, "STALIN": -0.8,
+              "SOCMARKET": 0.3, "SOCIALMARKET": 0.5, "GEST": -0.2},
+  "supply":  {"AUT": 0.6, "SELF": 0.5, "MIT": 0.8, "LOHN": 0.3, "MAT": 0.3, "DEX": 0.2, "CEN": -0.5, "PRI": 0.2,
+              "NOES": 0.6, "SOCMARKET": 0.9, "SOCIALMARKET": 1.0, "STALIN": -0.8, "CONSUMER": 0.4, "EXQ": 0.2},
+  "housing": {"SOZ": 0.8, "CONSUMER": 0.3, "ACCUM": -0.7, "STALIN": -0.5},
+  "freedom": {"TRAV": 1.0, "REP": -1.0, "LAW": 1.0, "THAW": 0.6, "GLASNOST": 1.0, "ELECTIONS": 1.0, "COLLECTIVE": 0.2,
+              "TERROR": -1.0, "TOTAL": -0.8, "CULT": -0.5, "POLICE": -0.7, "RAPPROCHE": 0.6, "CONFED": 0.8, "ISOL": -0.8,
+              "MILITIA": -0.2, "PRO": 0.3}
+ },
+ "sensitivity": {
+  "ECON": {"living": 0.3, "supply": 0.6, "housing": 0.3, "freedom": 0.15},
+  "IDEO": {"living": 0.6, "supply": 0.3, "housing": 0.6, "freedom": -0.08},
+  "SEC":  {"living": 0.2, "supply": 0.1, "housing": 0.1, "freedom": -0.15},
+  "MOS":  {"living": 0.1, "supply": 0.0, "housing": 0.0, "freedom": -0.05}
+ }
+}

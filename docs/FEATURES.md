@@ -100,6 +100,17 @@ State: `game.state["laws"]` (version 2; saved with the game; random rolls seeded
    the third refusal kills the bill. Then the law is in force on 1 January, proclaimed in the Gesetzblatt
    (popup), and core laws phase in over their years.
 
+**Public opinion** (`core/public_opinion.gd`, `data/public_opinion.json`): four grievances (0–100) computed from the
+state, each with its causes – *living standard* (expectations above the living standard, falling consumption),
+*shortages* (logistics, purchasing-power overhang, raw materials short), *housing* (waiting list), *freedom* (climate of
+fear, surveillance, terror/police/total control/cult, hermetic border, exit applications). Laws answer grievances
+(`answers`: social programme and consumer socialism → living standard; autonomy, private firms, NÖS → shortages; travel
+easing, rule of law, Glasnost → freedom; price reform, repression, the Stalinist line are resented). A member's score
+shifts by his faction's sensitivity × grievance × answer × pressure: economists follow shortages, ideologues living
+standard and housing, the security apparatus only calm – and the street hardens it a little on freedom. Pressure grows as
+satisfaction falls (×0.3 … ×2). The Volkskammer is surer of a popular bill. In a 1988 crisis it moves e.g. NÖS +3 votes
+and consumer socialism +5; radical laws stay out of reach.
+
 **Law events** (`data/bill_events.json`): every week a bill under way may draw an event fitting its direction
 (liberal / hardline) and kind – protests, West German TV, the Soviet ambassador, the church, a leak, a Planning
 Commission memorandum, letters from the factories, a Stasi report. At most 2 per bill. Choices cost satisfaction,

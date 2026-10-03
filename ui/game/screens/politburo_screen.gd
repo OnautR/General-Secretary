@@ -437,7 +437,7 @@ func _bill_card(parent: Control, b: Dictionary) -> void:
 			for f in zk2: zy2 += int(zk2[f])
 			v.add_child(T.label("Central Committee today: %s" % ("acclamation – the Politbüro was unanimous" if r0["unanimous"] else "%d of %d would vote for it (needs %d)" % [zy2, pol.zk_total(), pol.zk_total() / 2 + 1]), 14, T.INK if r0["unanimous"] or zy2 * 2 > pol.zk_total() else T.BAD))
 		else:
-			var ch := clampf(float(pol.p["vk_base"]) + float(pol.p["vk_per_momentum"]) * float(b.get("momentum", 0.0)), 0.4, 1.0)
+			var ch: float = pol.vk_chance(b)
 			v.add_child(T.label("Central Committee %s ✔ · the Volkskammer passes it with %.0f %% certainty%s" % ["by acclamation" if int(r0.get("zk_yes", 0)) == int(r0.get("zk_total", 1)) else "%d / %d" % [int(r0.get("zk_yes", 0)), int(r0.get("zk_total", 0))], ch * 100.0,
 				"" if int(b.get("balks", 0)) == 0 else " (balked %d×)" % int(b["balks"])], 14, T.INK))
 		_session_label = T.label(_session_text(b), 14, T.ACCENT); v.add_child(_session_label)
@@ -548,10 +548,46 @@ func _law_board(c: Control) -> void:
 	top.add_child(T.label("%.0f / %.0f" % [un, float(pv["limit"])], 14, T.MUTED))
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
 	top.add_child(T.label("Bills in consultation: %d of %d · next session %s" % [pol.active_bills().size(), int(pol.p["max_open_bills"]), pol.date_text(pol.next_session())], 14, T.MUTED))
+	_opinion_panel(c)
 	c.add_child(T.label("The core laws define the Republic. Open one to change it, or to work with the reforms it allows.", 14, T.MUTED))
 	var grid := GridContainer.new(); grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 12); grid.add_theme_constant_override("v_separation", 12); c.add_child(grid)
 	for cv in pv["categories"]: grid.add_child(_area_card(cv))
+
+
+## What the people are angry about, why, and what they want – and how much it weighs right now.
+func _opinion_panel(c: Control) -> void:
+	var gr: Dictionary = pol.opinion.grievances()
+	var pr: float = pol.opinion.pressure()
+	var v := _panel(c, "Public opinion", T.BAND, "satisfaction %.0f · the people's voice counts ×%.1f" % [float(game.macro()["Z"]), pr])
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 18); v.add_child(row)
+	for gid in gr:
+		var g: Dictionary = gr[gid]
+		var val: float = g["value"]
+		var col := VBoxContainer.new(); col.add_theme_constant_override("separation", 3); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.custom_minimum_size.x = 300; row.add_child(col)
+		var h := HBoxContainer.new(); col.add_child(h)
+		var nm := T.label_bold(g["name"], 14, T.BAD if val >= 60.0 else (T.WARN if val >= 40.0 else T.INK)); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(nm)
+		h.add_child(T.label("%.0f" % val, 14, T.MUTED))
+		col.add_child(T.bar(val, 100.0, T.BAD if val >= 60.0 else (T.WARN if val >= 40.0 else T.ACCENT), 300))
+		if val >= 25.0:
+			var w := T.label("Wants " + g["demand"], 12, T.INK_SOFT); w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; col.add_child(w)
+		if not g["causes"].is_empty():
+			var cl := T.label("; ".join(g["causes"]).left(1).to_upper() + "; ".join(g["causes"]).substr(1), 12, T.MUTED)
+			cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; col.add_child(cl)
+	v.add_child(T.label("Economists and ideologues listen to the people on living standard, shortages and housing; when the people demand freedom, the security apparatus and the ideologues harden. The lower satisfaction, the more it counts – also in the Volkskammer.", 12, T.MUTED))
+
+
+## "The people welcome it (shortages, living standard)" for a bill or a probe of one.
+func _people_text(b: Dictionary) -> Array:
+	var rc: Dictionary = pol.opinion.reception(b, pol)
+	var val: float = rc["value"]
+	if absf(val) < 0.03: return ["", T.MUTED]
+	var names := []
+	for w in rc["why"]:
+		if absf(float(w[1])) >= 0.02 and signf(float(w[1])) == signf(val): names.append(w[0].to_lower())
+	var word := ("welcome it" if val > 0.0 else "resent it") if absf(val) < 0.25 else ("demand it" if val > 0.0 else "are angry about it")
+	return ["The people %s (%s)" % [word, ", ".join(names)], T.GOOD if val > 0.0 else T.BAD]
 
 
 func _area_card(cv: Dictionary) -> Button:
@@ -654,6 +690,8 @@ func _option_row(parent: Control, cv: Dictionary, i: int, cur: int) -> void:
 		if not con.is_empty(): bits.append("Against: " + ", ".join(con))
 		if float(o.get("unif", 0.0)) > 0.0: bits.append("Unification +%d / year" % int(o["unif"]))
 		v.add_child(T.label(" · ".join(bits), 13, T.MUTED))
+		var pt: Array = _people_text(probe)
+		if pt[0] != "": v.add_child(T.label(pt[0], 13, pt[1]))
 		return
 	_focus = v
 	var chips := HFlowContainer.new(); chips.add_theme_constant_override("h_separation", 6); chips.add_theme_constant_override("v_separation", 4); v.add_child(chips)
@@ -668,6 +706,8 @@ func _option_row(parent: Control, cv: Dictionary, i: int, cur: int) -> void:
 	if float(o.get("reform", 0.0)) > 0.0:
 		chips.add_child(_chip("Moscow sees a reform course", T.WARN, "Before 1985 this raises the risk of Soviet intervention; from 1985 Moscow welcomes it."))
 	chips.add_child(_chip("Full effect after %d year%s" % [int(o["years"]), "" if int(o["years"]) == 1 else "s"], T.MUTED))
+	var ptx: Array = _people_text(probe)
+	if ptx[0] != "": chips.add_child(_chip(ptx[0], ptx[1], "Public opinion sways the economists, ideologues and security apparatus and the Volkskammer – the more, the lower satisfaction is."))
 	var unlocks := []
 	var ends := []
 	for k in cv["reforms"]:
@@ -697,6 +737,10 @@ func _reform_row(parent: Control, key: String) -> void:
 		h.add_child(_chip("Being passed → %s" % pol.level_name(key, is_mod, int(ub["level"])), T.ACCENT))
 		_under_way(v, ub)
 		return
+	if not open and lvl < cap:
+		var pt: Array = _people_text({"key": key, "is_module": is_mod, "level": lvl + 1})
+		if pt[0] != "" and absf(float(pol.opinion.reception({"key": key, "is_module": is_mod, "level": lvl + 1}, pol)["value"])) >= 0.15:
+			h.add_child(_chip(pt[0].replace("The people ", "People "), pt[1], "How the people would receive the next level"))
 	h.add_child(_small_button("Hide ▴" if open else "Change ▾", func():
 		sel_topic = [] if open else [key, is_mod]; sel_framing = "none"
 		sel_level = clampi(1 if lvl == 0 else (lvl - 1 if lvl >= cap else lvl + 1), 0, cap); refresh()))
@@ -745,6 +789,10 @@ func _bill_box(parent: Control, key: String, is_mod: bool, cur: int) -> void:
 	var side := VBoxContainer.new(); side.add_theme_constant_override("separation", 10); side.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(side)
 	var y: int = pol.tally(votes)
 	side.add_child(T.label_bold("Support today: %d of %d (needs %d)" % [y, votes.size(), votes.size() / 2 + 1], 16, T.GOOD if y * 2 > votes.size() else T.BAD))
+	var pt2: Array = _people_text(preview)
+	if pt2[0] != "":
+		var mv: int = pol.opinion_votes(preview)
+		side.add_child(T.label("%s%s" % [pt2[0], "" if mv == 0 else " – %+d vote%s" % [mv, "" if absi(mv) == 1 else "s"]], 14, pt2[1]))
 	side.add_child(T.label("You can still lobby members, make deals and\nbring in Moscow before the session.", 13, T.MUTED))
 	var go := _small_button("Table the bill – session %s" % pol.date_text(pol.next_session()), _table.bind(key, is_mod), "", true)
 	go.disabled = sel_level == cur or (not pol.is_core(key) and sel_level > game.law_cap(key))
