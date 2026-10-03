@@ -25,6 +25,7 @@ extends RefCounted
 const Registry := preload("res://core/registry.gd")
 const Policies := preload("res://core/systems/policy_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
+const PublicOpinion := preload("res://core/public_opinion.gd")
 
 const VERSION := 2
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -40,6 +41,8 @@ var traits: Dictionary    # trait id -> definition
 var p: Dictionary         # tuning params
 var news := []            # [title, text, kind] for the HUD, drained by take_news()
 var bill_events: Dictionary   # data/bill_events.json
+var opinion                   # PublicOpinion: grievances and how the people receive a bill
+var ignore_opinion := false   # for the UI: votes as they would be without public opinion
 var events_out := []      # law events due, drained by take_bill_events()
 var ceremonies := []      # bills that just became law, drained by take_ceremonies()
 
@@ -49,6 +52,7 @@ func _init(g) -> void:
 	cfg = Registry.load_json("res://data/politburo_members.json")
 	traits = Registry.load_json("res://data/personality_traits.json")["traits"]
 	bill_events = Registry.load_json("res://data/bill_events.json")
+	opinion = PublicOpinion.new(g)
 	p = cfg["params"]
 	ensure_state()
 
@@ -374,7 +378,12 @@ func reasons(id: String, b: Dictionary) -> Array:
 	if st()["factions"].has(md["faction"]):
 		out.append(["Faction discontent", -(float(st()["factions"][md["faction"]]["discontent"]) - 50.0) / 50.0])
 	if b["deals"].has(md["faction"]): out.append(["Deal with the faction", float(p["deal_bonus"])])
-	if absf(float(b.get("momentum", 0.0))) > 0.01: out.append(["Public momentum of the bill", float(b["momentum"])])
+	if absf(float(b.get("momentum", 0.0))) > 0.01: out.append(["Momentum of the bill", float(b["momentum"])])
+	var po: float = 0.0 if ignore_opinion else opinion.member_shift(md["faction"], b, self)
+	if absf(po) > 0.05:
+		var rc: Dictionary = opinion.reception(b, self)
+		var what: String = rc["why"][0][0].to_lower() if rc["why"].size() > 0 else ""
+		out.append(["Public opinion (%s)" % what if what != "" else "Public opinion", po])
 	if st()["members"][id]["enemy"]: out.append(["Your enemy", -3.0])
 	return out
 
@@ -649,10 +658,25 @@ func zk_vote(b: Dictionary) -> Dictionary:
 	return {"ok": true, "passed": true, "stage": "zk"}
 
 
+## Chance the Volkskammer adopts the bill: momentum and the people's reception (weighted by discontent) count.
+## How many Politbüro votes public opinion moves on this bill (+ = it wins votes).
+func opinion_votes(b: Dictionary) -> int:
+	var with := tally(votes(b))
+	ignore_opinion = true
+	var without := tally(votes(b))
+	ignore_opinion = false
+	return with - without
+
+
+func vk_chance(b: Dictionary) -> float:
+	var pub: float = float(opinion.reception(b, self)["value"]) * opinion.pressure() * float(opinion.cfg["params"]["vk_per_opinion"])
+	return clampf(float(p["vk_base"]) + float(p["vk_per_momentum"]) * float(b.get("momentum", 0.0)) + pub, 0.4, 1.0)
+
+
 ## Volkskammer: usually unanimous – but with little momentum the bloc parties' delegates may balk and delay it.
 func vk_vote(b: Dictionary) -> Dictionary:
 	var name := bill_name(b)
-	var chance := clampf(float(p["vk_base"]) + float(p["vk_per_momentum"]) * float(b.get("momentum", 0.0)), 0.4, 1.0)
+	var chance := vk_chance(b)
 	if roll() > chance:
 		b["balks"] = int(b.get("balks", 0)) + 1
 		game.state["macro"]["PB"] = float(game.state["macro"]["PB"]) + float(p["vk_balk_backing"])

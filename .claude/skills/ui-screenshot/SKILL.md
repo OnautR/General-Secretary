@@ -29,6 +29,7 @@ Arguments after the output file are passed to `tools/screenshot.gd`: `[what] [ar
 | `pbpassing` | law key, `days`, stage (`consultation`/`zk`/`volkskammer`), target level | Laws page with that law being passed (outline, stage track, momentum) |
 | `lawevent` | law key, `days`, event id from `data/bill_events.json` | a law event popup |
 | `proclaim` | law key, `days`, `-`, target level | the *Law proclaimed* popup |
+| `pbyears` | years to simulate first, `days`, law key, level | Laws page later in the game (public opinion with real grievances) |
 | `pbdraft` | law key (`C_ECO`, `AUT`, …), then `days`, then target level/option index | Draft-a-bill page with that law selected |
 | `kombinat` | Kombinat id, e.g. `ELECTRONICS` | Kombinat window |
 | `demo` | Kombinat id | Kombinat window with projects and a Western order under way |

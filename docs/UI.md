@@ -124,6 +124,9 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
     exist under the option in force**. *Propose* / *Change* unfolds a row in place into the bill: chips (factions,
     break with the current line, unification, Moscow, phase-in), what the option allows / abolishes, target level,
     framing, the vote preview in a small seat diagram, *Table the bill*. The unfolded row is scrolled into view.
+    The board opens with the *Public opinion* panel (four grievances with bars, what the people want, the causes, and
+    how much the people's voice counts now); option rows and the bill preview say how the people receive a law and how
+    many votes that moves.
     A law being passed has a gold outline with a glow – on its board card (with a stage track) and on its option or
     reform row (stage track, next phase and date, momentum bar, *Follow it in the chamber*). The chamber shows bills
     in all phases; law events and the *Law proclaimed* popup (coat of arms, seal, votes) use the event popup.

@@ -35,6 +35,10 @@ func _initialize() -> void:
 		for f in game.reg.politburo["factions"]:
 			known.append(f["stance"].has(d["kind"]))
 		if false in known: print("WARNING: kind \"%s\" is missing from some faction stances in data/politburo.json" % d["kind"])
+	var gr: Dictionary = pol.opinion.grievances()
+	var gl := []
+	for gid in gr: gl.append("%s %.0f" % [gid, float(gr[gid]["value"])])
+	print("Public opinion: %s · pressure ×%.2f (satisfaction %.0f)" % [", ".join(gl), pol.opinion.pressure(), float(game.macro()["Z"])])
 	var framings: Array = pol.cfg["framings"]
 	var header := "%-34s" % ("option" if core else "level")
 	for fr in framings: header += "| %-22s" % fr["name"]
@@ -46,6 +50,9 @@ func _initialize() -> void:
 			if not r["ok"]: line += "| %-22s" % r["error"].left(22); continue
 			var b: Dictionary = r["bill"]
 			var v: Dictionary = pol.votes(b)
+			if fr["id"] == "none":
+				var rc: Dictionary = pol.opinion.reception(b, pol)
+				if absf(float(rc["value"])) > 0.01: print("  public reception of level/option %d: %+.2f %s" % [lvl, float(rc["value"]), str(rc["why"])])
 			var yes: int = pol.tally(v)
 			var cell := "%2d/21" % yes
 			if yes * 2 > v.size():

@@ -3,7 +3,7 @@ extends SceneTree
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
 ##         "build <bezirk>" (build mode + Build tab), "western <works>" (Western machinery offers),
-##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]",
+##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
 ##   days: let the clock run this many days first (fast speed)
@@ -44,6 +44,17 @@ func _initialize() -> void:
 			hud.open("politburo", "chamber")
 			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
 		"pbpage": hud.open("politburo", arg)
+		"pbyears":                                  # Laws page after N years of the default game: pbyears <years> [days] [law] [level]
+			for i in int(arg): main.game.advance_year()
+			hud.open("politburo", "laws")
+			var sc = hud.open_screen
+			if args.size() > 4 and args[4] != "":
+				var law: String = args[4]
+				var dd: Dictionary = main.game.reg.policy(law) if main.game.reg.module(law).is_empty() else main.game.reg.module(law)
+				sc.sel_area = law if main.pol.is_core(law) else dd.get("core", "")
+				sc.sel_topic = [law, not main.game.reg.module(law).is_empty()]
+				sc.sel_level = int(args[5]) if args.size() > 5 else 1
+			sc.show_page("laws")
 		"pbdraft":                                  # Laws page: pbdraft [core law or reform] [days] [level]; no law = the board
 			hud.open("politburo", "laws")
 			var scr = hud.open_screen
