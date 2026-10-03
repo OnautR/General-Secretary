@@ -46,17 +46,10 @@ func _show_next() -> void:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); pad.add_child(v)
 	var art := PanelContainer.new(); art.custom_minimum_size = Vector2(620, 180)
 	art.add_theme_stylebox_override("panel", T.field(Color("#e6d9bd"), T.PAPER_LINE, 10, 10)); v.add_child(art)
-	if e.has("ceremony"):                         # a law proclaimed: coat of arms and a red seal instead of a picture
-		art.add_theme_stylebox_override("panel", T.field(Color("#efe3c4"), T.GOLD, 10, 10))
-		var c := CenterContainer.new(); art.add_child(c)
-		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 26); c.add_child(h)
-		var arms := TextureRect.new(); arms.texture = T.ui_tex("wappen"); arms.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		arms.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; arms.custom_minimum_size = Vector2(150, 150); h.add_child(arms)
-		var seal := T.label("IN FORCE", 30, T.BAD); seal.add_theme_font_override("font", T.font("head"))
-		seal.add_theme_stylebox_override("normal", T.field(Color(T.BAD, 0.06), T.BAD, 16, 6)); seal.rotation_degrees = -8
-		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(seal)
-	else:
-		var art_label := T.label("[ illustration: %s ]" % e["id"], 12, T.MUTED); art.add_child(art_label)
+	if e.has("ceremony"):
+		_proclamation(v, art, e)
+		return
+	var art_label := T.label("[ illustration: %s ]" % e["id"], 12, T.MUTED); art.add_child(art_label)
 	var txt := T.rich(e["text"], 16); txt.custom_minimum_size.x = 620; v.add_child(txt)
 	for i in e["options"].size():
 		var o: Dictionary = e["options"][i]
@@ -72,3 +65,45 @@ func _show_next() -> void:
 func _choose(e: Dictionary, i: int) -> void:
 	chosen.emit(e, i)
 	_show_next()
+
+
+const INK_PRINT := Color("#2b2620")
+
+
+func _serif(text: String, size: int, bold := false, col: Color = INK_PRINT) -> Label:
+	var l := T.label(text, size, col); l.add_theme_font_override("font", T.font("serif_bold" if bold else "serif"))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## A law proclaimed: the Volkskammer booklet next to a Gesetzblatt page, a tilted seal, and the button.
+## Fields of e: law_title, law_text, law_note, votes, date (set by game_main._proclaim).
+func _proclamation(v: VBoxContainer, art: PanelContainer, e: Dictionary) -> void:
+	art.queue_free()
+	var page := PanelContainer.new()
+	page.add_theme_stylebox_override("panel", T.field(Color("#f1e8d2"), Color("#c9b98f"), 22, 20))
+	v.add_child(page)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 26); page.add_child(row)
+	var book := TextureRect.new(); book.texture = T.ui_tex("volkskammer")
+	book.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; book.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	book.custom_minimum_size = Vector2(232, 331); book.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(book)
+	var col := VBoxContainer.new(); col.add_theme_constant_override("separation", 8); col.custom_minimum_size.x = 340; row.add_child(col)
+	col.add_child(_serif("GESETZBLATT", 26))
+	col.add_child(_serif("DER DEUTSCHEN DEMOKRATISCHEN REPUBLIK", 13))
+	col.add_child(_serif(str(e.get("date", "")), 13, false, Color("#6b5b45")))
+	var rule := ColorRect.new(); rule.color = INK_PRINT; rule.custom_minimum_size = Vector2(0, 2); col.add_child(rule)
+	col.add_child(_serif(str(e.get("law_title", "")), 21, true))
+	col.add_child(_serif(str(e.get("law_text", "")), 14))
+	if str(e.get("law_note", "")) != "": col.add_child(_serif(str(e["law_note"]), 13, false, Color("#6b5b45")))
+	var sp := Control.new(); sp.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(sp)
+	col.add_child(_serif(str(e.get("votes", "")), 12, false, Color("#6b5b45")))
+	# the seal sits in a plain Control so it can be tilted (containers would reset the rotation)
+	var holder := Control.new(); holder.custom_minimum_size = Vector2(0, 74); col.add_child(holder)
+	var seal := T.label("IN KRAFT", 30, T.BAD); seal.add_theme_font_override("font", T.font("head"))
+	seal.add_theme_stylebox_override("normal", T.field(Color(T.BAD, 0.05), T.BAD, 18, 4))
+	seal.position = Vector2(150, 10); seal.rotation_degrees = -9; seal.modulate = Color(1, 1, 1, 0.9)
+	holder.add_child(seal)
+	for i in e["options"].size():
+		var b := T.action_button(e["options"][i]["text"], _choose.bind(e, i), true, 0, 46)
+		var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(h); h.add_child(b)
