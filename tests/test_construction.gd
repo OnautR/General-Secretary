@@ -138,5 +138,35 @@ func _initialize() -> void:
 	for i in 3: l.advance_year()
 	check(float(l.state["resources"]["deposit_cap"].get("LAUSITZ", 1.0)) > 1.0, "mining field: extraction capacity ×%.2f" % l.state["resources"]["deposit_cap"].get("LAUSITZ", 1.0))
 	print("  Lausitz reserves %.0f → %.0f" % [dep0, l.state["resources"]["deposits"]["LAUSITZ"]])
+
+	# --- build menu: catalogue, sites per Bezirk, works targets (same rules as the command) ---
+	var m = Game.new()
+	var cat: Dictionary = m.build_catalogue()
+	check(cat["bezirk"].size() == m.reg.construction["bezirk_projects"].size() and cat["upgrade"].size() == m.reg.construction["works_actions"].size() + 1,
+		"catalogue: every Bezirk project, the works actions and installing")
+	var kids := []
+	for e in cat["works"]: kids.append(e["kombinat"])
+	check("ELECTRONICS" in kids and not ("HARDCOAL" in kids) and not ("ENERGY" in kids), "new works: no mining or energy Kombinate")
+	var el: Dictionary = {}
+	for e in cat["works"]: if e["kombinat"] == "ELECTRONICS": el = e
+	check(el["workers"] > 0.0 and el["tech"] > 0.0 and absf(el["annual"] * el["years"] - el["cost"]) < 1e-9, "new works profile: %.1fk workers, tech %.0f" % [el["workers"], el["tech"]])
+	var ms: Array = m.build_sites("mine")
+	var mine_ok := {}
+	for st in ms: mine_ok[st["bezirk"]] = st["available"]
+	check(ms.size() == m.reg.bezirke.size() and mine_ok["COT"] and not mine_ok["BER"], "mining field: only Bezirke with a deposit")
+	m.execute({"type": "build", "project": "housing", "bezirk": "DRE"})
+	var hs := {}
+	for st in m.build_sites("housing"): hs[st["bezirk"]] = st
+	check(not hs["DRE"]["available"] and hs["DRE"]["reason"] != "" and hs["DRE"]["active"] == 1 and hs["LEI"]["available"], "housing: Dresden busy, Leipzig free")
+	var es := {}
+	for st in m.build_sites("new_works", "ELECTRONICS"): es[st["bezirk"]] = st
+	check(es["DRE"]["kombinat_works"] >= 1 and es["DRE"]["available"], "new works sites count the Kombinat's existing works")
+	var tg: Array = m.build_targets("expand")
+	var agree := true
+	for t in tg: agree = agree and t["available"] == (m.build_blocker({"project": "expand", "factory": t["id"]}) == "")
+	check(tg.size() > 10 and agree, "expand targets: %d works, availability matches the command rules" % tg.size())
+	m.execute({"type": "build", "project": "expand", "factory": tg[0]["id"]})
+	var again: Dictionary = m.execute({"type": "build", "project": "expand", "factory": tg[0]["id"]})
+	check(not again["ok"] and again["error"] == m.build_blocker({"project": "expand", "factory": tg[0]["id"]}), "the command reports the menu's reason")
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

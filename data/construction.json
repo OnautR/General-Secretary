@@ -1,12 +1,12 @@
 {
- "_note": "Building & expansion, ordered per Bezirk (click a Bezirk on the map). cost in bn M (paid from the construction fund of the state budget over the build years), machine_share = part of the cost that needs domestic machines. Works actions scale with the works' capacity (cost_per_output). Underfunded projects run late and get dearer (overrun).",
+ "_note": "Building & expansion in the Bezirke (build menu: BUILD button, or a Bezirk's window). cost in bn M (paid from the construction fund of the state budget over the build years), machine_share = part of the cost that needs domestic machines. Works actions scale with the works' capacity (cost_per_output). Underfunded projects run late and get dearer (overrun).",
  "overrun_below": 0.5,
  "overrun": 0.04,
  "max_per_bezirk": 4,
  "bezirk_offset_decay": 0.03,
  "mood_decay": 0.1,
  "works_actions": [
-  {"id": "expand", "name": "Expand capacity", "icon": "build", "cost_per_output": 0.3, "min_cost": 0.3, "machine_share": 0.4, "years": 2,
+  {"id": "expand", "name": "Expand capacity", "icon": "mode_industry", "cost_per_output": 0.3, "min_cost": 0.3, "machine_share": 0.4, "years": 2,
    "effect": {"capacity": 0.1, "workers": 0.05, "wear": -4},
    "text": "New halls and lines: +10 % capacity. The extra workers come from the Bezirk's other economy."},
   {"id": "modernise", "name": "Modernise", "icon": "machines", "cost_per_output": 0.06, "min_cost": 0.08, "machine_share": 0.7, "years": 1,

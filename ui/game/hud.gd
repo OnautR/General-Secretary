@@ -4,11 +4,12 @@ extends Control
 ##   TopBar        – paper strip: menu, state budget, Western debt, date, mood | coat of arms |
 ##                   national income, plan, Moscow, Politbüro | commander's clock = game speed
 ##   LeftBar       – seven section buttons with badges and a paper hover bubble
-##   BuildRing     – paper quarter disc lower left: BUILD (build mode: click a Bezirk to build there)
+##   BuildRing     – paper quarter disc lower left: BUILD opens the build menu (what to build → where)
 ##   Hints         – round alert buttons at the bottom (shortages, demands, plan …)
 ##   Notifications – paper cards on the right under the clock
 ##   MapModes      – paper panel lower right: current mode, legend, seven mode buttons
 ##   InfoHost      – Kombinat window / Bezirk window (right of centre)
+##   BuildMenu     – catalogue of buildings, their data and where they can go; "Choose on map" = placement
 ##   ScreenHost    – modal screens (centred) and side panels (slide in from the left)
 ## Everything reads from `game` (core/game.gd) and `pol` (Politics).
 
@@ -21,6 +22,7 @@ const Legend := preload("res://ui/game/proto/legend.gd")
 const PanelScreen := preload("res://ui/game/screens/panel_screen.gd")
 const KombinatWindow := preload("res://ui/game/kombinat_window.gd")
 const BezirkWindow := preload("res://ui/game/bezirk_window.gd")
+const BuildMenu := preload("res://ui/game/build_menu.gd")
 const Industry := preload("res://core/systems/industry_system.gd")
 const TipArea := preload("res://ui/game/proto/tip_area.gd")
 const HoverCards := preload("res://ui/game/hover_cards.gd")
@@ -55,6 +57,7 @@ const MAP_BUTTONS := [
 	["Security", "mode_security", ["satisfaction"]],
 	["Construction", "build", ["construction", "wear", "western"]],
 ]
+const BUILD_MODES := ["construction", "wear", "western"]     # map modes of the Construction button
 const MODE_TITLES := {"plan": "Plan fulfilment", "output": "Industrial output", "industry": "Leading industry",
 	"tech": "Modernisation", "productivity": "Productivity", "resources": "Deposits", "energy": "Energy & fuels",
 	"pollution": "Pollution", "logistics": "Transport & supply", "population": "Population", "satisfaction": "Mood (unrest risk)",
@@ -94,7 +97,10 @@ var bubble: Control
 var bubble_title: Label
 var bubble_text: Label
 var build_button
-var build_mode := false      # BUILD pressed: a click on a Bezirk opens its build menu
+var build_menu = null       # BUILD pressed: the build menu (what to build → where)
+var placing := {}           # catalogue entry being placed on the map ("Choose on map")
+var placement_bar: Panel
+var placement_hover := ""
 var hint_row: Control
 var hint_sig := ""
 var notif_box: VBoxContainer
@@ -129,6 +135,7 @@ func setup(g, politics, mv, game_clock) -> void:
 	game.week_sampled.connect(func(_s): refresh(true))
 	game.event_raised.connect(_on_event)
 	map_view.bezirk_clicked.connect(_on_bezirk_clicked)
+	map_view.bezirk_hovered.connect(_on_bezirk_hovered)
 	clock.speed_changed.connect(func(_s): _update_clock())
 	clock.day_passed.connect(func(_d): _update_clock())
 	map_view.set_mode("plan")      # prototype default: plan fulfilment
@@ -373,8 +380,8 @@ func _build_ring() -> void:
 	var ring := BuildRing.new(); add_child(ring)
 	ring.anchor_top = 1.0; ring.anchor_bottom = 1.0; ring.offset_top = -BuildRing.R; ring.offset_bottom = 0
 	ring.offset_left = 0; ring.offset_right = BuildRing.R
-	build_button = _frame_button("round116", "round116_on", "build", 72, toggle_build_mode,
-		"Build mode: click a Bezirk on the map to build there\n(housing, railways, new works, expansions, Western machinery)")
+	build_button = _frame_button("round116", "round116_on", "build", 72, toggle_build_menu,
+		"Build: choose a building, then where it goes\n(new works, housing, railways, power stations, upgrades of works)")
 	_at(ring, build_button, Vector2(20, 38), Vector2(128, 128))
 	var lbl := T.head("BUILD", 16, T.BAND); lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_constant_override("outline_size", 0)
@@ -560,25 +567,114 @@ func show_region(region_id: String) -> void:
 
 
 func _on_bezirk_clicked(bezirk_id: String) -> void:
-	show_bezirk(bezirk_id, BezirkWindow.TAB_BUILD if build_mode else BezirkWindow.TAB_OVERVIEW)
+	if not placing.is_empty(): _place(bezirk_id)
+	elif build_menu != null: build_menu.focus_bezirk(bezirk_id)
+	else: show_bezirk(bezirk_id)
 
 
-## BUILD: switches the map to the construction view; a click on a Bezirk opens its build menu.
-func toggle_build_mode() -> void:
-	build_mode = not build_mode
-	build_button.active = build_mode
-	if build_mode:
-		close_screen(); close_side()
-		set_map_mode("construction")
-		notify("Build mode", "Click a Bezirk on the map to build there", "info")
-	elif map_view.mode_id in ["construction", "wear", "western"]:
-		set_map_mode("plan")
+# ======================= build menu & placement =======================
+## BUILD: opens the build menu with the construction map; again (or Esc) closes it.
+func toggle_build_menu() -> void:
+	if build_menu != null: close_build_menu()
+	else: open_build_menu()
+
+
+## key: catalogue entry to show ("housing", "new_works:ELECTRONICS", "modernise" …).
+func open_build_menu(key: String = "") -> void:
+	close_screen(); close_side(); close_info()
+	if build_menu == null:
+		build_menu = BuildMenu.new()
+		build_menu.closed.connect(close_build_menu)
+		add_child(build_menu); move_child(build_menu, info_host.get_index())
+		build_menu.setup(self, key)
+	elif key != "": build_menu.select(key)
+	build_button.active = true
+	if map_view.mode_id not in BUILD_MODES: set_map_mode("construction")
+
+
+func close_build_menu() -> void:
+	end_placement()
+	if build_menu != null:
+		build_menu.queue_free(); build_menu = null
+	build_button.active = false
+	if map_view.mode_id in BUILD_MODES:
 		mode_button_index = 0
-		refresh()
+		set_map_mode("plan")
+
+
+## "Choose on map": hides the menu, tints the Bezirke (green = can start there) and builds on a click.
+func begin_placement(entry: Dictionary) -> void:
+	end_placement()
+	placing = entry; placement_hover = ""
+	if build_menu != null: build_menu.visible = false
+	var p := Panel.new(); add_child(p); placement_bar = p
+	p.add_theme_stylebox_override("panel", PaperBox.new(0))
+	p.anchor_left = 0.5; p.anchor_right = 0.5
+	p.offset_left = -340; p.offset_right = 340; p.offset_top = 190; p.offset_bottom = 290
+	_at(p, BuildMenu.entry_icon(entry, 60), Vector2(18, 20), Vector2(60, 60))
+	var cancel := T.action_button("Cancel", end_placement, false, 110, 40)
+	cancel.tooltip_text = "Back to the build menu (Esc)"; cancel.focus_mode = Control.FOCUS_NONE
+	_at(p, cancel, Vector2(552, 30), Vector2(110, 40))
+	_update_placement()
+
+
+func end_placement() -> void:
+	if placing.is_empty(): return
+	placing = {}
+	if placement_bar != null:
+		placement_bar.queue_free(); placement_bar = null
+	map_view.set_highlight({})
+	if build_menu != null:
+		build_menu.visible = true; build_menu.refresh()
+
+
+## Colours the Bezirke and writes the banner: what is placed, and the Bezirk under the mouse.
+func _update_placement() -> void:
+	var sites := {}
+	var colors := {}
+	var n := 0
+	for r in game.build_sites(placing["project"], placing.get("kombinat", "")):
+		sites[r["bezirk"]] = r
+		colors[r["bezirk"]] = Color("#3f9a2c") if r["available"] else Color("#8c8273")
+		if r["available"]: n += 1
+	map_view.set_highlight(colors)
+	for c in placement_bar.get_children():
+		if c.has_meta("line"): c.queue_free()
+	var t := T.head("Place: " + placing["name"], 20, T.BAND); t.set_meta("line", true); t.clip_text = true
+	_at(placement_bar, t, Vector2(92, 12), Vector2(450, 28))
+	var cost := "%.1f bn M, %d year%s" % [placing["cost"], placing["years"], "" if int(placing["years"]) == 1 else "s"]
+	var l := T.label("Click a green Bezirk · %d of %d possible · %s" % [n, sites.size(), cost], 14, T.MUTED); l.set_meta("line", true)
+	_at(placement_bar, l, Vector2(92, 42), Vector2(450, 20))
+	var h := T.label("", 14, T.INK); h.set_meta("line", true)
+	if sites.has(placement_hover):
+		var r: Dictionary = sites[placement_hover]
+		h.text = "%s – %s" % [r["name"], "click to build here" if r["available"] else r["reason"]]
+		h.add_theme_color_override("font_color", T.GOOD if r["available"] else T.BAD)
+		h.add_theme_font_override("font", T.font("bold"))
+	_at(placement_bar, h, Vector2(92, 64), Vector2(450, 20))
+
+
+func _on_bezirk_hovered(bezirk_id: String) -> void:
+	if placing.is_empty(): return
+	placement_hover = bezirk_id
+	_update_placement()
+
+
+func _place(bezirk_id: String) -> void:
+	var cmd := {"type": "build", "project": placing["project"], "bezirk": bezirk_id}
+	if placing.has("kombinat"): cmd["kombinat"] = placing["kombinat"]
+	var r: Dictionary = game.execute(cmd)
+	if not r["ok"]:
+		notify("Not possible", str(r.get("error", "")), "bad"); return
+	notify("%s started" % placing["name"], game.reg.bezirk(bezirk_id)["name"], "good")
+	end_placement()
+	if build_menu != null: build_menu.focus_bezirk(bezirk_id)
+	refresh()
 
 
 func open(id: String, page: String = "") -> void:
 	bubble.visible = false
+	if build_menu != null: close_build_menu()
 	for s in SCREENS:
 		if s[0] == id and s[4] == "side":
 			open_side(id, s, page)
@@ -604,6 +700,7 @@ func open(id: String, page: String = "") -> void:
 ## Side panels slide in next to the left bar; the map stays usable. Same button again closes.
 func open_side(id: String, s: Array, page: String = "") -> void:
 	close_screen()
+	if build_menu != null: close_build_menu()
 	var same: bool = side_id == id and (page == "" or side_panel.current == page)
 	close_side()
 	if same:
@@ -677,9 +774,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: clock.set_speed(2); return
 			KEY_3: clock.set_speed(3); return
 	if event.is_action_pressed("ui_cancel"):
-		if open_screen != null: close_screen()
+		if not placing.is_empty(): end_placement()
+		elif open_screen != null: close_screen()
 		elif info_window != null: close_info()
-		elif build_mode: toggle_build_mode()
+		elif build_menu != null: close_build_menu()
 		elif side_panel != null: close_side()
 		else: open_settings()
 
@@ -784,14 +882,15 @@ func refresh(weekly: bool = false) -> void:
 	mode_info.tooltip_text = mode_title.text + "\n" + T.Help.MAP_MODES.get(map_view.mode_id, "")
 	legend.set_legend(md["legend"])
 	_update_active()
-	for w in [open_screen, side_panel, info_window]:
-		if w == null: continue
+	if not placing.is_empty(): _update_placement()
+	for w in [open_screen, side_panel, info_window, build_menu]:
+		if w == null or not w.visible: continue
 		if weekly and _under_mouse(w): w.set_meta("stale", true)
 		else: w.set_meta("stale", false); w.refresh()
 
 
 func _process(_delta: float) -> void:
-	for w in [open_screen, side_panel, info_window]:
+	for w in [open_screen, side_panel, info_window, build_menu]:
 		if w != null and w.get_meta("stale", false) and not _under_mouse(w):
 			w.set_meta("stale", false); w.refresh()
 

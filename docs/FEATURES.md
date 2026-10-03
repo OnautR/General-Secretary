@@ -70,8 +70,9 @@ Extension ideas: link the oil re-export module to the oil balance; energy (elect
 resource; transport capacity per region.
 
 ## Industry actions
-All building is ordered per Bezirk and paid from the construction fund of the state budget
-(`build` command, `data/construction.json`): expand, modernise, general overhaul, install stockpiled
+All building happens in a Bezirk and is paid from the construction fund of the state budget
+(`build` command, `data/construction.json`). The build menu (BUILD button) lists every building with its data and
+where it can go: expand, modernise, general overhaul, install stockpiled
 machines, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
 mining field). Western machinery packages are ordered per works (`order_machinery`). Costs, effects,
 funding and overrun: `docs/ECONOMY.md`.

@@ -1,6 +1,6 @@
 extends SceneTree
 ## HUD after the UI prototype: every button, window and tab opens; map buttons cycle;
-## Kombinat window starts an expansion and shows its progress; Bezirk window tabs, build mode,
+## Kombinat window starts an expansion and shows its progress; Bezirk window tabs, build menu & placement,
 ## Western machinery orders, Economy pages and Industry tabs build; notifications stay capped.
 ## Run:  godot --headless --path . -s tests/test_hud.gd
 
@@ -70,18 +70,49 @@ func _initialize() -> void:
 	check(main.game.machinery_view()["orders"].size() == 1, "ordered from the Bezirk window")
 	bw.tab = BW.TAB_PROJECTS; bw.refresh(); await process_frame
 	check(bw.get_child_count() > 5, "Projects tab lists the estate and the order")
-	# build mode: BUILD switches to the construction map, a Bezirk click opens the Build tab
+	# build menu: BUILD opens it on the construction map; choose a building, then where
 	hud.close_info()
-	hud.toggle_build_mode(); await process_frame
-	check(hud.build_mode and hud.map_view.mode_id == "construction", "BUILD: build mode with the construction map")
+	hud.toggle_build_menu(); await process_frame
+	var bm = hud.build_menu
+	check(bm != null and hud.build_button.active and hud.map_view.mode_id == "construction", "BUILD: build menu with the construction map")
+	for g in bm.GROUPS:
+		bm.group = g[0]; bm.refresh(); await process_frame
+		check(bm.list_scroll.get_child(0).get_child_count() > 2 and bm.where_scroll.get_child(0).get_child_count() > 10, "build menu group %s: catalogue and where-list" % g[1])
+	bm.select("supply"); await process_frame
+	check(bm.group == "bezirk" and bm.selected()["key"] == "supply", "select a building by its key")
+	var n1: int = main.game.state["projects"].size()
+	bm._build(bm.selected(), {"bezirk": "ROS"}, "Rostock"); await process_frame
+	check(main.game.state["projects"].size() == n1 + 1, "Build in a Bezirk row starts the Kaufhalle in Rostock")
+	var ros := {}
+	for r in main.game.build_sites("supply"): if r["bezirk"] == "ROS": ros = r
+	check(not ros["available"], "Rostock is now listed as busy")
+	bm.select("modernise"); await process_frame
+	var tg: Dictionary = main.game.build_targets("modernise")[0]
+	bm._build(bm.selected(), {"factory": tg["id"]}, tg["name"]); await process_frame
+	check(main.game.state["projects"].size() == n1 + 2, "Build in a works row starts the modernisation of %s" % tg["name"])
 	hud._on_bezirk_clicked("KMS"); await process_frame
-	check(hud.info_window != null and hud.info_window.bz == "KMS" and hud.info_window.tab == BW.TAB_BUILD, "a click on a Bezirk opens its Build tab")
-	hud.close_info()
-	hud.toggle_build_mode(); await process_frame
-	check(not hud.build_mode and hud.map_view.mode_id == "plan", "BUILD again: back to the plan map")
+	check(hud.info_window == null and bm.sel_bezirk == "KMS", "a map click while the menu is open picks the Bezirk in the list")
+	# placement: "Choose on map" hides the menu, tints the Bezirke, a click builds
+	bm.select("new_works:ELECTRONICS"); await process_frame
+	hud.begin_placement(bm.selected()); await process_frame
+	check(not bm.visible and hud.placement_bar != null and hud.map_view.highlight.size() == main.game.reg.bezirke.size(), "Choose on map: Bezirke tinted, banner shown")
+	hud._on_bezirk_hovered("ERF"); await process_frame
+	hud._on_bezirk_clicked("ERF"); await process_frame
+	var founded := false
+	for prj in main.game.state["projects"]: founded = founded or (prj["type"] == "new_works" and prj["bezirk"] == "ERF")
+	check(founded and hud.placing.is_empty() and bm.visible and hud.map_view.highlight.is_empty(), "a click builds the new works in Erfurt and returns to the menu")
+	hud.begin_placement(bm.selected()); await process_frame
+	hud.end_placement(); await process_frame
+	check(hud.placing.is_empty() and bm.visible, "Cancel / Esc leaves placement")
+	hud.toggle_build_menu(); await process_frame
+	check(hud.build_menu == null and not hud.build_button.active and hud.map_view.mode_id == "plan", "BUILD again: menu closed, back to the plan map")
 	hud._on_bezirk_clicked("KMS"); await process_frame
-	check(hud.info_window.tab == BW.TAB_OVERVIEW, "outside build mode a click opens the Overview")
+	check(hud.info_window != null and hud.info_window.tab == BW.TAB_OVERVIEW, "without the menu a click opens the Bezirk window")
 	hud.close_info()
+	hud.open_build_menu("housing"); await process_frame
+	hud.open("economy", "construction"); await process_frame
+	check(hud.build_menu == null, "opening a screen closes the build menu")
+	hud.close_screen()
 	# Economy screen: every page builds
 	hud.open("economy"); await process_frame
 	var eco = hud.open_screen
