@@ -235,6 +235,11 @@ func works_cost(factory_id: String, action_id: String) -> Dictionary:
 	return Construction.works_cost(state, reg, factory_id, action_id)
 ## Build menu of a Bezirk: Bezirk projects, works actions, new works, projects under way.
 func bezirk_options(bezirk_id: String) -> Dictionary: return Construction.bezirk_options(state, reg, bezirk_id)
+## Build menu: every building (grouped works / bezirk / upgrade), where it can go, and why not.
+func build_catalogue() -> Dictionary: return Construction.catalogue(state, reg)
+func build_sites(project: String, kombinat: String = "") -> Array: return Construction.sites(state, reg, project, kombinat)
+func build_targets(action: String, origin: String = "best") -> Array: return Construction.works_targets(state, reg, action, origin)
+func build_blocker(cmd: Dictionary) -> String: return Construction.blocker(state, reg, cmd)
 func bezirk_metrics() -> Dictionary: return Industry.bezirk_metrics(state, reg)
 func construction_view() -> Array: return Construction.view(state, reg)
 func project_progress(pr: Dictionary) -> float: return Construction.progress(state, pr)

@@ -67,10 +67,7 @@ static func bezirk_options(st: Dictionary, reg, bezirk: String) -> Dictionary:
 	var full: bool = active.size() >= int(reg.construction["max_per_bezirk"])
 	var projects := []
 	for bp in reg.construction["bezirk_projects"]:
-		var why := ""
-		if full: why = "Too many projects in this Bezirk"
-		elif _busy(st, bezirk, bp["id"]): why = "Already under way"
-		elif bp.get("needs_deposit", false) and deposit_in(reg, bezirk).is_empty(): why = "No deposit in this Bezirk"
+		var why := blocker(st, reg, {"project": bp["id"], "bezirk": bezirk})
 		var e: Dictionary = bp.duplicate()
 		e["available"] = why == ""; e["reason"] = why
 		if bp.get("needs_deposit", false) and not deposit_in(reg, bezirk).is_empty(): e["deposit"] = deposit_in(reg, bezirk)["name"]
@@ -81,11 +78,101 @@ static func bezirk_options(st: Dictionary, reg, bezirk: String) -> Dictionary:
 		var acts := []
 		for a in reg.construction["works_actions"]:
 			var c := works_cost(st, reg, fd["id"], a["id"])
+			var why := blocker(st, reg, {"project": a["id"], "factory": fd["id"]})
 			acts.append({"id": a["id"], "name": a["name"], "text": a["text"], "cost": c["cost"], "machines": c["machines"], "years": c["years"],
-				"available": not full and not _busy(st, fd["id"], a["id"]), "reason": "Too many projects in this Bezirk" if full else ("Already under way" if _busy(st, fd["id"], a["id"]) else "")})
+				"available": why == "", "reason": why})
 		works.append({"id": fd["id"], "name": fd["name"], "kombinat": fd["kombinat"], "good": fd["good"], "actions": acts})
 	return {"bezirk": bezirk, "active": active, "max": int(reg.construction["max_per_bezirk"]), "full": full,
 		"projects": projects, "works": works, "new_works": new_works_options(reg), "new_works_text": reg.construction["new_works"]["text"]}
+
+
+## What a new works of a Kombinat would be like: {tech, workers (thousand), pollution}.
+## Technology = the Kombinat's average + tech_bonus; 10 % more productive than its works today.
+static func new_works_profile(st: Dictionary, reg, kombinat_id: String) -> Dictionary:
+	var nw: Dictionary = reg.construction["new_works"]
+	var out := 0.0; var wk := 0.0; var tech_w := 0.0; var pol := 0.0; var n := 0
+	for fd in Industry.works(st, reg):
+		if fd["kombinat"] != kombinat_id: continue
+		var f: Dictionary = st["factories"][fd["id"]]
+		out += float(f["output"]); wk += Industry.workers(st, reg, fd["id"]); tech_w += float(f["output"]) * float(f["tech"])
+		pol += float(fd["pollution"]); n += 1
+	var tech: float = (tech_w / maxf(out, 1e-9) if out > 0.0 else float(st["macro"]["MG"])) + float(nw["tech_bonus"])
+	var workers: float = float(nw["capacity"]) / maxf(out / maxf(wk, 1e-9), 1e-9) * 0.9
+	return {"tech": tech, "workers": workers, "pollution": round(pol / maxi(n, 1)), "wear": float(nw["wear"])}
+
+
+## The build menu's catalogue, grouped:
+##   works   – a new works for every Kombinat that may found one (with its expected profile)
+##   bezirk  – Bezirk projects
+##   upgrade – works actions (cost scales with the works) and installing stockpiled machines
+static func catalogue(st: Dictionary, reg) -> Dictionary:
+	var c: Dictionary = reg.construction
+	var works := []
+	for o in new_works_options(reg):
+		var k: Dictionary = reg.kombinat(o["kombinat"])
+		var e: Dictionary = o.duplicate()
+		e.merge({"key": "new_works:" + o["kombinat"], "project": "new_works", "sector": k["sector"], "text": c["new_works"]["text"],
+			"annual": float(o["cost"]) / float(o["years"]), "machine_share": float(c["new_works"]["machine_share"])}, true)
+		e.merge(new_works_profile(st, reg, o["kombinat"]), true)
+		works.append(e)
+	var bezirk := []
+	for bp in c["bezirk_projects"]:
+		var e: Dictionary = bp.duplicate()
+		e.merge({"key": bp["id"], "project": bp["id"], "machines": float(bp["cost"]) * float(bp["machine_share"]),
+			"annual": float(bp["cost"]) / float(bp["years"])}, true)
+		bezirk.append(e)
+	var upgrade := []
+	for a in c["works_actions"]:
+		var e: Dictionary = a.duplicate()
+		e.merge({"key": a["id"], "project": a["id"], "per_works": true}, true)
+		upgrade.append(e)
+	var ins: Dictionary = c["install_stock"].duplicate()
+	ins.merge({"key": "install", "project": "install", "icon": "machines", "per_works": true, "machine_share": 1.0}, true)
+	upgrade.append(ins)
+	return {"works": works, "bezirk": bezirk, "upgrade": upgrade}
+
+
+## Where a Bezirk building (Bezirk project or new works) can go: one row per Bezirk with the
+## figures that matter for the choice and whether it can start there now.
+static func sites(st: Dictionary, reg, project: String, kombinat: String = "") -> Array:
+	var bm := Industry.bezirk_metrics(st, reg)
+	var out := []
+	for b in reg.bezirke:
+		var m: Dictionary = bm[b["id"]]
+		var why := blocker(st, reg, {"project": project, "bezirk": b["id"], "kombinat": kombinat})
+		var same := 0
+		for fd in Industry.works(st, reg):
+			if fd["bezirk"] == b["id"] and fd["kombinat"] == kombinat: same += 1
+		var under_way := []
+		for pr in active_in(st, b["id"]): under_way.append(pr["name"])
+		var dep := deposit_in(reg, b["id"])
+		out.append({"bezirk": b["id"], "name": b["name"], "region": b["region"], "available": why == "", "reason": why,
+			"active": under_way.size(), "max": int(reg.construction["max_per_bezirk"]), "under_way": under_way,
+			"logistics": m["logistics"], "pollution": m["pollution"], "satisfaction": m["satisfaction"], "population": m["population"],
+			"flats": m["flats"], "output": m["output"], "tech": m["tech"], "wear": m["wear"], "kombinat_works": same,
+			"labour": Industry.workers(st, reg, "REST_" + b["region"]) if st["factories"].has("REST_" + b["region"]) else 0.0,
+			"deposit": dep.get("name", ""), "deposit_resource": dep.get("resource", "")})
+	return out
+
+
+## Works an upgrade (expand / modernise / overhaul / install) can be ordered for, with their state,
+## the cost at that works and whether it can start now.
+static func works_targets(st: Dictionary, reg, action: String, origin: String = "best") -> Array:
+	var out := []
+	for fd in Industry.works(st, reg):
+		if not fd["upgradable"] or fd["good"] == null: continue
+		var f: Dictionary = st["factories"][fd["id"]]
+		var c := works_cost(st, reg, fd["id"], action)
+		var why := blocker(st, reg, {"project": action, "factory": fd["id"], "origin": origin})
+		var busy := []
+		for pr in st["projects"]:
+			if pr["target"] == fd["id"]: busy.append(pr["name"])
+		out.append({"id": fd["id"], "name": fd["name"], "kombinat": fd["kombinat"], "kombinat_name": reg.kombinat(fd["kombinat"]).get("name", ""),
+			"good": fd["good"], "bezirk": fd["bezirk"], "bezirk_name": reg.bezirk(fd["bezirk"])["name"],
+			"capacity": f["output"], "output": f["actual"], "tech": f["tech"], "wear": f["wear"], "western": f.get("western", []).size(),
+			"shortfall": 1.0 - float(f["actual"]) / maxf(float(f["output"]), 1e-9), "shortfall_reason": Industry.shortfall_reason(st, fd),
+			"cost": c["cost"], "machines": c["machines"], "years": c["years"], "busy": busy, "available": why == "", "reason": why})
+	return out
 
 
 static func active_in(st: Dictionary, bezirk: String) -> Array:
@@ -103,28 +190,55 @@ static func _busy(st: Dictionary, target: String, type_id: String) -> bool:
 
 # ---------------- commands ----------------
 
+## Why a build command cannot start now ("" = it can). start() and the build menu share these rules.
+static func blocker(st: Dictionary, reg, cmd: Dictionary) -> String:
+	var type_id: String = cmd.get("project", "")
+	var c: Dictionary = reg.construction
+	if type_id in ["expand", "modernise", "overhaul", "install"]:
+		var fid: String = cmd.get("factory", "")
+		var fd := Industry.work_def(st, reg, fid)
+		if fd.is_empty(): return "Unknown works"
+		if not fd["upgradable"]: return "This unit cannot be upgraded"
+		if _busy(st, fid, type_id): return "Already under way"
+		if active_in(st, fd["bezirk"]).size() >= int(c["max_per_bezirk"]): return "Too many projects in Bezirk %s" % reg.bezirk(fd["bezirk"])["name"]
+		if type_id == "install":
+			var need: float = works_cost(st, reg, fid, "install")["machines"]
+			if not Stock.can_take_machines(st, reg, need, cmd.get("origin", "best")):
+				return "Not enough machines in the stockpile (need %.2f bn M)" % need
+		return ""
+	var bz: String = cmd.get("bezirk", "")
+	if type_id == "new_works":
+		var ok := false
+		for o in new_works_options(reg): ok = ok or o["kombinat"] == cmd.get("kombinat", "")
+		if not ok: return "This Kombinat cannot build new works"
+		if reg.bezirk(bz).is_empty(): return "Unknown Bezirk"
+	else:
+		var bp: Dictionary = reg.bezirk_project(type_id)
+		if bp.is_empty(): return "Unknown project " + type_id
+		if reg.bezirk(bz).is_empty(): return "Unknown Bezirk"
+		if _busy(st, bz, type_id): return "Already under way"
+		if bp.get("needs_deposit", false) and deposit_in(reg, bz).is_empty(): return "No deposit in this Bezirk"
+	if active_in(st, bz).size() >= int(c["max_per_bezirk"]): return "Too many projects in this Bezirk"
+	return ""
+
+
 ## Command "build": {project, factory?, bezirk?, kombinat?, origin?}
 ##   project = expand | modernise | overhaul | install  (needs factory)
 ##           = new_works (needs bezirk + kombinat)
 ##           = a Bezirk project id (needs bezirk)
 static func start(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
+	var why := blocker(st, reg, cmd)
+	if why != "": return {"ok": false, "error": why}
 	var type_id: String = cmd.get("project", "")
 	var pr := {"id": st["next_id"], "type": type_id, "paid": 0.0, "start": now(st), "rate": 0.0, "overrun": 0.0}
 	var c: Dictionary = reg.construction
 	if type_id in ["expand", "modernise", "overhaul", "install"]:
 		var fid: String = cmd.get("factory", "")
 		var fd := Industry.work_def(st, reg, fid)
-		if fd.is_empty(): return {"ok": false, "error": "Unknown works"}
-		if not fd["upgradable"]: return {"ok": false, "error": "This unit cannot be upgraded"}
-		if _busy(st, fid, type_id): return {"ok": false, "error": "Already in progress"}
-		if active_in(st, fd["bezirk"]).size() >= int(c["max_per_bezirk"]): return {"ok": false, "error": "Too many projects in Bezirk %s" % reg.bezirk(fd["bezirk"])["name"]}
 		var cost := works_cost(st, reg, fid, type_id)
 		pr.merge({"kind": "works", "target": fid, "bezirk": fd["bezirk"], "cost": cost["cost"], "years": cost["years"]}, true)
 		if type_id == "install":
-			var origin: String = cmd.get("origin", "best")
-			if not Stock.can_take_machines(st, reg, cost["machines"], origin):
-				return {"ok": false, "error": "Not enough machines in the stockpile (need %.2f bn M)" % cost["machines"]}
-			var weighted: float = Stock.take_machines(st, reg, cost["machines"], origin)
+			var weighted: float = Stock.take_machines(st, reg, cost["machines"], cmd.get("origin", "best"))
 			var ins: Dictionary = c["install_stock"]
 			pr["name"] = ins["name"]; pr["kind"] = "install"; pr["machine_share"] = 0.0
 			pr["done_year"] = int(st["year"]) + int(ins["years"])
@@ -133,24 +247,14 @@ static func start(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 			var a: Dictionary = reg.works_action(type_id)
 			pr["name"] = a["name"]; pr["machine_share"] = float(a["machine_share"])
 	elif type_id == "new_works":
-		var bz: String = cmd.get("bezirk", "")
-		var k: Dictionary = reg.kombinat(cmd.get("kombinat", ""))
-		if reg.bezirk(bz).is_empty(): return {"ok": false, "error": "Unknown Bezirk"}
-		var ok := false
-		for o in new_works_options(reg): ok = ok or o["kombinat"] == k.get("id", "")
-		if not ok: return {"ok": false, "error": "This Kombinat cannot build new works"}
-		if active_in(st, bz).size() >= int(c["max_per_bezirk"]): return {"ok": false, "error": "Too many projects in this Bezirk"}
+		var bz: String = cmd["bezirk"]
+		var k: Dictionary = reg.kombinat(cmd["kombinat"])
 		var nw: Dictionary = c["new_works"]
 		pr.merge({"kind": "new_works", "target": k["id"], "bezirk": bz, "name": "New works: " + k["name"],
 			"cost": float(nw["capacity"]) * float(nw["cost_per_capacity"]), "years": int(nw["years"]), "machine_share": float(nw["machine_share"])}, true)
 	else:
 		var bp: Dictionary = reg.bezirk_project(type_id)
-		if bp.is_empty(): return {"ok": false, "error": "Unknown project " + type_id}
-		var bz: String = cmd.get("bezirk", "")
-		if reg.bezirk(bz).is_empty(): return {"ok": false, "error": "Unknown Bezirk"}
-		if _busy(st, bz, type_id): return {"ok": false, "error": "Already in progress"}
-		if active_in(st, bz).size() >= int(c["max_per_bezirk"]): return {"ok": false, "error": "Too many projects in this Bezirk"}
-		if bp.get("needs_deposit", false) and deposit_in(reg, bz).is_empty(): return {"ok": false, "error": "No deposit in this Bezirk"}
+		var bz: String = cmd["bezirk"]
 		pr.merge({"kind": "bezirk", "target": bz, "bezirk": bz, "name": bp["name"], "cost": float(bp["cost"]),
 			"years": int(bp["years"]), "machine_share": float(bp["machine_share"])}, true)
 	st["next_id"] = int(st["next_id"]) + 1
@@ -288,14 +392,9 @@ static func _found_works(st: Dictionary, reg, kombinat_id: String, bezirk: Strin
 	var k: Dictionary = reg.kombinat(kombinat_id)
 	var nw: Dictionary = reg.construction["new_works"]
 	var cap: float = nw["capacity"]
-	var out := 0.0; var wk := 0.0; var tech_w := 0.0; var pol := 0.0; var n := 0
-	for fd in Industry.works(st, reg):
-		if fd["kombinat"] != kombinat_id: continue
-		var f: Dictionary = st["factories"][fd["id"]]
-		out += float(f["output"]); wk += Industry.workers(st, reg, fd["id"]); tech_w += float(f["output"]) * float(f["tech"])
-		pol += float(fd["pollution"]); n += 1
-	var tech: float = (tech_w / maxf(out, 1e-9) if out > 0.0 else float(st["macro"]["MG"])) + float(nw["tech_bonus"])
-	var workers: float = cap / maxf(out / maxf(wk, 1e-9), 1e-9) * 0.9     # new plant: 10 % more productive
+	var prof := new_works_profile(st, reg, kombinat_id)
+	var tech: float = prof["tech"]
+	var workers: float = prof["workers"]      # new plant: 10 % more productive
 	var bz: Dictionary = reg.bezirk(bezirk)
 	var id := "NEW_%d" % int(st["next_id"]); st["next_id"] = int(st["next_id"]) + 1
 	var count := 0
@@ -304,7 +403,7 @@ static func _found_works(st: Dictionary, reg, kombinat_id: String, bezirk: Strin
 	var coords := [float(bz["centroid"][0]) + 0.12 * (count % 3 - 1), float(bz["centroid"][1]) - 0.08 * (1.0 + floorf(count / 3.0))]
 	var def := {"id": id, "name": "%s works %s" % [k["name"].split(" ")[0], bz["name"]], "kombinat": kombinat_id, "bezirk": bezirk,
 		"region": bz["region"], "good": k["good"], "output_start": cap, "workers": workers, "coords": coords,
-		"pollution": round(pol / maxi(n, 1)), "upgradable": true, "extracts": {}, "deposit": null}
+		"pollution": prof["pollution"], "upgradable": true, "extracts": {}, "deposit": null}
 	st["works_extra"].append(def)
 	st["factories"][id] = {"output": cap, "actual": cap, "actual_prev": cap, "tech": tech, "tech_prev": tech, "wear": float(nw["wear"]), "workers": workers, "western": []}
 	_take_labour(st, reg, bz["region"], workers)

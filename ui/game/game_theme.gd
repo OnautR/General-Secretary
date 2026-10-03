@@ -166,10 +166,10 @@ static func icon(name: String, size: int = 28) -> TextureRect:
 	return t
 
 
-## Prototype picture (art/ui/<name>.png) or symbol (art/ui/icons/<name>.png).
+## Prototype picture (art/ui/<name>.png) or symbol (art/ui/icons/<name>.png), else the badge icon (art/icons/<name>.svg).
 ## Symbols with an outline (game-icons) are drawn 544/512 larger, as in the prototype.
 static func ui_tex(name: String) -> Texture2D:
-	for p in ["res://art/ui/%s.png" % name, "res://art/ui/%s.jpg" % name, "res://art/ui/icons/%s.png" % name]:
+	for p in ["res://art/ui/%s.png" % name, "res://art/ui/%s.jpg" % name, "res://art/ui/icons/%s.png" % name, "res://art/icons/%s.svg" % name]:
 		if ResourceLoader.exists(p): return load(p)
 	return null
 

@@ -88,7 +88,9 @@ The snapshot in `macro` (and `history`) keeps every line: `rev_lines`, `exp_line
 their ranges plus this year's estimate of every line – the Economy screen shows changes at once.
 
 ## Construction (`data/construction.json`, command `build`)
-Ordered per Bezirk (click a Bezirk on the map, or BUILD → click). At most 4 projects per Bezirk, one of each kind.
+Ordered from the build menu (BUILD: choose the building, then the Bezirk or works – in a list or on the map) or from a
+Bezirk's window (click it on the map). At most 4 projects per Bezirk, one of each kind. `ConstructionSystem.blocker`
+holds these rules for the command and the menu alike.
 
 ```
 {"type": "build", "project": "expand" | "modernise" | "overhaul", "factory": id}
