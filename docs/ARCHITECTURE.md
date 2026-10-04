@@ -99,7 +99,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `buy` | `market`, `good`, `amount` | buys into state stock; pays VM (reserves → debt) or XTR (clearing) |
 | `sell` | `market`, `good`, `amount`, `source` = stock/production | sells from stock, or consumer goods from this year's production |
 | `release_raw` | `amount` | raw materials from stock ease this year's bottlenecks |
-| `build` | `project`, plus `factory` (expand/modernise/overhaul/install, `origin` for install) or `bezirk` (+ `kombinat` for new_works) | starts a building project, paid from the construction fund |
+| `build` | `project`, plus `factory` (expand/modernise/overhaul; `stock: false` keeps modernise off the stockpile; `install` + `origin` kept for scripts) or `bezirk` (+ `kombinat` for new_works) | starts a building project, paid from the construction fund (modernise: from the machine stockpile when it suffices) |
 | `prioritise_project` | `id` | moves a project to the front of the funding queue |
 | `cancel_project` | `id` | stops a project; money already paid is lost |
 | `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |

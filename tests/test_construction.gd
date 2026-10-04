@@ -70,6 +70,7 @@ func _initialize() -> void:
 
 	# --- works actions ---
 	var w = Game.new(); var ref = Game.new()
+	for org in w.state["stock"]["MACH"]: w.state["stock"]["MACH"][org] = 0.0
 	check(w.execute({"type": "build", "project": "expand", "factory": "EKO"})["ok"], "expand EKO Eisenhüttenstadt")
 	check(not w.execute({"type": "build", "project": "expand", "factory": "EKO"})["ok"], "no second identical project")
 	check(not w.execute({"type": "build", "project": "expand", "factory": "REST_SAX"})["ok"], "the residual economy cannot be expanded")
@@ -101,6 +102,21 @@ func _initialize() -> void:
 	var sref = Game.new()
 	s.advance_year(); sref.advance_year()
 	check(_project(s, "install", "ZEISS").is_empty() and s.state["factories"]["ZEISS"]["tech"] > sref.state["factories"]["ZEISS"]["tech"] + pz * 0.9, "installed after one year")
+
+	# --- modernise uses the stockpile when it covers the need, otherwise the fund ---
+	var u = Game.new()
+	for org in u.state["stock"]["MACH"]: u.state["stock"]["MACH"][org] = 0.0
+	u.state["stock"]["MACH"]["EAST"] = 3.0
+	var mz: Dictionary = u.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})
+	check(mz["ok"] and mz["project"]["kind"] == "install" and float(mz["project"]["cost"]) == 0.0 and u.state["stock"]["MACH"]["EAST"] < 3.0, "modernise with a full stockpile: machines installed, no money")
+	check(not u.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})["ok"], "no second modernisation of the same works")
+	u.state["stock"]["MACH"]["EAST"] = 0.0
+	var mf: Dictionary = u.execute({"type": "build", "project": "modernise", "factory": "MANSFELD"})
+	check(mf["ok"] and mf["project"]["kind"] == "works" and float(mf["project"]["cost"]) > 0.0, "empty stockpile: paid from the fund")
+	var stocked := false
+	u.state["stock"]["MACH"]["EAST"] = 3.0
+	for t in u.build_targets("modernise"): stocked = stocked or (t["id"] == "LEUNA" and t["stock"] and float(t["cost"]) == 0.0)
+	check(stocked, "the build menu shows which works the stockpile covers")
 
 	# --- new works ---
 	var n = Game.new(); var nref = Game.new()
@@ -142,8 +158,8 @@ func _initialize() -> void:
 	# --- build menu: catalogue, sites per Bezirk, works targets (same rules as the command) ---
 	var m = Game.new()
 	var cat: Dictionary = m.build_catalogue()
-	check(cat["bezirk"].size() == m.reg.construction["bezirk_projects"].size() and cat["upgrade"].size() == m.reg.construction["works_actions"].size() + 1,
-		"catalogue: every Bezirk project, the works actions and installing")
+	check(cat["bezirk"].size() == m.reg.construction["bezirk_projects"].size() and cat["upgrade"].size() == m.reg.construction["works_actions"].size(),
+		"catalogue: every Bezirk project and the works actions (installing is part of modernising)")
 	var kids := []
 	for e in cat["works"]: kids.append(e["kombinat"])
 	check("ELECTRONICS" in kids and not ("HARDCOAL" in kids) and not ("ENERGY" in kids), "new works: no mining or energy Kombinate")

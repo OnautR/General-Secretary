@@ -47,49 +47,45 @@ func _initialize() -> void:
 	var pr: Dictionary = main.game.state["projects"][0]
 	var p: float = main.game.project_progress(pr)
 	check(p > 0.1 and p < 0.5, "project progress after 120 days: %.2f" % p)
-	# Bezirk window: every tab builds; Build starts a project, Works opens the Western machinery offers
+	# Bezirk window: Overview and Projects; "Build here" opens the build menu with the Bezirk picked
 	hud.show_region("SAX"); await process_frame
 	check(hud.info_window != null and hud.info_window.bz == "LEI", "region → its first Bezirk (Leipzig)")
 	hud.show_bezirk("DRE"); await process_frame
 	var bw = hud.info_window
 	var BW = load("res://ui/game/bezirk_window.gd")
-	check(bw != null and bw.bz == "DRE" and bw.tab == BW.TAB_OVERVIEW, "Bezirk window Dresden opens on Overview")
-	for tb in 4:
-		bw.tab = tb; bw.sel_works = ""; bw.refresh(); await process_frame
+	check(bw != null and bw.bz == "DRE" and bw.tab == BW.TAB_OVERVIEW and bw.tab_names.size() == 2, "Bezirk window Dresden: Overview and Projects")
+	for tb in 2:
+		bw.tab = tb; bw.refresh(); await process_frame
 		check(bw.get_child_count() > 3, "Bezirk window tab %s" % bw.tab_names[tb])
-	var n0: int = main.game.state["projects"].size()
-	bw.run({"type": "build", "project": "housing", "bezirk": "DRE"}, "started", "Dresden"); await process_frame
-	check(main.game.state["projects"].size() == n0 + 1, "housing estate started from the Build tab")
-	bw.show_machinery("ROBOTRON"); await process_frame
-	check(bw.tab == BW.TAB_WORKS and bw.sel_works == "ROBOTRON" and bw.get_child_count() > 5, "Western machinery offers for Robotron")
-	for fin in ["credit", "cash", "compensation"]:
-		bw.financing = fin; bw.refresh(); await process_frame
-		check(bw.get_child_count() > 5, "offers with %s financing" % fin)
-	bw.financing = "credit"
-	bw._order("computer", "Mainframe & process computers"); await process_frame
-	check(main.game.machinery_view()["orders"].size() == 1, "ordered from the Bezirk window")
-	bw.tab = BW.TAB_PROJECTS; bw.refresh(); await process_frame
-	check(bw.get_child_count() > 5, "Projects tab lists the estate and the order")
+	hud.build_in("DRE"); await process_frame
+	check(hud.build_menu != null and hud.build_menu.sel_bezirk == "DRE" and hud.info_window == null, "Build here: build menu with Dresden picked")
+	hud.close_build_menu(); await process_frame
 	# build menu: BUILD opens it on the construction map; choose a building, then where
 	hud.close_info()
 	hud.toggle_build_menu(); await process_frame
 	var bm = hud.build_menu
 	check(bm != null and hud.build_button.active and hud.map_view.mode_id == "construction", "BUILD: build menu with the construction map")
-	for g in bm.GROUPS:
+	for g in bm.TABS:
+		if g[0] == "underway": continue
 		bm.group = g[0]; bm.refresh(); await process_frame
-		check(bm.list_scroll.get_child(0).get_child_count() > 2 and bm.where_scroll.get_child(0).get_child_count() > 10, "build menu group %s: catalogue and where-list" % g[1])
+		check(bm.list_scroll.get_child(0).get_child_count() > 2 and bm.where_scroll.get_child(0).get_child_count() > 10, "build menu tab %s: buildings and where-list" % g[1])
 	bm.select("supply"); await process_frame
 	check(bm.group == "bezirk" and bm.selected()["key"] == "supply", "select a building by its key")
 	var n1: int = main.game.state["projects"].size()
-	bm._build(bm.selected(), {"bezirk": "ROS"}, "Rostock"); await process_frame
+	bm._build(bm.selected(), {"bezirk": "ROS", "name": "Rostock"}, false); await process_frame
 	check(main.game.state["projects"].size() == n1 + 1, "Build in a Bezirk row starts the Kaufhalle in Rostock")
 	var ros := {}
 	for r in main.game.build_sites("supply"): if r["bezirk"] == "ROS": ros = r
 	check(not ros["available"], "Rostock is now listed as busy")
 	bm.select("modernise"); await process_frame
 	var tg: Dictionary = main.game.build_targets("modernise")[0]
-	bm._build(bm.selected(), {"factory": tg["id"]}, tg["name"]); await process_frame
+	bm._build(bm.selected(), tg, true); await process_frame
 	check(main.game.state["projects"].size() == n1 + 2, "Build in a works row starts the modernisation of %s" % tg["name"])
+	bm.select("underway"); await process_frame
+	check(bm.group == "underway" and bm.get_child_count() > 8, "Under way tab lists the queue")
+	var last: Dictionary = main.game.state["projects"][-1]
+	bm._queue({"type": "prioritise_project", "id": int(last["id"])}, "first", ""); await process_frame
+	check(int(main.game.state["projects"][0]["id"]) == int(last["id"]), "First moves a project to the front of the queue")
 	hud._on_bezirk_clicked("KMS"); await process_frame
 	check(hud.info_window == null and bm.sel_bezirk == "KMS", "a map click while the menu is open picks the Bezirk in the list")
 	# placement: "Choose on map" hides the menu, tints the Bezirke, a click builds

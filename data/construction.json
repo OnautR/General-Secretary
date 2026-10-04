@@ -11,7 +11,7 @@
    "text": "New halls and lines: +10 % capacity. The extra workers come from the Bezirk's other economy."},
   {"id": "modernise", "name": "Modernise", "icon": "machines", "cost_per_output": 0.06, "min_cost": 0.08, "machine_share": 0.7, "years": 1,
    "effect": {"tech_points_per_share": 1.0},
-   "text": "Domestic machines for this works: technology up, growth up for years (× the Kombinat's modernisation effect)."},
+   "text": "New machines for this works: technology up, growth up for years. Uses machines from the stockpile when there are enough (free), otherwise domestic machines paid from the fund."},
   {"id": "overhaul", "name": "General overhaul", "icon": "build", "cost_per_output": 0.05, "min_cost": 0.06, "machine_share": 0.3, "years": 1,
    "effect": {"wear": -20},
    "text": "Stop the line and repair everything: wear −20. Worn plants grow slower and break down."}

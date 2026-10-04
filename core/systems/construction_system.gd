@@ -1,7 +1,8 @@
 extends RefCounted
 ## Building & expansion (data/construction.json), ordered per Bezirk.
-##   Works actions   – expand / modernise / overhaul one works (cost scales with its capacity)
-##   Install         – put stockpiled machines into a works (no money, uses the stockpile)
+##   Works actions   – expand / modernise / overhaul one works (cost scales with its capacity).
+##                     Modernise uses stockpiled machines when the stockpile covers it (no money,
+##                     best quality first, "install"), otherwise domestic machines paid from the fund.
 ##   New works       – found a new works of a Kombinat in the Bezirk
 ##   Bezirk projects – rail & road, housing estate, Kaufhalle, filters, power station, mining field
 ## Money comes from the construction fund of the state budget (setting "construction", a share of
@@ -104,7 +105,7 @@ static func new_works_profile(st: Dictionary, reg, kombinat_id: String) -> Dicti
 ## The build menu's catalogue, grouped:
 ##   works   – a new works for every Kombinat that may found one (with its expected profile)
 ##   bezirk  – Bezirk projects
-##   upgrade – works actions (cost scales with the works) and installing stockpiled machines
+##   upgrade – works actions (cost scales with the works; modernise may use the stockpile)
 static func catalogue(st: Dictionary, reg) -> Dictionary:
 	var c: Dictionary = reg.construction
 	var works := []
@@ -126,9 +127,6 @@ static func catalogue(st: Dictionary, reg) -> Dictionary:
 		var e: Dictionary = a.duplicate()
 		e.merge({"key": a["id"], "project": a["id"], "per_works": true}, true)
 		upgrade.append(e)
-	var ins: Dictionary = c["install_stock"].duplicate()
-	ins.merge({"key": "install", "project": "install", "icon": "machines", "per_works": true, "machine_share": 1.0}, true)
-	upgrade.append(ins)
 	return {"works": works, "bezirk": bezirk, "upgrade": upgrade}
 
 
@@ -162,7 +160,8 @@ static func works_targets(st: Dictionary, reg, action: String, origin: String = 
 	for fd in Industry.works(st, reg):
 		if not fd["upgradable"] or fd["good"] == null: continue
 		var f: Dictionary = st["factories"][fd["id"]]
-		var c := works_cost(st, reg, fd["id"], action)
+		var stock := uses_stock(st, reg, {"project": action, "factory": fd["id"]})
+		var c := works_cost(st, reg, fd["id"], "install" if stock else action)
 		var why := blocker(st, reg, {"project": action, "factory": fd["id"], "origin": origin})
 		var busy := []
 		for pr in st["projects"]:
@@ -171,7 +170,7 @@ static func works_targets(st: Dictionary, reg, action: String, origin: String = 
 			"good": fd["good"], "bezirk": fd["bezirk"], "bezirk_name": reg.bezirk(fd["bezirk"])["name"],
 			"capacity": f["output"], "output": f["actual"], "tech": f["tech"], "wear": f["wear"], "western": f.get("western", []).size(),
 			"shortfall": 1.0 - float(f["actual"]) / maxf(float(f["output"]), 1e-9), "shortfall_reason": Industry.shortfall_reason(st, fd),
-			"cost": c["cost"], "machines": c["machines"], "years": c["years"], "busy": busy, "available": why == "", "reason": why})
+			"cost": c["cost"], "machines": c["machines"], "years": c["years"], "stock": stock, "busy": busy, "available": why == "", "reason": why})
 	return out
 
 
@@ -199,7 +198,8 @@ static func blocker(st: Dictionary, reg, cmd: Dictionary) -> String:
 		var fd := Industry.work_def(st, reg, fid)
 		if fd.is_empty(): return "Unknown works"
 		if not fd["upgradable"]: return "This unit cannot be upgraded"
-		if _busy(st, fid, type_id): return "Already under way"
+		if _busy(st, fid, type_id) or (type_id in ["modernise", "install"] and (_busy(st, fid, "modernise") or _busy(st, fid, "install"))):
+			return "Already under way"
 		if active_in(st, fd["bezirk"]).size() >= int(c["max_per_bezirk"]): return "Too many projects in Bezirk %s" % reg.bezirk(fd["bezirk"])["name"]
 		if type_id == "install":
 			var need: float = works_cost(st, reg, fid, "install")["machines"]
@@ -222,13 +222,23 @@ static func blocker(st: Dictionary, reg, cmd: Dictionary) -> String:
 	return ""
 
 
-## Command "build": {project, factory?, bezirk?, kombinat?, origin?}
+## Modernise with stockpiled machines? Yes when the stockpile covers the works' need (cmd "stock": false = never).
+static func uses_stock(st: Dictionary, reg, cmd: Dictionary) -> bool:
+	if cmd.get("project", "") != "modernise" or not cmd.get("stock", true): return false
+	var fid: String = cmd.get("factory", "")
+	if Industry.work_def(st, reg, fid).is_empty(): return false
+	return Stock.can_take_machines(st, reg, works_cost(st, reg, fid, "install")["machines"], "best")
+
+
+## Command "build": {project, factory?, bezirk?, kombinat?, origin?, stock?}
 ##   project = expand | modernise | overhaul | install  (needs factory)
 ##           = new_works (needs bezirk + kombinat)
 ##           = a Bezirk project id (needs bezirk)
 static func start(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 	var why := blocker(st, reg, cmd)
 	if why != "": return {"ok": false, "error": why}
+	if uses_stock(st, reg, cmd):
+		cmd = cmd.duplicate(); cmd["project"] = "install"
 	var type_id: String = cmd.get("project", "")
 	var pr := {"id": st["next_id"], "type": type_id, "paid": 0.0, "start": now(st), "rate": 0.0, "overrun": 0.0}
 	var c: Dictionary = reg.construction

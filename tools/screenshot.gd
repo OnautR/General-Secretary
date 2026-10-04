@@ -1,10 +1,10 @@
 extends SceneTree
 ## Renders the game scene and saves a screenshot (needs a display, e.g. xvfb-run).
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
-##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [tab]",
-##         "build [key] [days] [bezirk]" (build menu on a building: housing, new_works:ELECTRONICS, modernise …;
+##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [days] [tab 0/1]",
+##         "build [key] [days] [bezirk]" (build menu on a building: housing, new_works:ELECTRONICS, modernise, underway …;
 ##         with a Bezirk, as if it was clicked on the map), "place <key>" (placing it on the map),
-##         "western <works>" (Western machinery offers),
+##         "western" (Economy → Western machinery),
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
@@ -39,9 +39,7 @@ func _initialize() -> void:
 		"place":
 			hud.open_build_menu(arg); hud.begin_placement(hud.build_menu.selected())
 			hud.placement_hover = args[4] if args.size() > 4 else "DRE"; hud._update_placement()
-		"western":
-			var wd: Dictionary = main.game.work_def(arg)
-			hud.show_bezirk(wd["bezirk"], 2); hud.info_window.show_machinery(arg)
+		"western": hud.open("economy", "machinery")
 		"mode": hud.set_map_mode(arg)
 		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)
 		"pbdemo":                                   # chamber with a bill under consultation

@@ -292,7 +292,7 @@ func _construction(c: Control) -> void:
 	_tiles(c, [["Fund", "%.1f bn M" % fund, T.INK, "budget"], ["Projects need", "%.1f bn M" % need, T.BAD if need > fund else T.INK, "factory"],
 		["Projects", "%d" % projects.size(), T.INK, "industry"], ["Wear of plants", "%.0f %%" % float(m.get("VG", 44.0)), T.BAD if float(m.get("VG", 44.0)) > 50.0 else T.INK, "modernisation"],
 		["Machines", "%.1f bn M" % float(mach.get("supply", 0.0)), T.INK, "machines", "Domestic machines built last year – projects and modernisation need them."]], 150)
-	var hint := T.label("Click a Bezirk on the map (or press BUILD) to start projects there. The fund pays projects in queue order, each at most cost ÷ years; underfunded projects run late and get dearer. The unused rest goes to the ministries' general investment.", 12, T.MUTED)
+	var hint := T.label("Here you set how much money goes into building. What to build, and the queue of projects, are in the build menu (BUILD, lower left). The fund pays projects in queue order, each at most cost ÷ years; underfunded projects run late and get dearer. The unused rest goes to the ministries' general investment.", 12, T.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(hint)
 	var card := T.card(T.ACCENT); c.add_child(card)
 	var v := VBoxContainer.new(); card.add_child(v)
@@ -308,32 +308,18 @@ func _construction(c: Control) -> void:
 		var l := T.label("Domestic machines last year: %.1f of %.1f bn M used (projects %.1f, modernisation %.1f)" % [used, mach["supply"], mach["construction"], mach["modernisation"]], 13)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
 		h.add_child(T.bar(used, maxf(float(mach["supply"]), 0.01), T.GOOD_COLORS["MACH"], 200))
-	section(c, "Projects under way (queue order)", "The fund pays projects from the top. First moves a project to the top of the queue; Cancel stops it.")
-	if projects.is_empty(): c.add_child(T.label("No projects. Click a Bezirk on the map to build.", 13, T.MUTED))
+	var late := 0
 	for pr in projects:
-		var pc := T.card(T.GOLD if float(pr["overrun"]) < 0.005 else T.BAD); c.add_child(pc)
-		var pv := VBoxContainer.new(); pc.add_child(pv)
-		var top := HBoxContainer.new(); pv.add_child(top)
-		var n := T.label_bold("%s: %s" % [pr["name"], pr["target_name"]], 15); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
-		top.add_child(T.label("Bezirk " + pr["bezirk_name"], 13, T.MUTED))
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 8); pv.add_child(row)
-		row.add_child(T.bar(float(pr["progress"]) * 100.0, 100.0, T.GOLD, 220))
-		var left: float = pr["years_left"]
-		var eta := "stalled" if left < 0.0 else ("done this year" if left <= 1.0 else "~%.0f years" % ceilf(left))
-		var info := T.label("%.0f %% · %s" % [float(pr["progress"]) * 100.0, eta] if pr["kind"] == "install" else "%.0f %% · %.2f / %.2f bn M · needs %.2f this year%s · %s" % [
-			float(pr["progress"]) * 100.0, pr["paid"], pr["cost"], pr["annual_need"], "" if float(pr["overrun"]) < 0.005 else " · overrun +%.2f" % pr["overrun"], eta], 12, T.BAD if left < 0.0 else T.MUTED)
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(info)
-		var pid: int = int(pr["id"]); var bz: String = pr["bezirk"]
-		row.add_child(T.with_tip(T.button("Bezirk", _open_bezirk.bind(bz)), "Open the Bezirk window on its Projects tab"))
-		row.add_child(T.with_tip(T.button("First", func(): game.execute({"type": "prioritise_project", "id": pid})), "Pay this project first: move it to the top of the queue"))
-		row.add_child(T.with_tip(T.button("Cancel", func(): game.execute({"type": "cancel_project", "id": pid})), "Stop this project"))
+		if float(pr["years_left"]) < 0.0 or float(pr["overrun"]) > 0.005: late += 1
+	var open := T.action_button("Projects under way: %d%s – open in the build menu ›" % [projects.size(), "" if late == 0 else " (%d late)" % late], _open_build, true, 0, 44)
+	open.tooltip_text = "Progress, pay first and cancel are in the build menu's Under way tab"
+	c.add_child(open)
 
 
-func _open_bezirk(bz: String) -> void:
+func _open_build() -> void:
 	var h = _hud()
 	if h == null: return
-	h.close_screen()
-	h.show_bezirk(bz, 3)
+	h.open_build_menu("underway")
 
 
 func _income(c: Control) -> void:

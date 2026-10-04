@@ -94,7 +94,8 @@ holds these rules for the command and the menu alike.
 
 ```
 {"type": "build", "project": "expand" | "modernise" | "overhaul", "factory": id}
-{"type": "build", "project": "install", "factory": id, "origin": "best" | "cheapest" | "DOM" | "EAST" | "WEST"}
+{"type": "build", "project": "modernise", "factory": id, "stock": true}   # stock: false = always pay from the fund
+{"type": "build", "project": "install", "factory": id, "origin": "best" | "cheapest" | "DOM" | "EAST" | "WEST"}   # kept for scripts
 {"type": "build", "project": "new_works", "bezirk": id, "kombinat": id}
 {"type": "build", "project": <Bezirk project>, "bezirk": id}
 {"type": "prioritise_project", "id": n}     # pay it first
@@ -104,9 +105,8 @@ holds these rules for the command and the menu alike.
 | Project | Cost | Years | Effect on completion |
 |---|---|---|---|
 | Expand | 30 % of capacity (min 0.3) | 2 | capacity +10 %, workers +5 % (from the region's residual economy), wear −4 |
-| Modernise | 6 % of capacity (min 0.08) | 1 | technology + cost ÷ value added × 100 × the Kombinat's modernisation gain × (1 + science) |
+| Modernise | 6 % of capacity (min 0.08) – or free from the stockpile | 1 | technology + cost ÷ value added × 100 × the Kombinat's modernisation gain × (1 + science). When the machine stockpile covers 6 % of the works' capacity, the machines are taken from it instead (best quality first, no money): technology from quality-weighted machines (Western ×2.4, Soviet ×0.9) |
 | General overhaul | 5 % of capacity (min 0.06) | 1 | wear −20 |
-| Install stockpiled machines | machines 6 % of capacity, no money | 1 | technology from quality-weighted machines (Western ×2.4, Soviet ×0.9) |
 | New works | 4.8 bn M | 3 | a new works of the Kombinat: capacity 1.5 bn M, wear 15, technology = Kombinat average + 10; not for mining and energy |
 | Rail & road | 1.0 | 2 | Bezirk logistics +8 (decays 3 %/yr) |
 | Housing estate | 1.5 | 2 | flats, Bezirk mood +4 |
@@ -117,8 +117,8 @@ holds these rules for the command and the menu alike.
 
 **Funding.** Every year-end the fund pays the projects in queue order, each at most cost ÷ years, and each
 also needs its `machine_share` of the payment as domestic machines. A project that gets less than half of what it
-needs **overruns**: its cost rises by 4 % of itself. A project is finished when it is fully paid; installs finish
-after one year. Progress, years left and the yearly need are in `game.construction_view()`.
+needs **overruns**: its cost rises by 4 % of itself. A project is finished when it is fully paid; modernisations
+from the stockpile finish after one year. Progress, years left and the yearly need are in `game.construction_view()`.
 Bezirk mood decays 10 % a year and feeds national satisfaction (population-weighted).
 
 ## Western machinery (`data/machinery.json`, command `order_machinery`)
@@ -140,7 +140,7 @@ Bezirk mood decays 10 % a year and feeds national satisfaction (population-weigh
   each installation up to 3 technology points a year.
 
 `game.machinery_quote(package, factory, financing)`, `game.machinery_options(factory)` and
-`game.machinery_view()` feed the Bezirk window (Works → Western…) and Economy → Western machinery.
+`game.machinery_view()` feed Economy → Western machinery.
 
 ## Tests
 `tests/test_economy.gd` (baseline, accounting identities, every setting's reaction, save/load),

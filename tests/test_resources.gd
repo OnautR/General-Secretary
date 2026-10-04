@@ -63,6 +63,7 @@ func _init() -> void:
 	check(dz["ZWICKAU"]["bezirk_name"] == "Karl-Marx-Stadt" and dz["ZWICKAU"]["years_left"] > 5.0, "Zwickau hard coal in Karl-Marx-Stadt, %.0f years left" % dz["ZWICKAU"]["years_left"])
 	# modernisation gain differs by Kombinat
 	var m = Game.new(); var mref = Game.new()
+	for org in m.state["stock"]["MACH"]: m.state["stock"]["MACH"][org] = 0.0     # paid from the fund, not the stockpile
 	m.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})
 	m.execute({"type": "build", "project": "modernise", "factory": "MANSFELD"})
 	m.advance_year(); mref.advance_year()

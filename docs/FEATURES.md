@@ -7,8 +7,8 @@ described in `docs/ECONOMY.md`.
 Goods measured in bn M of domestic value: **machines** (kept by origin DOM/EAST/WEST because
 quality differs: 1.0 / 0.9 / 2.4), **raw materials & energy**, **consumer goods**, **arms** (export stock).
 
-Sources: trade (RGW market) and aid (Eastern bloc technology aid). Uses: *Install stockpiled machines* in a
-works (`build` with `project: "install"`), `release_raw` (eases this year's bottlenecks), selling. Consumer goods in
+Sources: trade (RGW market) and aid (Eastern bloc technology aid). Uses: *Modernise* a works takes them by itself
+when they cover its need (`build` with `project: "modernise"`), `release_raw` (eases this year's bottlenecks), selling. Consumer goods in
 stock are released to the shops at the next tick (more consumption, sales revenue for the budget, lower
 purchasing-power overhang). Domestic machine-building output is not stockpiled: it goes to construction projects
 and nationwide modernisation (`docs/ECONOMY.md`).
@@ -72,8 +72,7 @@ resource; transport capacity per region.
 ## Industry actions
 All building happens in a Bezirk and is paid from the construction fund of the state budget
 (`build` command, `data/construction.json`). The build menu (BUILD button) lists every building with its data and
-where it can go: expand, modernise, general overhaul, install stockpiled
-machines, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
+where it can go: expand, modernise (with stockpiled machines when there are enough), general overhaul, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
 mining field). Western machinery packages are ordered per works (`order_machinery`). Costs, effects,
 funding and overrun: `docs/ECONOMY.md`.
 

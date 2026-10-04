@@ -1,12 +1,9 @@
 extends "res://ui/game/screens/side_panel_base.gd"
 ## Industry side panel: Kombinate (with their works), Bezirke, stockpiles.
-## Building goes through {"type": "build"}; the Bezirk window (map click) has the full build menu.
-
-const ORIGINS := [["best", "Best available"], ["DOM", "Domestic"], ["EAST", "Soviet/RGW"], ["WEST", "Western"], ["cheapest", "Cheapest first"]]
+## Information only: building happens in the build menu ("Build…" on a Kombinat opens it).
 
 var good_filter := ""
 var open_kombinat := ""
-var origin := "best"
 
 
 func build() -> void:
@@ -53,7 +50,10 @@ func _kombinate(c: VBoxContainer) -> void:
 		sub.add_child(det)
 		var is_open: bool = open_kombinat == k["id"]
 		sub.add_child(T.with_tip(T.button(("Works ▴" if is_open else "Works ▾") + " (%d)" % k["sites"].size(), func(): open_kombinat = "" if is_open else k["id"]; refresh()),
-			"Hide the works" if is_open else "Show the works of this Kombinat and upgrade them"))
+			"Hide the works" if is_open else "Show the works of this Kombinat"))
+		var bkey: String = "new_works:" + kid if k["sector"] not in game.reg.construction["new_works"]["excluded_sectors"] else "expand"
+		sub.add_child(T.with_tip(T.button("Build…", func(): get_parent().open_build_menu(bkey)),
+			"Open the build menu: a new works of this Kombinat, or upgrades of its works"))
 		if not is_open: continue
 		var inputs := []
 		for r in k["inputs"]: inputs.append(game.reg.resource(r)["name"] + ("*" if r in k["critical"] else ""))
@@ -69,38 +69,19 @@ func _kombinate(c: VBoxContainer) -> void:
 			if busy.has(s["id"]): status += " · " + busy[s["id"]]
 			left.add_child(T.with_tip(T.label(status, 11, T.BAD if s["shortfall"] > 0.001 else T.MUTED),
 				"Bezirk · output a year · technology · wear%s" % (" · output lost to shortages" if s["shortfall"] > 0.001 else "")))
-			for u in game.reg.construction["works_actions"]:
-				var cost: Dictionary = game.works_cost(s["id"], u["id"])
-				var b := T.button(u["name"].split(" ")[0] if u["id"] != "overhaul" else "Overhaul", func(): run({"type": "build", "project": u["id"], "factory": s["id"]}, "%s started." % u["name"]))
-				b.tooltip_text = "%s\n%.2f bn M (machines %.2f) from the construction fund · %d year(s)" % [u["text"], cost["cost"], cost["machines"], cost["years"]]
-				row.add_child(b)
-			var sid: String = s["id"]; var sbz: String = s["bezirk"]
-			var ic: Dictionary = game.works_cost(sid, "install")
-			var ib := T.button("Install", func(): run({"type": "build", "project": "install", "factory": sid, "origin": origin}, "Stockpiled machines are being installed."))
-			ib.tooltip_text = "%s\nNeeds %.2f bn M machines from the stockpile (%s first – Stockpiles tab)" % [game.reg.construction["install_stock"]["text"], ic["machines"], origin]
-			row.add_child(ib)
-			var wb := T.button("Western…", func(): _western(sbz, sid))
-			wb.tooltip_text = "Import Western machinery for this works (Bezirk window)"
-			wb.disabled = game.machinery_options(sid).is_empty()
-			row.add_child(wb)
 
 
 func _busy() -> Dictionary:
 	var out := {}
 	for pr in game.construction_view():
-		out[pr["target"]] = "%s %.0f%%" % [pr["name"].to_lower(), float(pr["progress"]) * 100.0]
+		out[pr["target"]] = "%s %.0f%%" % ["modernising" if pr["kind"] == "install" else pr["name"].to_lower(), float(pr["progress"]) * 100.0]
 	return out
-
-
-func _western(bz: String, factory_id: String) -> void:
-	get_parent().show_bezirk(bz, 2)
-	get_parent().info_window.show_machinery(factory_id)
 
 
 # ---------------- Bezirke ----------------
 func _regions(c: VBoxContainer) -> void:
 	var m: Dictionary = game.bezirk_metrics()
-	c.add_child(T.label("Click a Bezirk on the map – or Open below – to build there.", 12, T.MUTED))
+	c.add_child(T.label("Open shows a Bezirk's figures and projects; building is in the build menu (BUILD).", 12, T.MUTED))
 	for b in game.reg.bezirke:
 		var x: Dictionary = m[b["id"]]
 		var card := T.card(T.GOOD_COLORS.get(x["dominant_good"], T.MUTED)); c.add_child(card)
@@ -109,7 +90,7 @@ func _regions(c: VBoxContainer) -> void:
 		var n := T.label(b["name"], 15); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
 		top.add_child(T.label("%.1f bn M" % x["output"], 15))
 		var bid: String = b["id"]
-		top.add_child(T.with_tip(T.button("Open", func(): get_parent().show_bezirk(bid, 0)), "Open the Bezirk window: overview, build, works, projects"))
+		top.add_child(T.with_tip(T.button("Open", func(): get_parent().show_bezirk(bid, 0)), "Open the Bezirk window: overview and projects"))
 		var extra := "" if x["projects"] == 0 else " · %d project%s under way" % [x["projects"], "" if x["projects"] == 1 else "s"]
 		v.add_child(T.label("%s · %.2f m people · %d works%s" % [game.reg.region(x["region"])["name"], x["population"], x["factories"], extra], 11, T.MUTED))
 		for row in [["Logistics", x["logistics"], T.GOOD, "How well rail and road serve the Bezirk (100 = good). Poor logistics costs output."],
@@ -130,12 +111,7 @@ func _stock(c: VBoxContainer) -> void:
 		var od: Dictionary = game.reg.goods["MACH"]["origins"][o]
 		items.append(["%s (quality ×%.1f)" % [od["name"], od["quality"]], "%.2f" % st["MACH"][o], T.INK, 180])
 	tiles(c, items)
-	var oh := HBoxContainer.new(); c.add_child(oh)
-	oh.add_child(T.label("Install from: ", 13))
-	for o in ORIGINS:
-		var b := T.button(o[1], func(): origin = o[0]; refresh()); b.toggle_mode = true; b.set_pressed_no_signal(origin == o[0]); oh.add_child(b)
-		b.tooltip_text = "“Install” on a works uses machines of this kind first"
-	var note := T.label("Stockpiled machines (bought on the RGW market, received as aid) are installed with “Install” – quality counts. Western machinery comes as complete packages: Economy → Western machinery.", 11, T.MUTED)
+	var note := T.label("Stockpiled machines (bought on the RGW market, received as aid) are used automatically when you modernise a works (build menu → Upgrades), best quality first. Western machinery comes as complete packages: Economy → Western machinery.", 11, T.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(note)
 	section(c, "Raw materials & consumer goods", "Reserves held by the state. Raw materials bridge shortages; consumer goods go to the shops.")
 	tiles(c, [["Raw materials", "%.2f" % st["RAW"], T.GOOD_COLORS["RAW"], 180], ["Consumer goods for shops", "%.2f" % st["CONS"], T.GOOD_COLORS["CONS"], 180]])

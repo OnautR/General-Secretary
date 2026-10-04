@@ -416,7 +416,7 @@ func _hint_list() -> Array:
 	for pr in game.construction_view():
 		if float(pr["years_left"]) < 0.0 or float(pr["overrun"]) > 0.005: stalled += 1
 	if stalled > 0:
-		out.append(["hint_warn", "build", "Projects stalled", "%d building project(s) run late or over budget – raise the construction fund" % stalled, open.bind("economy", "construction")])
+		out.append(["hint_warn", "build", "Projects stalled", "%d building project(s) run late or over budget – raise the construction fund" % stalled, open_build_menu.bind("underway")])
 	if game.macro()["status"] != "OK":
 		out.append(["hint_warn", "warning", "Status: %s" % game.macro()["status"], "The state is in trouble – see the Economy screen", open.bind("economy", "overview")])
 	return out.slice(0, 5)
@@ -553,7 +553,7 @@ func open_kombinat(id: String) -> void:
 	_show_info(w)
 
 
-## Bezirk window (map click). tab: BezirkWindow.TAB_* (build mode opens the Build tab).
+## Bezirk window (map click). tab: BezirkWindow.TAB_OVERVIEW / TAB_PROJECTS.
 func show_bezirk(bezirk_id: String, tab: int = 0) -> void:
 	if bezirk_id == "": return
 	var w = BezirkWindow.new()
@@ -590,6 +590,12 @@ func open_build_menu(key: String = "") -> void:
 	elif key != "": build_menu.select(key)
 	build_button.active = true
 	if map_view.mode_id not in BUILD_MODES: set_map_mode("construction")
+
+
+## "Build here" in a Bezirk window: the build menu with that Bezirk picked.
+func build_in(bezirk_id: String) -> void:
+	open_build_menu()
+	build_menu.focus_bezirk(bezirk_id)
 
 
 func close_build_menu() -> void:
