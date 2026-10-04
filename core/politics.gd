@@ -26,6 +26,7 @@ const Registry := preload("res://core/registry.gd")
 const Policies := preload("res://core/systems/policy_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
 const PublicOpinion := preload("res://core/public_opinion.gd")
+const Rival := preload("res://core/rival.gd")
 
 const VERSION := 2
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -42,6 +43,7 @@ var p: Dictionary         # tuning params
 var news := []            # [title, text, kind] for the HUD, drained by take_news()
 var bill_events: Dictionary   # data/bill_events.json
 var opinion                   # PublicOpinion: grievances and how the people receive a bill
+var rival                     # Rival: the comrade who wants your chair (core/rival.gd)
 var ignore_opinion := false   # for the UI: votes as they would be without public opinion
 var events_out := []      # law events due, drained by take_bill_events()
 var ceremonies := []      # bills that just became law, drained by take_ceremonies()
@@ -53,6 +55,7 @@ func _init(g) -> void:
 	traits = Registry.load_json("res://data/personality_traits.json")["traits"]
 	bill_events = Registry.load_json("res://data/bill_events.json")
 	opinion = PublicOpinion.new(g)
+	rival = Rival.new(self)
 	p = cfg["params"]
 	ensure_state()
 
@@ -131,8 +134,8 @@ func member_def(id: String) -> Dictionary:
 	for m in cfg["members"]:
 		if m["id"] == id:
 			var ms: Dictionary = st()["members"].get(id, {})
-			if ms.has("successor"):
-				var d: Dictionary = m.duplicate(); d.merge(ms["successor"], true)
+			if ms.has("successor") or ms.has("persona"):
+				var d: Dictionary = m.duplicate(); d.merge(ms.get("successor", {}), true); d.merge(ms.get("persona", {}), true)
 				return d
 			return m
 	return {}
@@ -385,6 +388,8 @@ func reasons(id: String, b: Dictionary) -> Array:
 		var what: String = rc["why"][0][0].to_lower() if rc["why"].size() > 0 else ""
 		out.append(["Public opinion (%s)" % what if what != "" else "Public opinion", po])
 	if st()["members"][id]["enemy"]: out.append(["Your enemy", -3.0])
+	var rv: Array = rival.vote_reason(id)
+	if not rv.is_empty(): out.append(rv)
 	return out
 
 
@@ -513,6 +518,7 @@ func lobby(b: Dictionary, id: String, action: String) -> Dictionary:
 				add_loyalty(id, float(p["backlash_loyalty"]) * float(mod(id, "grudge_mult", 1.0)))
 				st()["members"][id]["enemy"] = true
 				add_discontent(member_def(id)["faction"], float(p["backlash_discontent"]))
+				rival.grudge(member_def(id)["faction"], float(rival.p["grudges"]["kompromat_backlash"]))
 				m["PB"] = float(m["PB"]) + float(p["backlash_backing"])
 				b["won"].erase(id)
 				b["log"].append("%s: BACKLASH – %s goes to his faction with the file" % [date_text(now()), name])
@@ -617,6 +623,7 @@ func vote(b: Dictionary) -> Dictionary:
 		b["stage"] = "rejected"; r["failed_stage"] = "politburo"
 		b["log"].append("%s: Politbüro rejected %d:%d" % [date_text(now()), yes, n - yes])
 		m["PB"] = float(m["PB"]) + float(p["defeat_backing"])
+		rival.grudge("", float(rival.p["grudges"]["bill_defeat"]))
 		_release_deals(b)
 		_news("Politbüro rejects your bill", "%s – %d:%d" % [name, yes, n - yes], "bad")
 		return {"ok": true, "passed": false, "stage": "politburo"}
@@ -648,6 +655,7 @@ func zk_vote(b: Dictionary) -> Dictionary:
 		b["stage"] = "rejected"; r["failed_stage"] = "zk"
 		b["log"].append("%s: the Central Committee refused – %d of %d" % [date_text(now()), zy, zk_total()])
 		m["PB"] = float(m["PB"]) + float(p["zk_defeat_backing"])
+		rival.grudge("", float(rival.p["grudges"]["zk_defeat"]))
 		_release_deals(b)
 		_news("Central Committee revolt", "%s – only %d of %d ZK members for it" % [name, zy, zk_total()], "bad")
 		return {"ok": true, "passed": false, "stage": "zk"}
@@ -695,7 +703,9 @@ func vk_vote(b: Dictionary) -> Dictionary:
 	b["log"].append("%s: Volkskammer unanimous – in force 1 January %d" % [date_text(now()), game.year() + 2])
 	for f in cfg["factions"]:
 		var s := faction_line(f, b)
-		if s < 0.0: add_discontent(f, float(p["law_against_line"]) * absf(s))
+		if s < 0.0:
+			add_discontent(f, float(p["law_against_line"]) * absf(s))
+			rival.grudge(f, float(rival.p["grudges"]["law_against_line"]) * absf(s))
 	_news("Law adopted", "%s – in force on 1 January %d" % [name, game.year() + 2], "good")
 	return {"ok": true, "passed": true, "stage": "volkskammer"}
 
@@ -711,6 +721,7 @@ func on_day() -> Array:
 	if now() % 7 == 0:
 		_maybe_bill_event()
 	update_pledges(false)
+	rival.on_day()
 	return out
 
 
@@ -800,6 +811,7 @@ func promote(f: String) -> Dictionary:
 	st()["zk"][LOYALISTS] = int(st()["zk"][LOYALISTS]) + int(p["promote_seats"])
 	st()["promoted_year"][f] = game.year()
 	add_discontent(f, float(p["promote_discontent"]))
+	rival.grudge(f, float(rival.p["grudges"]["promote"]))
 	note("Cadre policy: %d ZK seats of %s go to your cadres" % [int(p["promote_seats"]), faction_name(f)])
 	return {"ok": true}
 
@@ -808,6 +820,7 @@ func can_retire(id: String) -> String:
 	var md := member_def(id)
 	if md.is_empty() or md["faction"] == "LEADER": return "Not possible"
 	if id == faction_leader(md["faction"]): return "Faction leaders cannot be retired"
+	if id == rival.rival_id(): return "Your rival will not go quietly – see the Rival page"
 	if int(st()["retired_year"]) == game.year(): return "Only one retirement per year"
 	if float(game.state["macro"]["PB"]) < float(p["retire_cost"]): return "Not enough backing"
 	return ""
@@ -823,6 +836,8 @@ func retire(id: String) -> Dictionary:
 	st()["retired_year"] = game.year()
 	add_climate(float(p["retire_climate"]))
 	add_discontent(member_def(id)["faction"], float(p["retire_discontent"]))
+	rival.grudge(member_def(id)["faction"], float(rival.p["grudges"]["retire"]))
+	rival.st()["supporters"].erase(id); rival.st()["known"].erase(id)
 	st()["members"][id] = {"loyalty": float(p["successor_loyalty"]), "enemy": false, "file": false, "coerced": false,
 		"successor": {"name": "[Placeholder] New " + office.to_lower(), "traits": ["loyal_follower"], "real": false}}
 	_news("Retired for health reasons", "%s leaves the Politbüro; a loyal successor takes the seat" % old, "politburo")
@@ -894,6 +909,7 @@ func update_demands(new_year: bool) -> void:
 			elif new_year and game.year() > int(dem["deadline"]):
 				_news("Demand ignored", "%s: %s" % [faction_name(f), dem["item"]["text"]], "bad")
 				add_discontent(f, float(p["demand_ignored_discontent"]))
+				rival.grudge(f, float(rival.p["grudges"]["demand_ignored"]))
 				for id in faction_members(f): add_loyalty(id, float(p["demand_ignored_loyalty"]))
 				fs["demand"] = {}
 			continue
@@ -922,6 +938,7 @@ func update_pledges(new_year: bool) -> void:
 			_news("Pledge kept", "%s: %s" % [faction_name(f), pl["item"]["text"]], "good")
 		elif new_year and game.year() >= int(pl["due"]):
 			add_discontent(f, float(p["pledge_broken_discontent"]))
+			rival.grudge(f, float(rival.p["grudges"]["pledge_broken"]))
 			for id in faction_members(f): add_loyalty(id, float(p["pledge_broken_loyalty"]))
 			_news("Pledge broken", "%s will not forget: %s" % [faction_name(f), pl["item"]["text"]], "bad")
 		else:
@@ -954,6 +971,7 @@ func new_year() -> Array:
 	update_discontent()
 	update_demands(true)
 	update_pledges(true)
+	rival.new_year()
 	if (game.year() + 1) in cfg["zk"]["congress_years"]: party_congress()
 	return done
 

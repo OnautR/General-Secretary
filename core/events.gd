@@ -119,6 +119,21 @@ static func effect_text(fx: Dictionary) -> String:
 		parts.append("[color=#%s]Momentum for the bill %+.1f[/color]" % ["2e7d32" if float(fx["bill"]) > 0 else "c62828", float(fx["bill"])])
 	if fx.has("climate"):
 		parts.append("[color=#c62828]Climate of fear %+.0f[/color]" % float(fx["climate"]))
+	var rv: Dictionary = fx.get("rival", {})
+	if rv.has("power"):
+		parts.append("[color=#%s]Rival's power %+.0f[/color]" % ["c62828" if float(rv["power"]) > 0 else "2e7d32", float(rv["power"])])
+	if rv.has("loyalty"):
+		parts.append("[color=#%s]His loyalty %+.0f[/color]" % ["2e7d32" if float(rv["loyalty"]) > 0 else "c62828", float(rv["loyalty"])])
+	if rv.has("faction_discontent"):
+		parts.append("[color=#%s]His faction's discontent %+.0f[/color]" % ["c62828" if float(rv["faction_discontent"]) > 0 else "2e7d32", float(rv["faction_discontent"])])
+	if rv.has("stasi"): parts.append("[color=#c62828]Stasi capacity %+.0f[/color]" % float(rv["stasi"]))
+	if rv.get("watch", false): parts.append("The Stasi watches him for a year")
+	if rv.get("reveal", false): parts.append("[color=#2e7d32]Exposes his conspirators[/color]")
+	if int(rv.get("recruit", 0)) > 0: parts.append("[color=#c62828]He wins a conspirator[/color]")
+	if int(rv.get("defect", 0)) > 0: parts.append("[color=#2e7d32]A conspirator leaves him[/color]")
+	if rv.get("cancel_showdown", false): parts.append("[color=#2e7d32]The plot is called off[/color]")
+	if rv.get("arrest", false): parts.append("[color=#2e7d32]He and his circle are arrested[/color]")
+	if rv.get("rally", false): parts.append("[color=#2e7d32]Wavering members close ranks behind you[/color]")
 	if fx.has("chance"):
 		var ch: Dictionary = fx["chance"]
 		parts.append("[b]%.0f %%:[/b] %s · [b]otherwise:[/b] %s" % [float(ch["p"]) * 100.0, effect_text(ch["success"]), effect_text(ch["failure"])])

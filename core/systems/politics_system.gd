@@ -24,4 +24,5 @@ static func update(st: Dictionary, reg, t: Dictionary) -> void:
 	elif n["Z"] < zk: status = "Unrest"
 	elif PB < p["pbkrit"]: status = "Ousted"
 	elif DQ >= p["dq_warn"] or n["Z"] < zk + p["warn_m"] or PB < p["pbkrit"] + p["warn_m"]: status = "Warning"
+	if str(st.get("laws", {}).get("rival", {}).get("outcome", "")) == "ousted": status = "Ousted"   # the rival's motion passed
 	n.merge({"PE": PE, "PB": PB, "MB": MB, "VK": VK, "unrest_threshold": zk, "status": status}, true)

@@ -157,7 +157,7 @@ func _initialize() -> void:
 	arms.gui_input.emit(click); await process_frame
 	check(hud.open_id == "politburo" and hud.open_screen.current == "chamber", "coat of arms opens the Politbüro chamber")
 	var scr = hud.open_screen
-	for pg in ["laws", "cadres", "demands", "history", "chamber"]:
+	for pg in ["laws", "cadres", "rival", "demands", "history", "chamber"]:
 		scr.show_page(pg); await process_frame
 		check(scr.content.get_child_count() > 0, "Politbüro page %s" % pg)
 	var bill: Dictionary = main.pol.draft("MAT", false, 1, "necessity")["bill"]
