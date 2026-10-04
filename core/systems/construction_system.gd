@@ -431,6 +431,71 @@ static func _take_labour(st: Dictionary, reg, region: String, workers: float) ->
 	f["workers"] = w0 - moved
 
 
+# ---------------- estimates (build menu, map) ----------------
+const EST_YEARS := 15
+const _EST_KEYS := ["factories", "bezirke", "regions", "works_extra", "resources", "construction_state", "modules", "macro", "next_id", "year"]
+
+
+## What a building brings once finished, by the game's own growth rules: the effect is applied to a copy
+## of the industry state, then both copies grow EST_YEARS years (offset decay, growth, ageing).
+## Returns {gain: bn M national income a year on average, total, payback: years after completion
+## until the gain repays the cost (-1 = not within EST_YEARS), mood, flats}.
+static func estimate(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
+	var type_id: String = cmd.get("project", "")
+	var pr := {"type": type_id, "name": "", "paid": 0.0, "overrun": 0.0}
+	var cost := 0.0
+	if type_id in ["expand", "modernise", "overhaul"]:
+		var fid: String = cmd.get("factory", "")
+		var fd := Industry.work_def(st, reg, fid)
+		if fd.is_empty(): return {}
+		cost = 0.0 if uses_stock(st, reg, cmd) else float(works_cost(st, reg, fid, type_id)["cost"])
+		pr.merge({"kind": "works", "target": fid, "bezirk": fd["bezirk"], "cost": float(works_cost(st, reg, fid, type_id)["cost"])}, true)
+	elif type_id == "new_works":
+		var nw: Dictionary = reg.construction["new_works"]
+		cost = float(nw["capacity"]) * float(nw["cost_per_capacity"])
+		pr.merge({"kind": "new_works", "target": cmd.get("kombinat", ""), "bezirk": cmd.get("bezirk", ""), "cost": cost}, true)
+	else:
+		var bp: Dictionary = reg.bezirk_project(type_id)
+		if bp.is_empty() or reg.bezirk(cmd.get("bezirk", "")).is_empty(): return {}
+		if bp.get("needs_deposit", false) and deposit_in(reg, cmd["bezirk"]).is_empty(): return {}
+		cost = float(bp["cost"])
+		pr.merge({"kind": "bezirk", "target": cmd["bezirk"], "bezirk": cmd["bezirk"], "cost": cost}, true)
+	var a := _est_copy(st); var b := _est_copy(st)
+	var mood0: float = b["bezirke"].get(pr["bezirk"], {}).get("mood", 0.0)
+	var flats0: float = b["bezirke"].get(pr["bezirk"], {}).get("flats", 0.0)
+	var t := {"buffs": {"MODEFF": 0.0}, "events": [], "year": int(st["year"]) + 1}
+	_complete(b, reg, t, pr)
+	var sb: Dictionary = b["bezirke"].get(pr["bezirk"], {})
+	var mood: float = float(sb.get("mood", 0.0)) - mood0
+	var flats: float = float(sb.get("flats", 0.0)) - flats0
+	var mi: float = st["macro"]["MI"]
+	var ni: float = st["macro"]["NI"]
+	var total := 0.0; var payback := -1
+	for y in EST_YEARS:
+		var sums := [0.0, 0.0]
+		for i in 2:
+			var x: Dictionary = [a, b][i]
+			Industry.begin_year(x, reg, {})
+			Industry.grow(x, reg, {"prev": {"LS": st["macro"]["LS"]}, "parts": {}}, 0.0)
+			Industry.update_capital(x, reg, reg.ep("maint_ref") * ni, ni, float(reg.params["delta"]) * float(st["macro"]["MG"]))
+			var sum := 0.0
+			for id in x["factories"]:
+				var f: Dictionary = x["factories"][id]
+				sum += float(f["output"]) * (1.0 - float(f.get("breakdown", 0.0)))
+			sums[i] = sum
+		total += (sums[1] - sums[0]) * (1.0 - mi)
+		if payback < 0 and total >= cost: payback = y + 1
+	return {"cost": cost, "gain": total / EST_YEARS, "total": total, "payback": payback, "mood": mood, "flats": flats}
+
+
+static func _est_copy(st: Dictionary) -> Dictionary:
+	var c := {}
+	for k in _EST_KEYS:
+		var v = st[k]
+		c[k] = v.duplicate(true) if v is Dictionary or v is Array else v
+	return c
+
+
 # ---------------- queries ----------------
 
 ## Share of a project done (0–1), including the expected progress of the running year.

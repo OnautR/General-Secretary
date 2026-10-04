@@ -9,7 +9,7 @@ extends Control
 ##   Notifications – paper cards on the right under the clock
 ##   MapModes      – paper panel lower right: current mode, legend, seven mode buttons
 ##   InfoHost      – Kombinat window / Bezirk window (right of centre)
-##   BuildMenu     – catalogue of buildings, their data and where they can go; "Choose on map" = placement
+##   BuildMenu     – narrow build panel; a picked building is placed on the map (tinted, labelled, click)
 ##   ScreenHost    – modal screens (centred) and side panels (slide in from the left)
 ## Everything reads from `game` (core/game.gd) and `pol` (Politics).
 
@@ -98,7 +98,8 @@ var bubble_title: Label
 var bubble_text: Label
 var build_button
 var build_menu = null       # BUILD pressed: the build menu (what to build → where)
-var placing := {}           # catalogue entry being placed on the map ("Choose on map")
+var placing := {}           # catalogue entry being placed on the map (picked in the build panel)
+var place_rows := {}        # Bezirk or works id -> {row, est} while placing
 var placement_bar: Panel
 var placement_hover := ""
 var hint_row: Control
@@ -136,6 +137,8 @@ func setup(g, politics, mv, game_clock) -> void:
 	game.event_raised.connect(_on_event)
 	map_view.bezirk_clicked.connect(_on_bezirk_clicked)
 	map_view.bezirk_hovered.connect(_on_bezirk_hovered)
+	map_view.works_hovered.connect(_on_works_hovered)
+	map_view.works_clicked.connect(_on_works_clicked)
 	clock.speed_changed.connect(func(_s): _update_clock())
 	clock.day_passed.connect(func(_d): _update_clock())
 	map_view.set_mode("plan")      # prototype default: plan fulfilment
@@ -567,35 +570,42 @@ func show_region(region_id: String) -> void:
 
 
 func _on_bezirk_clicked(bezirk_id: String) -> void:
-	if not placing.is_empty(): _place(bezirk_id)
-	elif build_menu != null: build_menu.focus_bezirk(bezirk_id)
-	else: show_bezirk(bezirk_id)
+	if placing.is_empty(): show_bezirk(bezirk_id)
+	elif not placing.get("per_works", false): _place({"bezirk": bezirk_id}, game.reg.bezirk(bezirk_id)["name"])
+	else: notify("Click a works", "Upgrades go to one works – click a works marker on the map", "info")
 
 
-# ======================= build menu & placement =======================
-## BUILD: opens the build menu with the construction map; again (or Esc) closes it.
+# ======================= build panel & placement =======================
+## BUILD: opens the build panel with the construction map; again (or Esc) closes it.
 func toggle_build_menu() -> void:
 	if build_menu != null: close_build_menu()
 	else: open_build_menu()
 
 
-## key: catalogue entry to show ("housing", "new_works:ELECTRONICS", "modernise" …).
+## key: a tab ("underway") or a building to place right away ("housing", "new_works:ELECTRONICS", "modernise" …).
 func open_build_menu(key: String = "") -> void:
 	close_screen(); close_side(); close_info()
 	if build_menu == null:
 		build_menu = BuildMenu.new()
 		build_menu.closed.connect(close_build_menu)
+		build_menu.picked.connect(_on_picked)
 		add_child(build_menu); move_child(build_menu, info_host.get_index())
 		build_menu.setup(self, key)
 	elif key != "": build_menu.select(key)
 	build_button.active = true
-	if map_view.mode_id not in BUILD_MODES: set_map_mode("construction")
+	if placing.is_empty() and map_view.mode_id not in BUILD_MODES: set_map_mode("construction")
 
 
-## "Build here" in a Bezirk window: the build menu with that Bezirk picked.
-func build_in(bezirk_id: String) -> void:
+func _on_picked(e: Dictionary) -> void:
+	if e.is_empty(): end_placement()
+	else: begin_placement(e)
+
+
+## "Build here" in a Bezirk window: the build panel on the Bezirk projects.
+func build_in(_bezirk_id: String) -> void:
 	open_build_menu()
-	build_menu.focus_bezirk(bezirk_id)
+	if build_menu.group != "bezirk":
+		build_menu.group = "bezirk"; build_menu.unpick(); build_menu.refresh()
 
 
 func close_build_menu() -> void:
@@ -608,73 +618,129 @@ func close_build_menu() -> void:
 		set_map_mode("plan")
 
 
-## "Choose on map": hides the menu, tints the Bezirke (green = can start there) and builds on a click.
+## Placing a building: every Bezirk (or every works, for upgrades) is estimated, tinted by what it
+## brings (darker green = more, grey = not possible) and labelled on the map; a click builds there.
 func begin_placement(entry: Dictionary) -> void:
-	end_placement()
 	placing = entry; placement_hover = ""
-	if build_menu != null: build_menu.visible = false
-	var p := Panel.new(); add_child(p); placement_bar = p
-	p.add_theme_stylebox_override("panel", PaperBox.new(0))
-	p.anchor_left = 0.5; p.anchor_right = 0.5
-	p.offset_left = -340; p.offset_right = 340; p.offset_top = 190; p.offset_bottom = 290
-	_at(p, BuildMenu.entry_icon(entry, 60), Vector2(18, 20), Vector2(60, 60))
-	var cancel := T.action_button("Cancel", end_placement, false, 110, 40)
-	cancel.tooltip_text = "Back to the build menu (Esc)"; cancel.focus_mode = Control.FOCUS_NONE
-	_at(p, cancel, Vector2(552, 30), Vector2(110, 40))
-	_update_placement()
+	if placement_bar == null:
+		var p := Panel.new(); add_child(p); placement_bar = p
+		p.add_theme_stylebox_override("panel", PaperBox.new(0))
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.anchor_left = 0.5; p.anchor_right = 0.5
+		p.offset_left = -260; p.offset_right = 400; p.offset_top = 186; p.offset_bottom = 290
+	_compute_placement()
 
 
 func end_placement() -> void:
 	if placing.is_empty(): return
-	placing = {}
+	placing = {}; place_rows.clear()
 	if placement_bar != null:
 		placement_bar.queue_free(); placement_bar = null
 	map_view.set_highlight({})
-	if build_menu != null:
-		build_menu.visible = true; build_menu.refresh()
+	map_view.set_works_pick({})
+	if build_menu != null and build_menu.picked_key != "":
+		build_menu.picked_key = ""; build_menu.refresh()
 
 
-## Colours the Bezirke and writes the banner: what is placed, and the Bezirk under the mouse.
+## Estimates every place once (after each command, not every week) and paints the map.
+func _compute_placement() -> void:
+	place_rows.clear()
+	var by_works: bool = placing.get("per_works", false)
+	var p: String = placing["project"]
+	var rows: Array = game.build_targets(p) if by_works else game.build_sites(p, placing.get("kombinat", ""))
+	var best := 0.0
+	for r in rows:
+		var cmd := {"project": p, "kombinat": placing.get("kombinat", "")}
+		if by_works: cmd["factory"] = r["id"]
+		else: cmd["bezirk"] = r["bezirk"]
+		var est: Dictionary = game.build_estimate(cmd) if r["available"] else {}
+		place_rows[r["id"] if by_works else r["bezirk"]] = {"row": r, "est": est}
+		best = maxf(best, float(est.get("gain", 0.0)))
+	var colors := {}; var labels := {}; var pick := {}
+	for key in place_rows:
+		var pr: Dictionary = place_rows[key]
+		var ok: bool = pr["row"]["available"]
+		var strength: float = clampf(float(pr["est"].get("gain", 0.0)) / best, 0.15, 1.0) if best > 0.01 else 0.7
+		var col: Color = Color("#d4e8bd").lerp(Color("#2e7d1f"), strength) if ok else Color("#8c8273")
+		var short: String = BuildMenu.yield_text(placing, pr["est"], true)[0] if ok else _short_reason(pr["row"]["reason"])
+		if by_works:
+			pick[key] = {"ok": ok, "color": col, "label": short, "gain": float(pr["est"].get("gain", -1.0))}
+			var bz: String = pr["row"]["bezirk"]
+			if ok or not colors.has(bz): colors[bz] = Color("#cfe3b8") if ok else Color("#8c8273")
+		else:
+			colors[key] = col; labels[key] = short
+	var ranked := pick.keys().filter(func(k): return pick[k]["ok"])
+	ranked.sort_custom(func(a, b): return pick[a]["gain"] > pick[b]["gain"])
+	for k in ranked.slice(0, 5): pick[k]["top"] = true
+	map_view.set_highlight(colors, labels)
+	map_view.set_works_pick(pick)
+	_update_placement()
+
+
+static func _short_reason(reason: String) -> String:
+	if reason.begins_with("Too many"): return "4 projects"
+	if reason.begins_with("Already"): return "under way"
+	if reason.begins_with("No deposit"): return "no deposit"
+	return reason.to_lower()
+
+
+## The banner: what is being placed, and for the place under the mouse its cost, what it brings, or why not.
 func _update_placement() -> void:
-	var sites := {}
-	var colors := {}
-	var n := 0
-	for r in game.build_sites(placing["project"], placing.get("kombinat", "")):
-		sites[r["bezirk"]] = r
-		colors[r["bezirk"]] = Color("#3f9a2c") if r["available"] else Color("#8c8273")
-		if r["available"]: n += 1
-	map_view.set_highlight(colors)
-	for c in placement_bar.get_children():
-		if c.has_meta("line"): c.queue_free()
-	var t := T.head("Place: " + placing["name"], 20, T.BAND); t.set_meta("line", true); t.clip_text = true
-	_at(placement_bar, t, Vector2(92, 12), Vector2(450, 28))
-	var cost := "%.1f bn M, %d year%s" % [placing["cost"], placing["years"], "" if int(placing["years"]) == 1 else "s"]
-	var l := T.label("Click a green Bezirk · %d of %d possible · %s" % [n, sites.size(), cost], 14, T.MUTED); l.set_meta("line", true)
-	_at(placement_bar, l, Vector2(92, 42), Vector2(450, 20))
-	var h := T.label("", 14, T.INK); h.set_meta("line", true)
-	if sites.has(placement_hover):
-		var r: Dictionary = sites[placement_hover]
-		h.text = "%s – %s" % [r["name"], "click to build here" if r["available"] else r["reason"]]
-		h.add_theme_color_override("font_color", T.GOOD if r["available"] else T.BAD)
-		h.add_theme_font_override("font", T.font("bold"))
-	_at(placement_bar, h, Vector2(92, 64), Vector2(450, 20))
+	if placement_bar == null: return
+	for c in placement_bar.get_children(): c.queue_free()
+	_at(placement_bar, BuildMenu.entry_icon(placing, 56), Vector2(16, 22), Vector2(56, 56))
+	var t := T.head("Place: " + placing["name"], 19, T.BAND); t.clip_text = true
+	_at(placement_bar, t, Vector2(86, 10), Vector2(560, 26))
+	var by_works: bool = placing.get("per_works", false)
+	var hover: Dictionary = place_rows.get(placement_hover, {})
+	if hover.is_empty():
+		var n := 0
+		for k in place_rows: if place_rows[k]["row"]["available"]: n += 1
+		_at(placement_bar, T.label("%d places possible · darker green = brings more · Esc or click the card again to stop" % n, 14, T.MUTED), Vector2(86, 40), Vector2(560, 20))
+		_at(placement_bar, T.label("Point at a %s to see its cost and what it brings." % ("works" if by_works else "Bezirk"), 14, T.INK_SOFT), Vector2(86, 64), Vector2(560, 20))
+		return
+	var r: Dictionary = hover["row"]
+	var est: Dictionary = hover["est"]
+	var name_line: String = "%s · %s" % [r["name"], r["bezirk_name"]] if by_works else r["name"]
+	if not r["available"]:
+		_at(placement_bar, T.label_bold(name_line, 15), Vector2(86, 40), Vector2(560, 20))
+		_at(placement_bar, T.label("Not possible: " + r["reason"], 14, T.BAD), Vector2(86, 64), Vector2(560, 20))
+		return
+	var cost: float = est.get("cost", 0.0)
+	var years: int = int(r.get("years", placing["years"]))
+	var price := "free – machines from the stockpile" if cost <= 0.0 else "%.2f bn M over %d year%s (%.2f a year from the fund)" % [cost, years, "" if years == 1 else "s", cost / maxf(years, 1)]
+	_at(placement_bar, T.label_bold("%s – %s" % [name_line, price], 15), Vector2(86, 40), Vector2(560, 20))
+	var y: Array = BuildMenu.yield_text(placing, est)
+	var yl := T.label_bold("Brings " + y[0] + " · click to build", 14, [T.BAD, T.MUTED, T.GOOD][y[1] + 1])
+	_at(placement_bar, yl, Vector2(86, 64), Vector2(560, 20))
 
 
 func _on_bezirk_hovered(bezirk_id: String) -> void:
-	if placing.is_empty(): return
+	if placing.is_empty() or placing.get("per_works", false): return
 	placement_hover = bezirk_id
 	_update_placement()
 
 
-func _place(bezirk_id: String) -> void:
-	var cmd := {"type": "build", "project": placing["project"], "bezirk": bezirk_id}
+func _on_works_hovered(works_id: String) -> void:
+	if placing.is_empty(): return
+	placement_hover = works_id
+	_update_placement()
+
+
+func _on_works_clicked(works_id: String) -> void:
+	if placing.is_empty() or not placing.get("per_works", false): return
+	_place({"factory": works_id}, game.work_def(works_id).get("name", works_id))
+
+
+## Builds the picked building there; placing goes on, so several can be placed one after another.
+func _place(target: Dictionary, where: String) -> void:
+	var cmd := {"type": "build", "project": placing["project"]}
+	cmd.merge(target)
 	if placing.has("kombinat"): cmd["kombinat"] = placing["kombinat"]
 	var r: Dictionary = game.execute(cmd)
 	if not r["ok"]:
 		notify("Not possible", str(r.get("error", "")), "bad"); return
-	notify("%s started" % placing["name"], game.reg.bezirk(bezirk_id)["name"], "good")
-	end_placement()
-	if build_menu != null: build_menu.focus_bezirk(bezirk_id)
+	notify("%s started" % placing["name"], where, "good")
 	refresh()
 
 
@@ -888,7 +954,7 @@ func refresh(weekly: bool = false) -> void:
 	mode_info.tooltip_text = mode_title.text + "\n" + T.Help.MAP_MODES.get(map_view.mode_id, "")
 	legend.set_legend(md["legend"])
 	_update_active()
-	if not placing.is_empty(): _update_placement()
+	if not placing.is_empty() and not weekly: _compute_placement()
 	for w in [open_screen, side_panel, info_window, build_menu]:
 		if w == null or not w.visible: continue
 		if weekly and _under_mouse(w): w.set_meta("stale", true)

@@ -58,7 +58,7 @@
    "rules": {
     "blocked_if_debt_ratio_above": "dq_krit",
     "note": "Buying on credit stops at a credit freeze unless reserves cover the price. Western machinery is not sold loose – order packages through the import office.",
-    "no_buy_note": "Western machinery is ordered as complete packages through the import office: Economy → Western machinery, or a works in the Bezirk window."
+    "no_buy_note": "Western machinery is ordered as complete packages through the import office: Economy → Western machinery."
    }
   },
   {

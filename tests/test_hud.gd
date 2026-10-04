@@ -58,56 +58,53 @@ func _initialize() -> void:
 		bw.tab = tb; bw.refresh(); await process_frame
 		check(bw.get_child_count() > 3, "Bezirk window tab %s" % bw.tab_names[tb])
 	hud.build_in("DRE"); await process_frame
-	check(hud.build_menu != null and hud.build_menu.sel_bezirk == "DRE" and hud.info_window == null, "Build here: build menu with Dresden picked")
+	check(hud.build_menu != null and hud.build_menu.group == "bezirk" and hud.info_window == null, "Build here: the build panel on Bezirk projects")
 	hud.close_build_menu(); await process_frame
-	# build menu: BUILD opens it on the construction map; choose a building, then where
+	# build panel: BUILD opens it; picking a building places it on the map, a click builds there
 	hud.close_info()
 	hud.toggle_build_menu(); await process_frame
 	var bm = hud.build_menu
-	check(bm != null and hud.build_button.active and hud.map_view.mode_id == "construction", "BUILD: build menu with the construction map")
+	check(bm != null and hud.build_button.active and hud.map_view.mode_id == "construction", "BUILD: build panel with the construction map")
 	for g in bm.TABS:
-		if g[0] == "underway": continue
 		bm.group = g[0]; bm.refresh(); await process_frame
-		check(bm.list_scroll.get_child(0).get_child_count() > 2 and bm.where_scroll.get_child(0).get_child_count() > 10, "build menu tab %s: buildings and where-list" % g[1])
+		check(bm.list_scroll.get_child(0).get_child_count() >= 1, "build panel tab %s" % g[1])
 	bm.select("supply"); await process_frame
-	check(bm.group == "bezirk" and bm.selected()["key"] == "supply", "select a building by its key")
+	check(bm.group == "bezirk" and bm.picked_key == "supply" and hud.placing.get("key", "") == "supply", "picking a card starts placing it")
+	check(hud.map_view.highlight.size() == main.game.reg.bezirke.size() and hud.map_view.highlight_labels.size() > 10 and hud.placement_bar != null,
+		"the map shows every Bezirk with what it brings")
+	hud._on_bezirk_hovered("ROS"); await process_frame
 	var n1: int = main.game.state["projects"].size()
-	bm._build(bm.selected(), {"bezirk": "ROS", "name": "Rostock"}, false); await process_frame
-	check(main.game.state["projects"].size() == n1 + 1, "Build in a Bezirk row starts the Kaufhalle in Rostock")
-	var ros := {}
-	for r in main.game.build_sites("supply"): if r["bezirk"] == "ROS": ros = r
-	check(not ros["available"], "Rostock is now listed as busy")
+	hud._on_bezirk_clicked("ROS"); await process_frame
+	check(main.game.state["projects"].size() == n1 + 1 and not hud.placing.is_empty(), "a click builds the Kaufhalle in Rostock; placing goes on")
+	hud._on_bezirk_clicked("ROS"); await process_frame
+	check(main.game.state["projects"].size() == n1 + 1, "the same Bezirk again is refused")
+	check(not hud.place_rows["ROS"]["row"]["available"], "Rostock is now shown as busy")
 	bm.select("modernise"); await process_frame
-	var tg: Dictionary = main.game.build_targets("modernise")[0]
-	bm._build(bm.selected(), tg, true); await process_frame
-	check(main.game.state["projects"].size() == n1 + 2, "Build in a works row starts the modernisation of %s" % tg["name"])
+	check(hud.map_view.works_pick.size() > 10 and hud.map_view.highlight.size() > 0, "upgrades: works are pickable on the map")
+	var wid: String = ""
+	for k in hud.map_view.works_pick: if hud.map_view.works_pick[k]["ok"] and wid == "": wid = k
+	check(hud.map_view.works_at(hud.map_view.works_pick[wid]["pos"] + Vector2(5, 5)) == wid, "a click near a works marker finds it")
+	hud._on_works_hovered(wid); await process_frame
+	hud._on_works_clicked(wid); await process_frame
+	check(main.game.state["projects"].size() == n1 + 2, "a click on a works modernises it")
+	var est: Dictionary = main.game.build_estimate({"project": "expand", "factory": wid})
+	check(est.get("cost", 0.0) > 0.0 and est.get("gain", 0.0) > 0.0, "estimate: expanding costs %.2f and brings %.2f bn M a year" % [est.get("cost", 0.0), est.get("gain", 0.0)])
 	bm.select("underway"); await process_frame
-	check(bm.group == "underway" and bm.get_child_count() > 8, "Under way tab lists the queue")
+	check(bm.group == "underway" and hud.placing.is_empty() and hud.map_view.works_pick.is_empty(), "Under way tab: placing stops")
 	var last: Dictionary = main.game.state["projects"][-1]
 	bm._queue({"type": "prioritise_project", "id": int(last["id"])}, "first", ""); await process_frame
 	check(int(main.game.state["projects"][0]["id"]) == int(last["id"]), "First moves a project to the front of the queue")
-	hud._on_bezirk_clicked("KMS"); await process_frame
-	check(hud.info_window == null and bm.sel_bezirk == "KMS", "a map click while the menu is open picks the Bezirk in the list")
-	# placement: "Choose on map" hides the menu, tints the Bezirke, a click builds
-	bm.select("new_works:ELECTRONICS"); await process_frame
-	hud.begin_placement(bm.selected()); await process_frame
-	check(not bm.visible and hud.placement_bar != null and hud.map_view.highlight.size() == main.game.reg.bezirke.size(), "Choose on map: Bezirke tinted, banner shown")
-	hud._on_bezirk_hovered("ERF"); await process_frame
-	hud._on_bezirk_clicked("ERF"); await process_frame
-	var founded := false
-	for prj in main.game.state["projects"]: founded = founded or (prj["type"] == "new_works" and prj["bezirk"] == "ERF")
-	check(founded and hud.placing.is_empty() and bm.visible and hud.map_view.highlight.is_empty(), "a click builds the new works in Erfurt and returns to the menu")
-	hud.begin_placement(bm.selected()); await process_frame
+	bm.select("housing"); await process_frame
 	hud.end_placement(); await process_frame
-	check(hud.placing.is_empty() and bm.visible, "Cancel / Esc leaves placement")
-	hud.toggle_build_menu(); await process_frame
-	check(hud.build_menu == null and not hud.build_button.active and hud.map_view.mode_id == "plan", "BUILD again: menu closed, back to the plan map")
+	check(hud.placing.is_empty() and bm.picked_key == "" and hud.map_view.highlight.is_empty(), "Esc stops placing")
 	hud._on_bezirk_clicked("KMS"); await process_frame
-	check(hud.info_window != null and hud.info_window.tab == BW.TAB_OVERVIEW, "without the menu a click opens the Bezirk window")
+	check(hud.info_window != null and hud.info_window.tab == BW.TAB_OVERVIEW, "not placing: a click opens the Bezirk window next to the panel")
 	hud.close_info()
+	hud.toggle_build_menu(); await process_frame
+	check(hud.build_menu == null and not hud.build_button.active and hud.map_view.mode_id == "plan", "BUILD again: panel closed, back to the plan map")
 	hud.open_build_menu("housing"); await process_frame
 	hud.open("economy", "construction"); await process_frame
-	check(hud.build_menu == null, "opening a screen closes the build menu")
+	check(hud.build_menu == null and hud.placing.is_empty(), "opening a screen closes the build panel")
 	hud.close_screen()
 	# Economy screen: every page builds
 	hud.open("economy"); await process_frame

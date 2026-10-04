@@ -71,7 +71,7 @@ resource; transport capacity per region.
 
 ## Industry actions
 All building happens in a Bezirk and is paid from the construction fund of the state budget
-(`build` command, `data/construction.json`). The build menu (BUILD button) lists every building with its data and
+(`build` command, `data/construction.json`). The build panel (BUILD button) lists every building with its cost and what it brings, and it is placed on the map –
 where it can go: expand, modernise (with stockpiled machines when there are enough), general overhaul, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
 mining field). Western machinery packages are ordered per works (`order_machinery`). Costs, effects,
 funding and overrun: `docs/ECONOMY.md`.
@@ -166,8 +166,9 @@ reforms of other core laws (`caps`: terror forbids travel easing).
   income 1989 −31 %, unrest 1985.
 
 ## Balance status
-Magnitudes of budget lines, trade prices, building costs/effects, machinery packages and Politbüro stances are
-first guesses. Tests check mechanics (direction, limits, determinism), not balance.
+Magnitudes of budget lines, trade prices and Politbüro stances are first guesses. Building costs and effects, Western
+machinery prices and the lignite balance were tuned with the balance-check simulation and an active-builder run
+(`docs/ECONOMY.md`, "What a building brings"). Tests check mechanics (direction, limits, determinism), not balance.
 
 
 ## Cold War, military and Eastern bloc (`core/systems/coldwar_system.gd`, `data/coldwar.json`)

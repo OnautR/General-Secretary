@@ -384,7 +384,7 @@
    "pollution": 5,
    "upgradable": true,
    "extracts": {
-    "lignite": 14.38435
+    "lignite": 14.833861
    },
    "deposit": "LAUSITZ"
   },
@@ -404,7 +404,7 @@
    "pollution": 5,
    "upgradable": true,
    "extracts": {
-    "lignite": 18.160242
+    "lignite": 18.699655
    },
    "deposit": "MITTELDT"
   },

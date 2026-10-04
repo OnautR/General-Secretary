@@ -112,7 +112,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 `politburo_support(key, level, is_module)`, `map_modes()`, `map_mode(id)`, `factory_markers()`, `deposit_markers()`,
 `bezirk_metrics()`, `region_metrics()`, `factories_by_region()`, `market_view(market)`, `quote(market, good, amount, side)`,
 `budget_view()`, `works()`, `work_def(id)`, `works_cost(factory, action)`, `bezirk_options(bezirk)`,
-`construction_view()`, `project_progress(project)`, `build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, `build_blocker(cmd)`, `machinery_view()`, `machinery_options(factory)`,
+`construction_view()`, `project_progress(project)`, `build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, `build_blocker(cmd)`, `build_estimate(cmd)` (what a building brings: gain a year, payback), `machinery_view()`, `machinery_options(factory)`,
 `machinery_quote(package, factory, financing)`, `stock()`, `machines_total()`, `kombinate()`,
 `productivity_by_good()`, `resource_view()`, `coldwar_view()`.
 

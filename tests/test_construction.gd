@@ -44,7 +44,7 @@ func _initialize() -> void:
 	o.advance_year()
 	var po := _project(o, "infrastructure", "COT")
 	var cost1: float = po["cost"]
-	check(float(po["paid"]) == 0.0 and float(po["overrun"]) > 0.0 and cost1 > 1.0, "without money: nothing paid, cost %.2f (+%.2f overrun)" % [cost1, po["overrun"]])
+	check(float(po["paid"]) == 0.0 and float(po["overrun"]) > 0.0 and cost1 > float(o.reg.bezirk_project("infrastructure")["cost"]), "without money: nothing paid, cost %.2f (+%.2f overrun)" % [cost1, po["overrun"]])
 	o.advance_year()
 	check(float(po["cost"]) > cost1 and float(po["overrun"]) > 0.04, "overrun grows every year (cost %.2f)" % po["cost"])
 

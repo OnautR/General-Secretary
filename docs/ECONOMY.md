@@ -88,7 +88,7 @@ The snapshot in `macro` (and `history`) keeps every line: `rev_lines`, `exp_line
 their ranges plus this year's estimate of every line – the Economy screen shows changes at once.
 
 ## Construction (`data/construction.json`, command `build`)
-Ordered from the build menu (BUILD: choose the building, then the Bezirk or works – in a list or on the map) or from a
+Ordered from the build panel (BUILD: pick the building, then click the Bezirk or works on the map) or from a
 Bezirk's window (click it on the map). At most 4 projects per Bezirk, one of each kind. `ConstructionSystem.blocker`
 holds these rules for the command and the menu alike.
 
@@ -104,14 +104,14 @@ holds these rules for the command and the menu alike.
 
 | Project | Cost | Years | Effect on completion |
 |---|---|---|---|
-| Expand | 30 % of capacity (min 0.3) | 2 | capacity +10 %, workers +5 % (from the region's residual economy), wear −4 |
-| Modernise | 6 % of capacity (min 0.08) – or free from the stockpile | 1 | technology + cost ÷ value added × 100 × the Kombinat's modernisation gain × (1 + science). When the machine stockpile covers 6 % of the works' capacity, the machines are taken from it instead (best quality first, no money): technology from quality-weighted machines (Western ×2.4, Soviet ×0.9) |
-| General overhaul | 5 % of capacity (min 0.06) | 1 | wear −20 |
-| New works | 4.8 bn M | 3 | a new works of the Kombinat: capacity 1.5 bn M, wear 15, technology = Kombinat average + 10; not for mining and energy |
-| Rail & road | 1.0 | 2 | Bezirk logistics +8 (decays 3 %/yr) |
-| Housing estate | 1.5 | 2 | flats, Bezirk mood +4 |
-| Kaufhalle & services | 0.5 | 1 | Bezirk mood +4, shop supply |
-| Filters & sewage | 0.8 | 2 | Bezirk pollution −8, national environment +1.5, mood +2 |
+| Expand | 24 % of capacity (min 0.3) | 2 | capacity +10 %, workers +5 % (from the region's residual economy), wear −4 |
+| Modernise | 6 % of capacity (min 0.08) – or free from the stockpile | 1 | technology + 0.8 × cost ÷ value added × 100 × the Kombinat's modernisation gain × (1 + science). When the machine stockpile covers 6 % of the works' capacity, the machines are taken from it instead (best quality first, no money): technology from quality-weighted machines (Western ×2.4, Soviet ×0.9) |
+| General overhaul | 10 % of capacity (min 0.1) | 1 | wear −20 |
+| New works | 3.9 bn M | 3 | a new works of the Kombinat: capacity 1.5 bn M, wear 15, technology = Kombinat average + 10; not for mining and energy |
+| Rail & road | 0.8 | 2 | Bezirk logistics +12 (decays 3 %/yr) – pays off only where logistics fall below 50 |
+| Housing estate | 1.5 | 2 | flats (1.5 × the budget housing rate), Bezirk mood +6 |
+| Kaufhalle & services | 0.8 | 1 | Bezirk mood +3, shop supply |
+| Filters & sewage | 0.7 | 2 | Bezirk pollution −10, national environment +1.5, mood +3 |
 | Heating power station | 2.2 | 3 | logistics +5, growth +0.4 %/yr for the Bezirk's works, pollution +4 |
 | New mining field | 2.0 | 3 | needs a deposit: extraction capacity +20 %, reserves +15 % |
 
@@ -121,12 +121,24 @@ needs **overruns**: its cost rises by 4 % of itself. A project is finished when 
 from the stockpile finish after one year. Progress, years left and the yearly need are in `game.construction_view()`.
 Bezirk mood decays 10 % a year and feeds national satisfaction (population-weighted).
 
+**What a building brings** – `game.build_estimate(cmd)` (`ConstructionSystem.estimate`) applies the finished
+effect to a copy of the industry state and lets both copies grow 15 years by the game's own rules (offset decay,
+`IndustrySystem.grow`, ageing). It returns the average extra national income a year (`gain`), the years after
+completion until that repays the cost (`payback`, −1 = not within 15 years), and the Bezirk mood and flats. The
+build panel and the map show these numbers. The yardstick is the ministries' general investment, which gets the
+unspent fund anyway: about 0.1 bn M national income a year per bn M. Balanced (1971) so that productive buildings
+pay back in 5–9 years: modernise ~5, expand ~7, overhaul ~6, new works 7–12 (by Kombinat), power station 9–13;
+rail & road only once logistics fall below 50. An active builder (simulated: fills the fund with the best paybacks
+every year) ends 1985 with ~7 % more national income than doing nothing, a far smaller deficit and better mood –
+and copper shortages, unless copper is bought in Trade.
+
 ## Western machinery (`data/machinery.json`, command `order_machinery`)
 `{"type": "order_machinery", "package": id, "factory": id, "financing": "cash" | "credit" | "compensation"}`
 
 - **Packages** fit certain Kombinate (CNC tools, microelectronics, computers, chemical plant, rolling mill,
   engine licence, textile machinery, mining equipment, printing & packaging). Price in bn VM =
-  `base_vm + vm_per_output × capacity`, × 0.8–1.3 with negotiating power. Delivered after the lead time:
+  `base_vm + vm_per_output × capacity`, × 0.8–1.3 with negotiating power. Delivered after the lead time: Balanced so a package bought on credit is repaid from the extra exports only after 10–12 years: a decade of extra
+  debt for lasting technology.
   technology (× modernisation gain), capacity and less wear. One order per package and works at a time.
 - **Financing** – *cash*: paid at once from the reserves. *Credit*: paid on delivery with new debt; impossible
   during a credit freeze (a credit order arriving in a freeze is paid from reserves or held back a year).
@@ -136,7 +148,7 @@ Bezirk mood decays 10 % a year and feeds national satisfaction (population-weigh
   Kommerzielle Koordinierung: price × 1.5, one year slower, and each deal adds **heat** = 0.3 × tension ÷ 50.
   Heat halves every year. At heat 1 the deal is **exposed**: heat resets, tension +6, negotiating power −12
   (fading 40 %/yr), pending KoKo deliveries slip a year.
-- **Spare parts** – every installation costs 6 % of its price in VM a year. Parts cut in a credit freeze cost
+- **Spare parts** – every installation costs 9 % of its price in VM a year. Parts cut in a credit freeze cost
   each installation up to 3 technology points a year.
 
 `game.machinery_quote(package, factory, financing)`, `game.machinery_options(factory)` and

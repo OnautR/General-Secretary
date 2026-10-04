@@ -2,8 +2,8 @@ extends SceneTree
 ## Renders the game scene and saves a screenshot (needs a display, e.g. xvfb-run).
 ## Usage: godot --path . --resolution 1920x1080 -s tools/screenshot.gd -- out.png [what] [arg] [days]
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [days] [tab 0/1]",
-##         "build [key] [days] [bezirk]" (build menu on a building: housing, new_works:ELECTRONICS, modernise, underway …;
-##         with a Bezirk, as if it was clicked on the map), "place <key>" (placing it on the map),
+##         "build [key] [days] [bezirk|works]" (build panel; a building key – housing, new_works:ELECTRONICS, modernise –
+##         places it on the map, "underway" opens the queue; the last argument points at a Bezirk or works),
 ##         "western" (Economy → Western machinery),
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
@@ -33,12 +33,13 @@ func _initialize() -> void:
 		"kombinat", "demo": hud.open_kombinat(arg)
 		"region": hud.show_region(arg)
 		"bezirk": hud.show_bezirk(arg, int(args[4]) if args.size() > 4 else 0)
-		"build":
+		"build", "place":                        # build panel; a building key also starts placing it
 			hud.open_build_menu(arg)
-			if args.size() > 4: hud.build_menu.focus_bezirk(args[4])
-		"place":
-			hud.open_build_menu(arg); hud.begin_placement(hud.build_menu.selected())
-			hud.placement_hover = args[4] if args.size() > 4 else "DRE"; hud._update_placement()
+			if args.size() > 4 and not hud.placing.is_empty():  # point at a Bezirk or works
+				hud.placement_hover = args[4]
+				if hud.placing.get("per_works", false): hud.map_view.hovered_works = args[4]
+				else: hud.map_view.hovered_bezirk = args[4]
+				hud._update_placement(); hud.map_view.overlay.queue_redraw()
 		"western": hud.open("economy", "machinery")
 		"mode": hud.set_map_mode(arg)
 		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)

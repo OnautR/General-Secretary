@@ -35,8 +35,7 @@ Arguments after the output file are passed to `tools/screenshot.gd`: `[what] [ar
 | `demo` | Kombinat id | Kombinat window with projects and a Western order under way |
 | `region` | region id: `BER KUE BRB LAU CHE SAX THU` | region panel |
 | `bezirk` | Bezirk id, e.g. `DRE`, then `days`, then tab 0–1 | Bezirk window (Overview, Projects) |
-| `build` | catalogue key (`housing`, `new_works:ELECTRONICS`, `modernise`, `underway` …), then `days`, then a Bezirk id to pick | build menu on that building |
-| `place` | catalogue key, then `days`, then the hovered Bezirk (default `DRE`) | placing that building on the map |
+| `build` | building key (`housing`, `new_works:ELECTRONICS`, `modernise`) or `underway`; then `days`; then a Bezirk or works id to point at | build panel, placing that building on the map, with the banner for the place pointed at |
 | `western` | | Economy → Western machinery |
 | `mode` | map mode id, e.g. `industry`, `pollution`, `construction` | map in that mode |
 | `bubble` | | hover bubble on a left-bar button |
