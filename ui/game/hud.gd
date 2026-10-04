@@ -533,7 +533,8 @@ func _info_host() -> void:
 func _screen_host() -> void:
 	dim = ColorRect.new(); dim.color = Color(0, 0, 0, 0.35); add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dim.visible = false
-	dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close_screen())
+	dim.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed: close_screen())
 	screen_host = CenterContainer.new(); add_child(screen_host)
 	screen_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); screen_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 

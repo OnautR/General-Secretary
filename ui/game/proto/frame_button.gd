@@ -2,6 +2,7 @@ extends Button
 ## Button drawn from a rendered prototype frame (art/ui/frames, 2x, 8 px padding) plus an icon.
 ## Used for the left bar, the build ring, the lenses, the hints and the map modes.
 
+const BOLD_FONT := preload("res://art/fonts/PTSans-Bold.ttf")
 const PAD := 8.0
 
 var frame: Texture2D
@@ -42,7 +43,7 @@ func _draw() -> void:
 		var gs := Vector2(s, s * g.get_height() / float(g.get_width()))
 		draw_texture_rect(g, Rect2((size - gs) * 0.5 + down, gs), false)
 	if badge != "":
-		var font: Font = preload("res://art/fonts/PTSans-Bold.ttf")
+		var font: Font = BOLD_FONT
 		var tw := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var bw := maxf(20.0, tw + 10.0)
 		var br := Rect2(size.x + 7.0 - bw, -7.0, bw, 20.0)

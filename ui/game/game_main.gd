@@ -37,7 +37,8 @@ func _ready() -> void:
 	events = Events.new(game)
 	popup = EventPopup.new(); $HUD.add_child(popup); popup.setup()
 	popup.chosen.connect(_on_choice)
-	popup.all_closed.connect(func(): if resume_speed > 0: clock.set_speed(resume_speed))
+	popup.all_closed.connect(func():
+		if resume_speed > 0: clock.set_speed(resume_speed))
 	clock.day_passed.connect(_on_day)
 	if game.weekly().is_empty():
 		game.sample_week(0.0)            # starting point of all charts
@@ -90,7 +91,7 @@ func new_game() -> void:
 
 
 ## Every 7 days: weekly estimate for statistics and charts, then events.
-func _on_day(date: Dictionary) -> void:
+func _on_day(_date: Dictionary) -> void:
 	pol.on_day()                         # Politbüro sessions, Central Committee plena, Volkskammer readings
 	_politburo_news()
 	var law_events: Array = pol.take_bill_events()

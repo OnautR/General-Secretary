@@ -31,4 +31,4 @@ xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --resolution 1920x1080 \
 - In cloud sessions `.claude/hooks/session-start.sh` installs Godot 4.3 and gdtoolkit.
 - Tests extend `SceneTree`, use a `check(cond, msg)` helper and print `RESULT: PASS` / `RESULT: FAIL (n)`. New test files must be added to the list in `run_tests.sh`.
 - After UI changes, take a screenshot of the affected screen and look at it before committing. Put screenshots in the scratchpad, not the repo, unless updating `docs/screenshots`.
-- Known lint-parser limitation: gdtoolkit can't parse some one-line lambdas (`game_main.gd`, `hud.gd`); ignore those two parse errors.
+- Lint must pass with no problems. gdtoolkit can't parse a one-line lambda with an `if` body (`func(): if x: y()`); put the body on its own line.
