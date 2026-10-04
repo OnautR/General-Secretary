@@ -34,6 +34,7 @@ const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
+const Rivalry := preload("res://core/systems/rivalry_system.gd")
 
 const LAST_YEAR := 1989
 
@@ -41,7 +42,7 @@ var reg                       # Registry (static data)
 var state: Dictionary = {}    # everything that changes
 var module_objs: Array = []   # structural module instances, in data order
 var _silent := false          # true while projecting (no signals)
-var calibration_mode := false # true: Cold War / Eastern bloc layer switched off (tests)
+var calibration_mode := false # true: Cold War / Eastern bloc and rivalry layers switched off (tests)
 
 ## Values sampled every game week (interpolated between last year-end and the projection).
 ## Annual rates are shown as this year's estimate; levels move gradually from last year's value.
@@ -49,7 +50,7 @@ const RATE_KEYS := ["g", "Bal", "Rev", "Exp", "O", "W", "Sub"]
 const RATE_KEYS_EXTRA := ["vm_balance", "construction_spent", "iq"]
 const WEEKLY_KEYS := ["NI", "GO", "g", "C", "I", "MG", "VG", "LS", "Z", "Loy", "LL", "E", "Pop", "O", "W", "WF",
 	"Bal", "Rev", "Exp", "KU", "Sub", "D", "DQ", "Ex", "PB", "MB", "PE", "tension", "intervention", "border_level",
-	"vm_balance", "vm_reserves", "construction_spent", "iq", "internal_debt"]
+	"vm_balance", "vm_reserves", "construction_spent", "iq", "internal_debt", "prestige"]
 
 
 func _init(data_dir: String = "res://data", options: Dictionary = {}) -> void:
@@ -79,6 +80,7 @@ func advance_year() -> Dictionary:
 	t["buffs"] = Policies.update(state, reg, t["year"])        # 1. reforms build up
 	for mo in module_objs: mo.apply_buffs(state, reg, t)       # 2. structural decisions
 	if not calibration_mode: ColdWar.apply_buffs(state, reg, t) #    Cold War, military, Eastern bloc
+	if not calibration_mode: Rivalry.apply_buffs(state, reg, t) #    sport and chip programmes, prestige
 	Budget.apply_buffs(state, reg, t)                          #    social spending, science, prices
 	Principles.apply_buffs(state, reg, t)                      #    core laws
 	Construction.apply_buffs(state, reg, t)                    #    Bezirk projects: mood, supply
@@ -91,6 +93,7 @@ func advance_year() -> Dictionary:
 	Society.update(state, reg, t)                              # 8. people
 	Politics.update(state, reg, t)                             # 9. power
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
+	if not calibration_mode: Rivalry.end_year(state, reg, t)   #    Olympics, prestige moments, chip race vs. the FRG
 	Principles.end_year(state, reg, t)                         #    core-law phase-in, German unification
 	Trade.end_year(state)                                      # 10. markets reset
 	state["macro"] = t["new"]
@@ -170,6 +173,8 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
 		"set_principle": r = Principles.set_option(state, reg, cmd["category"], cmd["option"])
+		"set_rivalry": r = Rivalry.set_level(state, cmd["key"], int(cmd["level"]))
+		"olympic_attendance": r = Rivalry.set_attendance(state, reg, int(cmd["year"]), bool(cmd["attend"]))
 		_: r = {"ok": false, "error": "Unknown command " + str(cmd.get("type"))}
 	if r["ok"]:
 		state_changed.emit()
@@ -255,6 +260,7 @@ func budget_view() -> Dictionary:
 	return Budget.view(state, reg, project_year())
 func stock() -> Dictionary: return state["stock"]
 func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
+func rivalry_view() -> Dictionary: return Rivalry.view(state, reg)
 func principle_view() -> Dictionary: return Principles.view(state, reg)
 func principle_option(category: String) -> String: return Principles.current(state, category)
 func law_cap(key: String) -> int: return Principles.cap(state, reg, key)

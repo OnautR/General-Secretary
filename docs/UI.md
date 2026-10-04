@@ -88,11 +88,14 @@ the axis spans at least five years and extends as the game runs, a red line mark
 ## Events (`core/events.gd`, `data/events.json`, `ui/game/event_popup.gd`)
 Checked weekly. Trigger by date (`year/month/day`) and/or by condition (`stat < value`), once or with a cooldown.
 Each event has options with effects: `macro` (added to current values), `budget` (added to a budget setting), `stock`, `accounts`,
-`module`/`policy` (set level), `growth` (one-off growth this year), `faction_discontent`.
+`module`/`policy` (set level), `growth` (one-off growth this year), `faction_discontent`, `rivalry` (sport / doping / chips level),
+`olympics` (take part in or boycott Games).
 The pop-up appears in the middle of the screen (picture area for art, text, one big button per option
 showing its effects) and pauses the clock; the previous speed resumes after the choice.
 Test events: harsh winter (Jan 1971), VIII. Party Congress (Jun 1971), nationalisation (Feb 1972),
 oil price shock (Oct 1973), queues and grumbling (whenever satisfaction < 44, every 3 years at most).
+Race with the West: State Plan 14.25 (Oct 1974), microelectronics programme (Jun 1977), Bonn boycotts Moscow (May 1980),
+the Los Angeles Games (May 1984).
 
 ## Screens
 Two window types (`kind` in `SCREENS`, hud.gd):
@@ -134,7 +137,9 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   - *Bill history*: every bill with its log, and the Politbüro log.
   - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
-  Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions).
+  Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions) ·
+  Race with the West (prestige tiles and chart, scoreboard GDR vs. Federal Republic) · Sport & science (elite sport, doping and
+  microelectronics levels, Olympic cards with expected medals and the 1984 boycott switch, chip milestones with progress bars).
 - **Economy** (modal, the State Planning Commission; see `docs/ECONOMY.md`). Budget and hard-currency pages show this year's estimate (`game.budget_view()`), so every −/+ change shows up at once.
   - *Overview*: tiles (national income, growth, satisfaction, budget, Western debt, wear) and four charts.
   - *State budget*: revenue and expenditure lines with share of NI, −/+ steppers for every setting (profit levy, price policy, social, housing, transport & energy, science, maintenance, modernisation, construction fund), balance, overhang and state debt.

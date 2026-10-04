@@ -10,6 +10,7 @@ const Budget := preload("res://core/systems/budget_system.gd")
 const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
+const Rivalry := preload("res://core/systems/rivalry_system.gd")
 
 
 static func create(reg) -> Dictionary:
@@ -69,11 +70,13 @@ static func create(reg) -> Dictionary:
 		st["stock"][r["id"]] = 0.0
 		st["resources"]["plan_import"][r["id"]] = base[r["id"]]["plan_import"]
 	ColdWar.init_state(st, reg)
+	Rivalry.init_state(st, reg)
 	Principles.init_state(st, reg)
 	Budget.init_state(st, reg)
 	Construction.init_state(st, reg)
 	Machinery.init_state(st)
-	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0}, true)
+	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0,
+		"prestige": st["rivalry"]["prestige"]}, true)
 	for m in reg.markets:
 		st["trade"]["volume"][m["id"]] = {}
 		for g in m["goods"]:
@@ -98,6 +101,7 @@ static func from_json(text: String, reg = null) -> Dictionary:
 		for m in reg.modules:
 			if not st["modules"]["level"].has(m["key"]): st["modules"]["level"][m["key"]] = 0
 		Principles.fill_missing(st, reg)
+		Rivalry.fill_missing(st, reg)
 	# JSON turns integers into floats; restore the few that must be ints
 	st["year"] = int(st["year"]); st["next_id"] = int(st["next_id"])
 	for k in st["modules"]["level"]:

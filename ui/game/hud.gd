@@ -475,6 +475,9 @@ func _on_event(e: Dictionary) -> void:
 		"project_done": notify("Project finished", e["text"], "good", open.bind("industry", "kombinate"))
 		"shortage": notify("Shortage", e["text"], "bad", open.bind("resources", ""))
 		"depleted": notify("Deposit exhausted", e["text"], "bad", open.bind("resources", "deposits"))
+		"olympics", "world_cup", "space", "microelectronics":
+			notify({"olympics": "Olympic Games", "world_cup": "World Cup", "space": "Space", "microelectronics": "Microelectronics"}[e["type"]],
+				e["text"], e.get("kind", "info"), open.bind("foreign", "west"))
 		_: notify(str(e["type"]).capitalize(), e["text"], "bad")
 
 

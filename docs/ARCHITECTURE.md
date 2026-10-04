@@ -24,6 +24,7 @@ core/
     society_system.gd       population, housing, satisfaction, loyalty, emigration
     politics_system.gd      plan, Politbüro backing, Moscow, negotiating power, status
     coldwar_system.gd       tension, defence, border, Eastern bloc, Soviet intervention
+    rivalry_system.gd       race with the West: prestige, Olympics, doping, World Cup, space, chip race vs. the FRG
     trade_system.gd         markets, quotes, buy/sell, yearly reset
     stock_system.gd         stockpiles (machines by origin, raw, consumer goods)
     principle_system.gd     core laws (data/principles.json): options in force, phase-in, caps, German unification
@@ -48,6 +49,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 1 | `PolicySystem.update` | policy intensities | `t.buffs` (channel sums) |
 | 2 | `module.apply_buffs` (each module) | module levels | `t.buffs`, module state |
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
+| 2 | `RivalrySystem.apply_buffs` (not in calibration mode) | sport / chip programme levels, prestige offset | `t.buffs` (COST, SAT, VK, PB) |
 | 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → modernisation, prices → mood) |
 | 2 | `PrincipleSystem.apply_buffs` | core laws in force (phase-in) | `t.buffs` |
 | 2 | `ConstructionSystem.apply_buffs` | Bezirk moods, shop supply | `t.buffs` |
@@ -60,6 +62,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 8 | `SocietySystem.update` | allocation | population, housing, satisfaction, loyalty, emigration |
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
+| 9 | `RivalrySystem.end_year` (not in calibration mode) | sport, doping, Moscow relations, science budget | athletes' strength, Olympic medals and scandals, World Cup, Jähn, chip milestones, prestige; `prestige`, `ni_vs_frg`, `c_vs_frg` |
 | 9 | `PrincipleSystem.end_year` | all above | core-law phase-in, German unification pressure and status |
 | 10 | `TradeSystem.end_year` | – | yearly market volumes reset |
 
@@ -105,6 +108,8 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |
 | `set_defence` / `set_border` | `level` 0–3 | Cold War settings |
 | `bloc_action` | `country`, `action` | Eastern bloc action (once per country and year) |
+| `set_rivalry` | `key` (sport 0–3 / doping 0–2 / chips 0–3), `level` | race with the West: elite sport, State Plan 14.25, microelectronics programme |
+| `olympic_attendance` | `year`, `attend` | take part in or boycott future Olympic Games (1984: the bloc boycott) |
 | `set_principle` | `category`, `option` | put a core-law option in force directly (scenarios, tests; the player goes through the Politbüro) |
 
 ## Queries (read-only)
@@ -114,7 +119,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 `budget_view()`, `works()`, `work_def(id)`, `works_cost(factory, action)`, `bezirk_options(bezirk)`,
 `construction_view()`, `project_progress(project)`, `build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, `build_blocker(cmd)`, `machinery_view()`, `machinery_options(factory)`,
 `machinery_quote(package, factory, financing)`, `stock()`, `machines_total()`, `kombinate()`,
-`productivity_by_good()`, `resource_view()`, `coldwar_view()`.
+`productivity_by_good()`, `resource_view()`, `coldwar_view()`, `rivalry_view()`.
 
 ## Adding things
 - **Policy:** entry in `data/policies.json` (`effects` per channel). UI picks it up.
@@ -128,4 +133,5 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 - **Works action / Bezirk project:** `works_actions` / `bezirk_projects` in `construction.json`; effect handling in `ConstructionSystem._complete`.
 - **Western machinery package:** `packages` in `machinery.json` (Kombinate it fits, price, lead time, effects, COCOM flags).
 - **Market or good:** `data/markets.json`, `data/goods.json`. A market with a new currency needs an account in `state.accounts` and a branch in `TradeSystem.buy/sell`.
+- **Olympic Games / chip milestone / prestige moment:** `olympics` / `chips.milestones` in `data/rivalry.json`; new kinds of moments in `RivalrySystem.end_year`.
 - **System:** new file in `core/systems/`, called from `Game.advance_year` at the right step. Document the step in the table above.

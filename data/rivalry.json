@@ -1,0 +1,100 @@
+{
+ "_note": "Competing with the West: the Federal Republic is a ghost opponent on a historical curve. Prestige = historical curve + your offset (like Cold War tension); only the offset has effects, so the historical path stays neutral. Medal counts are the real summer Games; FRG = West Germany. GDR potential in 1984 and the West's chip years are design estimates.",
+ "prestige_history": {
+  "1971": 50,
+  "1972": 56,
+  "1973": 60,
+  "1974": 63,
+  "1975": 62,
+  "1976": 66,
+  "1977": 65,
+  "1978": 69,
+  "1979": 67,
+  "1980": 70,
+  "1981": 66,
+  "1982": 63,
+  "1983": 60,
+  "1984": 60,
+  "1985": 58,
+  "1986": 57,
+  "1987": 58,
+  "1988": 62,
+  "1989": 50
+ },
+ "prestige": {
+  "offset_decay": 0.75,
+  "SAT_per_point": 0.04,
+  "VK_per_point": 0.25,
+  "PB_per_point": 0.05
+ },
+ "comparison": {
+  "_note": "Levels as a share of the Federal Republic in 1970. The GDR's index uses its own (official) figures; the FRG's follows west_growth in timeseries.json.",
+  "ni_per_head_1970": 0.55,
+  "consumption_per_head_1970": 0.5
+ },
+ "sport": {
+  "strength_adjust": 0.3,
+  "levels": [
+   {"name": "Mass sport only", "text": "Close most sports schools – sport for everyone, not for medals", "target": 0.6, "COST": -0.002, "SAT": 0.3, "defect": 0.0},
+   {"name": "Reduced", "text": "Fewer training centres and coaches", "target": 0.8, "COST": -0.001, "SAT": 0.1, "defect": 0.0},
+   {"name": "Diplomats in tracksuits", "text": "Historical level: children's and youth sports schools, sports clubs, the DTSB", "target": 1.0, "COST": 0.0, "SAT": 0.0, "defect": 0.0},
+   {"name": "Medals before bananas", "text": "Everything for elite sport – people notice where the money goes, and more athletes travel west", "target": 1.15, "COST": 0.002, "SAT": -0.4, "defect": 0.3}
+  ]
+ },
+ "doping": {
+  "levels": [
+   {"name": "Clean", "text": "No State Plan 14.25 – fewer medals, no secret to keep", "medals": 0.78, "risk": 0.0},
+   {"name": "State Plan 14.25", "text": "Historical: systematic, secret, guarded by the Stasi", "medals": 1.0, "risk": 0.0},
+   {"name": "Escalated", "text": "Higher doses, younger athletes – more medals, real risk of exposure", "medals": 1.12, "risk": 0.3}
+  ],
+  "scandal": {"offset": -14, "VK": -4, "medals_lost": 0.15},
+  "defection": {"offset": -6}
+ },
+ "olympics": [
+  {"year": 1972, "city": "Munich", "gdr": {"gold": 20, "total": 66}, "frg": {"gold": 13, "total": 40},
+   "note": "First Games with a team and flag of its own – on West German soil"},
+  {"year": 1976, "city": "Montreal", "gdr": {"gold": 40, "total": 90}, "frg": {"gold": 10, "total": 39},
+   "note": "Second in the medal table, far ahead of the Federal Republic"},
+  {"year": 1980, "city": "Moscow", "gdr": {"gold": 47, "total": 126}, "frg": {"gold": 0, "total": 0}, "frg_boycott": true,
+   "note": "Bonn joins the American boycott after the invasion of Afghanistan"},
+  {"year": 1984, "city": "Los Angeles", "gdr": {"gold": 0, "total": 0}, "frg": {"gold": 17, "total": 59}, "gdr_boycott": true,
+   "potential": {"gold": 35, "total": 105}, "attend_offset": 6,
+   "note": "The Eastern bloc stays away – unless you defy Moscow"},
+  {"year": 1988, "city": "Seoul", "gdr": {"gold": 37, "total": 102}, "frg": {"gold": 11, "total": 40},
+   "note": "The last Games of the GDR"}
+ ],
+ "medal_offset_per_share": 20,
+ "worldcup": {
+  "year": 1974, "need_strength": 0.9, "great_strength": 1.1, "loss_offset": -6, "great_offset": 4,
+  "win": "22 June 1974, Hamburg: Jürgen Sparwasser scores in the 77th minute – the GDR beats the Federal Republic 1:0.",
+  "great": "After Sparwasser's goal the team goes on to the semi-finals – the whole Republic celebrates.",
+  "loss": "22 June 1974, Hamburg: the West German world champions-to-be win the only meeting of the two teams."
+ },
+ "space": {
+  "year": 1978, "min_mb": 45, "frg_year": 1983, "miss_offset": -6, "late_offset": 3,
+  "first": "26 August 1978: Sigmund Jähn flies to Salyut 6 on Soyuz 31 – the first German in space, five years before the West's Ulf Merbold.",
+  "missed": "Moscow gives the Interkosmos seat to a more reliable ally. No German cosmonaut this year.",
+  "late": "Sigmund Jähn finally flies with Interkosmos – late, but a German in space.",
+  "after_west": "Sigmund Jähn flies with Interkosmos – but Ulf Merbold of the Federal Republic was first."
+ },
+ "chips": {
+  "_note": "Microelectronics programme. Progress per year by level (level 1 = historical, starts 1977); the science budget scales it. Each milestone reached before (after) its historical year adds (costs) offset per year.",
+  "start_year": 1977,
+  "levels": [
+   {"name": "Licences and copies", "text": "No programme of your own – buy and copy what the Eastern bloc has", "rate": 0.4, "COST": -0.004},
+   {"name": "Historical programme", "text": "From 1977 Zeiss Jena and Erfurt build chips; the real crash programme comes in 1986", "rate": 1.0, "COST": 0.0},
+   {"name": "Crash programme", "text": "Start now and fund it properly – costs national income every year", "rate": 1.6, "COST": 0.006},
+   {"name": "Everything for the megabit", "text": "The Republic's prestige project – billions of marks a year", "rate": 2.2, "COST": 0.012}
+  ],
+  "offset_per_year": 2,
+  "copy_lag": 1,
+  "milestones": [
+   {"id": "u880", "name": "U880 microprocessor", "progress": 4, "hist_year": 1980, "west_year": 1976, "weight": 1},
+   {"id": "u256", "name": "16-kbit memory chip U256", "progress": 6, "hist_year": 1982, "west_year": 1976, "weight": 1},
+   {"id": "u2164", "name": "64-kbit memory chip U2164", "progress": 9, "hist_year": 1985, "west_year": 1979, "weight": 1},
+   {"id": "u61256", "name": "256-kbit memory chip U61256", "progress": 11, "hist_year": 1987, "west_year": 1983, "weight": 1},
+   {"id": "u61000", "name": "1-megabit chip U61000", "progress": 12, "hist_year": 1988, "west_year": 1985, "weight": 2,
+    "text": "Zeiss Jena hands the first 1-megabit chip to the General Secretary – a gift for Gorbachev."}
+  ]
+ }
+}

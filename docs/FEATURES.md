@@ -198,6 +198,37 @@ Hooks for the later Eastern Europe feature: country state lives in `state.coldwa
 (stability, leadership changes, joint projects) in `coldwar.json` and `ColdWarSystem.end_year`.
 
 
+## Race with the West (`core/systems/rivalry_system.gd`, `data/rivalry.json`)
+The Federal Republic is a **ghost opponent on its historical curve**: it does not play, but the GDR is always measured
+against it (Foreign & Defence → *Race with the West*). Like the Cold War layer, everything is a deviation from history and
+`calibration_mode` switches it off; with the historical settings the economy is identical (`tests/test_rivalry.gd`).
+
+- **Scoreboard**: national income and consumption per head as a share of the FRG (1970: 55 % / 50 %; the GDR's official
+  index against the FRG's `west_growth`), Olympic gold so far, the 1974 World Cup match, first German in space, best memory chip.
+- **Prestige** (0–100) = historical curve (Munich 1972, UN seat 1973, Sparwasser, Montreal, Jähn, Moscow 1980 …) + your
+  **offset**. The offset decays 25 %/yr and alone has effects: per point +0.04 satisfaction, +0.25 negotiating power,
+  +0.05 Politbüro backing a year.
+- **Elite sport** (0–3, 2 = historical "diplomats in tracksuits"): cost (COST channel, ±0.2 % of NI), athletes'
+  strength moves a third of the way to its target each year (0.6 … 1.15). Level 3 "medals before bananas" costs
+  satisfaction and athletes may defect at the Games (−6).
+- **Doping** (0–2, 1 = State Plan 14.25, secret): medals ×0.78 / ×1.0 / ×1.12. Escalated doping risks exposure at each
+  Games (30 %, seeded RNG in `state.rivalry`): −15 % medals, −14 prestige, −4 negotiating power.
+- **Olympic Games** (summer, real medal tables): 1972 Munich, 1976 Montreal, 1980 Moscow (Bonn boycotts), 1984 Los Angeles
+  (the bloc boycotts; defy Moscow with `olympic_attendance` or the May 1984 event: about 105 medals, +6 prestige, Moscow −15),
+  1988 Seoul. Medals = historical × strength × doping (gold reacts more strongly); every 1 % above or below history moves
+  prestige by 0.2.
+- **World Cup 1974**: with strength ≥ 0.9 Sparwasser scores (historical); below, the match is lost (−6); ≥ 1.1 the team
+  reaches the semi-finals (+4).
+- **Sigmund Jähn 1978**: Moscow gives the Interkosmos seat only if relations were ≥ 45 the year before; otherwise −6 and the
+  flight waits for better relations (after Ulf Merbold 1983 it is no longer the first German in space).
+- **Microelectronics** (0–3, 1 = historical from 1977): progress per year 0.4 / 1.0 / 1.6 / 2.2 × √(science budget ÷ default);
+  cost −0.4 / 0 / +0.6 / +1.2 % of NI. Milestones U880 (1980), U256 (1982), U2164 (1985), U61256 (1987), megabit U61000
+  (1988, double weight): each year early +2 prestige, each year late −1 while waiting. Never before the West has had a chip
+  for a year (`copy_lag`).
+- **Events**: State Plan 14.25 (Oct 1974: approve / escalate / refuse), the microelectronics programme (Jun 1977), Bonn's
+  1980 boycott, Los Angeles 1984. Effect types `rivalry {key: level}` and `olympics {year: bool}` (through the commands).
+- Year-end results come as notifications (Olympic Games, World Cup, Space, Microelectronics) and open the scoreboard.
+
 ## Arms works and arms exports
 - **Arms & ammunition combine** (good `ARMS`): Ernst Thälmann arms works Suhl (Bezirk Suhl) and the explosives &
   ammunition works Schönebeck (Bezirk Magdeburg). Upgradable like every work; needs copper (critical).

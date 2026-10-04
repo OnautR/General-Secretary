@@ -73,6 +73,10 @@ func choose(e: Dictionary, idx: int) -> void:
 		st["modules"]["level"][k] = int(fx["module"][k])
 	for k in fx.get("policy", {}):
 		game.execute({"type": "set_policy_level", "key": k, "level": int(fx["policy"][k])})
+	for k in fx.get("rivalry", {}):
+		game.execute({"type": "set_rivalry", "key": k, "level": int(fx["rivalry"][k])})
+	for y in fx.get("olympics", {}):
+		game.execute({"type": "olympic_attendance", "year": int(y), "attend": bool(fx["olympics"][y])})
 	var cw: Dictionary = st.get("coldwar", {})
 	if not cw.is_empty():
 		if fx.get("coldwar", {}).has("tension"): cw["offset"] = float(cw["offset"]) + float(fx["coldwar"]["tension"]); cw["tension"] = float(cw["tension"]) + float(fx["coldwar"]["tension"])
@@ -111,6 +115,10 @@ static func effect_text(fx: Dictionary) -> String:
 			parts.append("[color=#%s]%s %s %+.0f[/color]" % ["2e7d32" if v > 0 else "c62828", c, k, v])
 	if fx.has("border"):
 		parts.append("Border regime → level %d" % int(fx["border"]))
+	for k in fx.get("rivalry", {}):
+		parts.append("%s → level %d" % [{"sport": "Elite sport", "doping": "Doping", "chips": "Microelectronics"}.get(k, k), int(fx["rivalry"][k])])
+	for y in fx.get("olympics", {}):
+		parts.append("Olympic Games %s: %s" % [y, "the GDR takes part" if fx["olympics"][y] else "the GDR stays away"])
 	if fx.has("growth"):
 		parts.append("[color=#%s]Growth this year %+.1f pts[/color]" % ["2e7d32" if fx["growth"] > 0 else "c62828", float(fx["growth"]) * 100.0])
 	for f in fx.get("faction_discontent", {}):

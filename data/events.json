@@ -1,5 +1,5 @@
 {
- "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), budget (added to a budget setting, e.g. social 0.01), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}.",
+ "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), budget (added to a budget setting, e.g. social 0.01), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}. Rivalry with the West: rivalry {sport|doping|chips: level} (set level), olympics {YEAR: true/false} (take part or boycott).",
  "events": [
   {
    "id": "winter_1971",
@@ -404,6 +404,169 @@
      "effects": {
       "macro": {
        "PB": 2.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "state_plan_1974",
+   "title": "State Plan 14.25",
+   "trigger": {
+    "year": 1974,
+    "month": 10,
+    "day": 23
+   },
+   "once": true,
+   "text": "The sports leadership and the Stasi present a secret plan: \"supporting means\" – anabolic steroids – for every elite squad, tested in the Leipzig research institute, the athletes not told. Munich showed what the Republic can do; Montreal could show the world.",
+   "options": [
+    {
+     "text": "Approve the plan – and keep it secret",
+     "effects": {
+      "rivalry": {
+       "doping": 1
+      }
+     }
+    },
+    {
+     "text": "Go further: higher doses, younger athletes",
+     "effects": {
+      "rivalry": {
+       "doping": 2
+      },
+      "macro": {
+       "PB": 1.0
+      }
+     }
+    },
+    {
+     "text": "Refuse – our athletes win clean or not at all",
+     "effects": {
+      "rivalry": {
+       "doping": 0
+      },
+      "macro": {
+       "PB": -2.0
+      },
+      "faction_discontent": {
+       "SEC": 5.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "microelectronics_1977",
+   "title": "The microelectronics programme",
+   "trigger": {
+    "year": 1977,
+    "month": 6,
+    "day": 14
+   },
+   "once": true,
+   "text": "The Politbüro discusses microelectronics. The West is years ahead and COCOM forbids us its machines. Zeiss Jena and the Erfurt works could build our own chips – if we pay for it.",
+   "options": [
+    {
+     "text": "A programme of our own, step by step",
+     "effects": {
+      "rivalry": {
+       "chips": 1
+      }
+     }
+    },
+    {
+     "text": "A crash programme – catch up with Siemens",
+     "effects": {
+      "rivalry": {
+       "chips": 2
+      },
+      "macro": {
+       "PB": 1.0
+      }
+     }
+    },
+    {
+     "text": "Too expensive – copy what the Soviet Union has",
+     "effects": {
+      "rivalry": {
+       "chips": 0
+      },
+      "macro": {
+       "MB": 2.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "boycott_1980",
+   "title": "Bonn boycotts Moscow",
+   "trigger": {
+    "year": 1980,
+    "month": 5,
+    "day": 15
+   },
+   "once": true,
+   "text": "After the invasion of Afghanistan the West German Olympic committee follows Washington: no team from the Federal Republic will travel to the Moscow Games. Our athletes will have the field to themselves.",
+   "options": [
+    {
+     "text": "Celebrate – the class enemy runs away",
+     "effects": {
+      "macro": {
+       "Z": 1.0,
+       "MB": 2.0
+      }
+     }
+    },
+    {
+     "text": "Regret it publicly – sport should unite the peoples",
+     "effects": {
+      "macro": {
+       "VK": 3.0,
+       "MB": -2.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "boycott_1984",
+   "title": "The Los Angeles Games",
+   "trigger": {
+    "year": 1984,
+    "month": 5,
+    "day": 8
+   },
+   "once": true,
+   "text": "Moscow will not send a team to Los Angeles – \"for security reasons\" – and expects the fraternal countries to follow. Our athletes are at their best; without us the Federal Republic will collect the medals. Romania is going anyway.",
+   "options": [
+    {
+     "text": "Follow Moscow – the GDR stays at home",
+     "effects": {
+      "olympics": {
+       "1984": false
+      },
+      "macro": {
+       "MB": 2.0
+      }
+     }
+    },
+    {
+     "text": "Send the team to Los Angeles",
+     "effects": {
+      "olympics": {
+       "1984": true
+      },
+      "macro": {
+       "MB": -15.0,
+       "VK": 4.0,
+       "PB": -3.0
+      },
+      "faction_discontent": {
+       "SEC": 10.0
+      },
+      "coldwar": {
+       "tension": -2
       }
      }
     }
