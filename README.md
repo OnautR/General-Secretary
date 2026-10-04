@@ -36,6 +36,7 @@ Open the folder in Godot 4.3 or newer and press Play.
 | test_politburo | framing, lobbying, deals & pledges, unanimity → acclamation, split vote → Central Committee, sessions, Stasi & kompromat, cadres, retirement, congress, save/load |
 | test_principles | core laws: historical defaults, phase-in, caps on reforms, defence doctrine cost, bills with per-option support and break penalty, Gorbachev's Moscow, German unification, Soviet intervention, save/load |
 | test_law_passage | phases take time (Politbüro → Central Committee 35 days → Volkskammer 21 days → 1 January), proclamation, momentum, Volkskammer balks, law events fit the bill, choices move momentum |
+| test_rival | nobody rises at once, someone by 1975, never a real person; the archetype follows your decisions (Moscow, plan, reforms, grumbling); power grows with failures and grudges; conspirators vote against bills; Stasi watch, win back, recruitment; showdown lost → Ousted for good, won → he falls; send abroad, heir, strike first, kompromat; events and their options; determinism, save/load |
 | test_public_opinion | grievances follow the state with causes, laws answer them, only realistic factions listen, discontent raises the weight, votes and Volkskammer move |
 | test_map_modes | every mode colours every region and Bezirk; construction, wear and Western machinery modes react |
 | test_ui | test bench loads, every tab works |

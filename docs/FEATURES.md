@@ -133,6 +133,52 @@ once a year, not faction leaders) · *party congresses* 1976 / 1981 / 1986 re-el
 restless factions mobilise) · demands from discontented factions and coup risk as before.
 `core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
+## The rival (`core/rival.gd`, `data/rival.json`)
+There is no war and no opponent at the table – except the comrade who wants your chair. From 1973 (by 1975 at the
+latest) a rival rises in the Politbüro. **Who** rises depends on what you did: four archetypes, each fed by different
+failures and by the grudges of its factions.
+
+| Archetype | Factions | Feeds on |
+|---|---|---|
+| The Guardian | Security, Ideologues | reforms in force, debts to the West, unrest, too little fear |
+| The Modernizer | Economists | the plan falling behind, growth below 3 %, raw-material shortages |
+| Moscow's Man | Moscow loyalists | Moscow relations below 60, Western credit, a reform course before 1985; Moscow protects him |
+| The Tribune | Ideologues | grumbling in the queues, living standard below expectations, fading loyalty |
+
+All archetypes also feed on weak backing (< 40) and a state in trouble. **Grudges** fill each faction's pool and, once
+he is there, his power at once: defeated bills (+5, Central Committee +7), broken pledges (+8), ignored demands (+6),
+laws against a faction's line (+3 per point), kompromat backfiring, retirements, cadre purges. Grudges of his own
+factions count fully, others at 40 %. Pools decay 30 % a year. The archetype with the most pressure (half a year of
+feeds + grudges) rises; the candidate is the most ambitious fitting member (low loyalty, enemy, matching traits) –
+never a real person; he gets an invented name. After a rival falls the next needs at least 3 years.
+
+**Monthly** his **power** (0–100) moves by ambition + feeds + conspirators (0.25 each) − your backing above 50
+(× 0.08). He **recruits** members (chance 8 % + power × 0.3 % − climate of fear × 0.2 %): low loyalty, enemies, his
+faction, followers of a conspiring faction leader, ambitious / vindictive / independent members; conspirators with
+loyalty ≥ 65 leave him. **Conspirators vote against your bills** (−1.5, the rival −2.5) – unknown ones show in the
+member card only as "Something has cooled him (?)". He makes **moves** (events, 40 % a month, each once): whispers,
+a hunting party, sabotage of a bill under way, a letter to Moscow, the embassy reception, honest numbers, praise from
+the class enemy, an FDJ rally, old files, health rumours, blaming you in a crisis; a wavering conspirator may come to
+you. A power of 0 for a year: he gives up.
+
+**What you see**: his power as a range (±10, ±5 with a loyal Mielke), his known conspirators. A **Stasi watch**
+(1 capacity, a year) shows everything and may open a file (a Security rival may be warned by a disloyal Mielke).
+
+**Counter-moves**: kompromat (file: power −40, conspirators scatter; may backfire +15) · win back a known conspirator
+(3 backing, chance by loyalty and his power) · send him abroad (8 backing, only below power 50, not Moscow's Man while
+Moscow relations < 60) · name him your heir (6 backing, power halved, no plotting, −2 backing a year; he turns if your
+backing < 30 or his loyalty < 40) · strike first (5 backing, climate +15: members with loyalty ≥ 45 who are not his vote
+to expel him; failure: power +25, backing −8) · rally your cadres (when he moves: wavering members +8 loyalty).
+
+**The showdown**: at power 100 he moves for your "retirement for health reasons" at the next session (≥ 14 days, a
+warning popup gives one move: appeal to Moscow once per rival, Mielke's arrests, rally, or face them). Against you: his
+conspirators, your enemies, members with loyalty < 38 and the disciplined followers of a conspiring faction leader. A
+majority → status **Ousted** for good. Otherwise he falls: a loyal successor takes his seat, the conspirators lose 10
+loyalty, backing +10, climate +10.
+
+Simulated (no player action, events unanswered): the Tribune rises in January 1973 and moves in autumn 1975 (11:10
+for you); a Modernizer rises in 1978 and falls in 1980 (13:8), another in 1983–84 (12:9).
+
 ## Core laws (`core/systems/principle_system.gd`, `data/principles.json`)
 Laws come in two layers. **Core laws** define the regime: 7 areas with one option in force each. **Reforms and
 amendments** (policies and modules, levels 0–3) work inside them and are grouped under their core law
