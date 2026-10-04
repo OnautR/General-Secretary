@@ -32,7 +32,7 @@ Open the folder in Godot 4.3 or newer and press Play.
 | test_industry | costs scale with capacity, modernisation, wear and breakdowns, Bezirk logistics, Bezirke add up to regions |
 | test_resources | no shortages without player action, productivity by Kombinat, extra imports, depletion → shortage, market purchase fixes it |
 | test_coldwar | tension, defence (spending, consumption, balance), border, intervention, Eastern bloc, arms exports |
-| test_rivalry | race with the West: neutral on the historical path, sport funding and medals, doping scandal (seeded), 1984 attendance, Jähn, World Cup, chip race, events, save/load |
+| test_rivalry | race with the West: historical moments, mood lifted by triumphs, West TV pull, recognition (isolation blocks the Basic Treaty), sport funding and medals, doping scandal (seeded), 1984 attendance, Jähn, chip race, front pages, mood reports, FRG window data, events, save/load |
 | test_save_load | save mid-game (with projects, new works, machinery orders), load, continue → identical |
 | test_politburo | framing, lobbying, deals & pledges, unanimity → acclamation, split vote → Central Committee, sessions, Stasi & kompromat, cadres, retirement, congress, save/load |
 | test_principles | core laws: historical defaults, phase-in, caps on reforms, defence doctrine cost, bills with per-option support and break penalty, Gorbachev's Moscow, German unification, Soviet intervention, save/load |

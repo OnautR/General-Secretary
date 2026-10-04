@@ -1,5 +1,6 @@
 extends "res://ui/game/screens/screen_base.gd"
-## Foreign policy & defence: Cold War tension, military, Moscow, Eastern bloc, the race with the West.
+## Foreign policy & defence: Cold War tension, military, Moscow, Eastern bloc, sport & science against the West.
+## The comparison with the Federal Republic itself opens from the FRG on the zoomed-out map (frg_window.gd).
 
 const Chart := preload("res://ui/game/chart.gd")
 const STANCE := {-1.0: "orthodox", -0.5: "independent", 0.0: "unstable", 1.0: "reformist"}
@@ -11,7 +12,6 @@ func build() -> void:
 	add_page("military", "Military & border", _military)
 	add_page("moscow", "Moscow", _moscow)
 	add_page("bloc", "Eastern bloc", _bloc)
-	add_page("west", "Race with the West", _west)
 	add_page("sport", "Sport & science", _sport)
 
 
@@ -115,63 +115,6 @@ func _do(country: String, action: String) -> void:
 		content.add_child(T.label(r["error"], 13, T.BAD))
 
 
-func _pct(v: float) -> String: return "%.0f %%" % (v * 100.0)
-
-
-## The Federal Republic as a ghost opponent: scoreboard, prestige and its chart.
-func _west(c: Control) -> void:
-	var v: Dictionary = game.rivalry_view()
-	var off: float = v["offset"]
-	var last: Dictionary = {}
-	for g in v["games"]:
-		if g["done"]: last = g
-	var medals := "–" if last.is_empty() else "%d : %d" % [int(last["gdr"]["total"]), int(last["frg"]["total"])]
-	_tiles(c, [["Prestige", "%.0f" % v["prestige"], T.INK],
-		["Your influence on prestige", "%+.0f" % off, T.BAD if off < -0.5 else (T.GOOD if off > 0.5 else T.INK)],
-		["Income per head vs. FRG", _pct(v["ni_vs_frg"])], ["Consumption vs. FRG", _pct(v["c_vs_frg"])],
-		["Last Olympics GDR : FRG", medals, T.INK]])
-	var t := []; var s := []
-	for w in game.weekly():
-		if w.has("prestige"): t.append(float(w["t"])); s.append(float(w["prestige"]))
-	var ch = Chart.new("Prestige of the Republic (historical curve + your influence)", Vector2(860, 200))
-	ch.set_data(t, [{"name": "prestige", "values": s, "color": T.ACCENT}], "%.0f")
-	c.add_child(ch)
-	section(c, "Scoreboard: GDR against the Federal Republic", "Every year the Republic is measured against Bonn – in the West German TV every evening, in the medal tables, in space.")
-	var grid := GridContainer.new(); grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 18); grid.add_theme_constant_override("v_separation", 6); c.add_child(grid)
-	for h in ["", "GDR", "Federal Republic", ""]: grid.add_child(T.label(h, 13, T.MUTED))
-	var y: int = game.year()
-	var chip := _best_chip(v)
-	var rows := [
-		["National income per head", _pct(v["ni_vs_frg"]), "100 %", false],
-		["Consumption per head", _pct(v["c_vs_frg"]), "100 %", false],
-		["Olympic gold medals (so far)", str(v["gold_gdr"]), str(v["gold_frg"]), int(v["gold_gdr"]) > int(v["gold_frg"])],
-		["World Cup 1974, Hamburg", {"win": "1 : 0", "great": "1 : 0, semi-final", "loss": "lost"}.get(v["worldcup"], "–"),
-			"" if v["worldcup"] == "" else ("0 : 1" if v["worldcup"] != "loss" else "won"), v["worldcup"] in ["win", "great"]],
-		["First German in space", str(v["space_year"]) if int(v["space_year"]) > 0 else "–", str(v["space_frg_year"]) if y >= int(v["space_frg_year"]) else "(%d)" % int(v["space_frg_year"]),
-			int(v["space_year"]) > 0 and int(v["space_year"]) < int(v["space_frg_year"])],
-		["Best memory chip", chip[0], chip[1], false],
-	]
-	for r in rows:
-		grid.add_child(T.label(r[0], 14))
-		grid.add_child(T.label(r[1], 14, T.ACCENT))
-		grid.add_child(T.label(r[2], 14))
-		grid.add_child(T.label("GDR ahead" if r[3] else "", 12, T.GOOD))
-	c.add_child(T.rich("Prestige follows the Republic's historical triumphs – Munich, Sparwasser, Jähn, the medal flood of Moscow. " +
-		"Doing better than history (more medals, earlier chips, defying the 1984 boycott) raises it, doing worse lowers it; your influence fades by a quarter each year. " +
-		"It lifts satisfaction (%+.1f), negotiating power (%+.1f) and Politbüro backing (%+.1f) every year." % [off * float(v["per_point"]["SAT_per_point"]),
-		off * float(v["per_point"]["VK_per_point"]), off * float(v["per_point"]["PB_per_point"])], 13))
-
-
-## Best GDR chip so far and the West's best chip of the same year: [gdr, frg].
-func _best_chip(v: Dictionary) -> Array:
-	var gdr := "–"; var frg := "–"
-	for m in v["milestones"]:
-		if int(m["done"]) > 0: gdr = "%s (%d)" % [m["name"].split(" ")[0], int(m["done"])]
-		if int(m["west_year"]) <= game.year(): frg = "%s (%d)" % [m["name"].split(" ")[0], int(m["west_year"])]
-	return [gdr, frg]
-
-
 ## Elite sport, State Plan 14.25, the Olympic Games and the microelectronics programme.
 func _sport(c: Control) -> void:
 	var v: Dictionary = game.rivalry_view()
@@ -181,7 +124,7 @@ func _sport(c: Control) -> void:
 	_rival_levels(c, v["sport_levels"], int(v["sport"]), "sport",
 		func(l: Dictionary) -> String: return "strength → %.2f · cost %+.1f %% of NI · satisfaction %+.1f/yr%s" % [l["target"], float(l["COST"]) * 100.0, l["SAT"],
 			" · athletes may defect at the Games" if float(l["defect"]) > 0.0 else ""])
-	section(c, "Doping (State Plan 14.25)", "Secret. Escalated doping wins more medals, but a scandal at the Games costs prestige, medals and negotiating power.")
+	section(c, "Doping (State Plan 14.25)", "Secret. Escalated doping wins more medals, but a scandal at the Games costs medals, the mood of the year and negotiating power in the West.")
 	_rival_levels(c, v["doping_levels"], int(v["doping"]), "doping",
 		func(l: Dictionary) -> String: return "medals ×%.2f · scandal risk %.0f %% per Games" % [l["medals"], float(l["risk"]) * 100.0])
 	section(c, "Olympic Games", "Summer Games. Upcoming Games show what your athletes would win today.")
@@ -199,7 +142,7 @@ func _sport(c: Control) -> void:
 			var b := T.button("Defy the boycott" if not g["attend"] else "Follow Moscow", func(): game.execute({"type": "olympic_attendance", "year": g["year"], "attend": not g["attend"]}))
 			b.tooltip_text = "Moscow expects the bloc to stay away. Going costs Moscow relations (the decision comes as an event in May %d)." % g["year"]
 			box.add_child(b)
-	section(c, "Microelectronics", "Progress per year by level, scaled by the science budget. A chip reached before its historical year raises prestige; every year late costs it. You can never beat the West to an invention.")
+	section(c, "Microelectronics", "Progress per year by level, scaled by the science budget. Each new chip is announced as world level – people are proud, Moscow is pleased with the megabit. You can never beat the West to an invention.")
 	_rival_levels(c, v["chip_levels"], int(v["chips"]), "chips",
 		func(l: Dictionary) -> String: return "progress %.1f/yr · cost %+.1f %% of NI" % [l["rate"], float(l["COST"]) * 100.0])
 	for m in v["milestones"]:

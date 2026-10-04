@@ -1,36 +1,16 @@
 {
- "_note": "Competing with the West: the Federal Republic is a ghost opponent on a historical curve. Prestige = historical curve + your offset (like Cold War tension); only the offset has effects, so the historical path stays neutral. Medal counts are the real summer Games; FRG = West Germany. GDR potential in 1984 and the West's chip years are design estimates.",
- "prestige_history": {
-  "1971": 50,
-  "1972": 56,
-  "1973": 60,
-  "1974": 63,
-  "1975": 62,
-  "1976": 66,
-  "1977": 65,
-  "1978": 69,
-  "1979": 67,
-  "1980": 70,
-  "1981": 66,
-  "1982": 63,
-  "1983": 60,
-  "1984": 60,
-  "1985": 58,
-  "1986": 57,
-  "1987": 58,
-  "1988": 62,
-  "1989": 50
- },
- "prestige": {
-  "offset_decay": 0.75,
-  "SAT_per_point": 0.04,
-  "VK_per_point": 0.25,
-  "PB_per_point": 0.05
- },
+ "_note": "Competing with the West (core/systems/rivalry_system.gd). The Federal Republic is a ghost opponent on its historical curve. There is no prestige meter: every moment acts on the audience it really reached (effects: Z, MB, VK, PB, Loy added to this year's values; faction discontent; climate of fear), and the consumption gap seen on West German TV drives expectations. Medal counts are the real summer Games. Recognition counts, the GDR's 1984 potential, the West's chip years and all mood-report voices are design approximations (the voices are invented, in the spirit of the Stasi's Stimmungsberichte).",
  "comparison": {
   "_note": "Levels as a share of the Federal Republic in 1970. The GDR's index uses its own (official) figures; the FRG's follows west_growth in timeseries.json.",
   "ni_per_head_1970": 0.55,
   "consumption_per_head_1970": 0.5
+ },
+ "tv": {
+  "_note": "West German TV: the yearly pull of Western growth on expectations (SocietySystem) is multiplied by (reference_share / consumption share now)^exponent – the middle of the historical path (50 % → 45 %) is neutral. A triumph over the West damps it for the next year (circus_relief).",
+  "reference_share": 0.47,
+  "exponent": 1.0,
+  "max_factor": 2.0,
+  "circus_relief": 0.3
  },
  "sport": {
   "strength_adjust": 0.3,
@@ -47,8 +27,8 @@
    {"name": "State Plan 14.25", "text": "Historical: systematic, secret, guarded by the Stasi", "medals": 1.0, "risk": 0.0},
    {"name": "Escalated", "text": "Higher doses, younger athletes – more medals, real risk of exposure", "medals": 1.12, "risk": 0.3}
   ],
-  "scandal": {"offset": -14, "VK": -4, "medals_lost": 0.15},
-  "defection": {"offset": -6}
+  "scandal": {"medals_lost": 0.15, "effects": {"VK": -4}},
+  "defection": {"effects": {"faction": {"SEC": 5}, "climate": 3}}
  },
  "olympics": [
   {"year": 1972, "city": "Munich", "gdr": {"gold": 20, "total": 66}, "frg": {"gold": 13, "total": 40},
@@ -58,43 +38,177 @@
   {"year": 1980, "city": "Moscow", "gdr": {"gold": 47, "total": 126}, "frg": {"gold": 0, "total": 0}, "frg_boycott": true,
    "note": "Bonn joins the American boycott after the invasion of Afghanistan"},
   {"year": 1984, "city": "Los Angeles", "gdr": {"gold": 0, "total": 0}, "frg": {"gold": 17, "total": 59}, "gdr_boycott": true,
-   "potential": {"gold": 35, "total": 105}, "attend_offset": 6,
+   "potential": {"gold": 35, "total": 105},
    "note": "The Eastern bloc stays away – unless you defy Moscow"},
   {"year": 1988, "city": "Seoul", "gdr": {"gold": 37, "total": 102}, "frg": {"gold": 11, "total": 40},
    "note": "The last Games of the GDR"}
  ],
- "medal_offset_per_share": 20,
+ "olympic_papers": {
+  "beat": ["{gold} gold in {city} – the GDR far ahead of the BRD!", "{city}: the \"GDR\" medal machine wins again"],
+  "behind": ["Our athletes fought bravely in {city}", "{city}: we beat the Zone!"],
+  "frg_absent": ["{gold} gold medals – a triumph of socialist sport in {city}", "Medal rain in {city} – nobody was there to stop them"],
+  "stay_away": ["The GDR stays away from the commercial games in {city}", "{city}: our team wins without the \"GDR\""],
+  "scandal": ["Slander campaign against our athletes", "Doping scandal! The pills behind the \"GDR\" medals"]
+ },
+ "olympic_effects": {
+  "beat_frg": {"Z": 1.5},
+  "behind_frg": {"Z": -1.5},
+  "frg_absent": {"Z": 0.5}
+ },
  "worldcup": {
-  "year": 1974, "need_strength": 0.9, "great_strength": 1.1, "loss_offset": -6, "great_offset": 4,
+  "year": 1974, "need_strength": 0.9, "great_strength": 1.1,
+  "effects": {"win": {"Z": 2}, "great": {"Z": 3}, "loss": {"Z": -1}},
   "win": "22 June 1974, Hamburg: Jürgen Sparwasser scores in the 77th minute – the GDR beats the Federal Republic 1:0.",
   "great": "After Sparwasser's goal the team goes on to the semi-finals – the whole Republic celebrates.",
-  "loss": "22 June 1974, Hamburg: the West German world champions-to-be win the only meeting of the two teams."
+  "loss": "22 June 1974, Hamburg: the West German world champions-to-be win the only meeting of the two teams.",
+  "papers": {
+   "win": ["Sparwasser 1:0 – our team beats the BRD!", "Disgrace in Hamburg! The \"GDR\" beats our world stars"],
+   "loss": ["Honourable defeat in Hamburg", "Our boys put the Zone in its place – 2:0!"]
+  }
  },
  "space": {
-  "year": 1978, "min_mb": 45, "frg_year": 1983, "miss_offset": -6, "late_offset": 3,
+  "year": 1978, "min_mb": 45, "frg_year": 1983,
+  "effects": {"first": {"Z": 2, "MB": 2}, "missed": {"faction": {"MOS": 5}}, "late": {"Z": 1}},
   "first": "26 August 1978: Sigmund Jähn flies to Salyut 6 on Soyuz 31 – the first German in space, five years before the West's Ulf Merbold.",
-  "missed": "Moscow gives the Interkosmos seat to a more reliable ally. No German cosmonaut this year.",
+  "missed": "Moscow gives the Interkosmos seat to a more reliable ally. No German cosmonaut this year – the Moscow loyalists blame you.",
   "late": "Sigmund Jähn finally flies with Interkosmos – late, but a German in space.",
-  "after_west": "Sigmund Jähn flies with Interkosmos – but Ulf Merbold of the Federal Republic was first."
+  "after_west": "Sigmund Jähn flies with Interkosmos – but Ulf Merbold of the Federal Republic was first.",
+  "papers": {"first": ["The first German in space is a citizen of the GDR!", "The Russians take a Saxon to their space station"]}
  },
  "chips": {
-  "_note": "Microelectronics programme. Progress per year by level (level 1 = historical, starts 1977); the science budget scales it. Each milestone reached before (after) its historical year adds (costs) offset per year.",
+  "_note": "Microelectronics programme. Progress per year by level (level 1 = historical, starts 1977); the science budget scales it. Never before the West has had a chip for copy_lag years.",
   "start_year": 1977,
+  "copy_lag": 1,
   "levels": [
    {"name": "Licences and copies", "text": "No programme of your own – buy and copy what the Eastern bloc has", "rate": 0.4, "COST": -0.004},
    {"name": "Historical programme", "text": "From 1977 Zeiss Jena and Erfurt build chips; the real crash programme comes in 1986", "rate": 1.0, "COST": 0.0},
    {"name": "Crash programme", "text": "Start now and fund it properly – costs national income every year", "rate": 1.6, "COST": 0.006},
    {"name": "Everything for the megabit", "text": "The Republic's prestige project – billions of marks a year", "rate": 2.2, "COST": 0.012}
   ],
-  "offset_per_year": 2,
-  "copy_lag": 1,
+  "effects": {"Z": 0.5},
   "milestones": [
-   {"id": "u880", "name": "U880 microprocessor", "progress": 4, "hist_year": 1980, "west_year": 1976, "weight": 1},
-   {"id": "u256", "name": "16-kbit memory chip U256", "progress": 6, "hist_year": 1982, "west_year": 1976, "weight": 1},
-   {"id": "u2164", "name": "64-kbit memory chip U2164", "progress": 9, "hist_year": 1985, "west_year": 1979, "weight": 1},
-   {"id": "u61256", "name": "256-kbit memory chip U61256", "progress": 11, "hist_year": 1987, "west_year": 1983, "weight": 1},
-   {"id": "u61000", "name": "1-megabit chip U61000", "progress": 12, "hist_year": 1988, "west_year": 1985, "weight": 2,
-    "text": "Zeiss Jena hands the first 1-megabit chip to the General Secretary – a gift for Gorbachev."}
+   {"id": "u880", "name": "U880 microprocessor", "progress": 4, "hist_year": 1980, "west_year": 1976},
+   {"id": "u256", "name": "16-kbit memory chip U256", "progress": 6, "hist_year": 1982, "west_year": 1976},
+   {"id": "u2164", "name": "64-kbit memory chip U2164", "progress": 9, "hist_year": 1985, "west_year": 1979},
+   {"id": "u61256", "name": "256-kbit memory chip U61256", "progress": 11, "hist_year": 1987, "west_year": 1983},
+   {"id": "u61000", "name": "1-megabit chip U61000", "progress": 12, "hist_year": 1988, "west_year": 1985,
+    "text": "Zeiss Jena hands the first 1-megabit chip to the General Secretary – a gift for Gorbachev.",
+    "effects": {"Z": 1, "MB": 3},
+    "papers": ["Megabit chip: the GDR at world level!", "Honecker's chip: 14 billion marks for a prototype"]}
+  ]
+ },
+ "recognition": {
+  "_note": "States with diplomatic relations with the GDR (approximate historical counts). 1971–75 the pace of new recognitions depends on your German policy, the border, Moscow and the Munich Games; afterwards a lag closes by catch_up a year. Each state above / below the historical count: vk_per_state negotiating power a year.",
+  "history": {"1970": 27, "1971": 30, "1972": 41, "1973": 84, "1974": 109, "1975": 116, "1976": 119, "1977": 121, "1978": 123, "1979": 125,
+   "1980": 127, "1981": 128, "1982": 129, "1983": 130, "1984": 130, "1985": 131, "1986": 131, "1987": 132, "1988": 132, "1989": 132},
+  "track_until": 1975,
+  "catch_up": 0.2,
+  "vk_per_state": 0.05,
+  "pace": {
+   "german_policy": {"ABGR": 0.0, "ISOL": -0.35, "RAPPROCHE": 0.15, "CONFED": 0.1},
+   "border": [0.05, 0.03, 0.0, -0.1],
+   "low_moscow": {"below": 50, "pace": -0.2},
+   "munich_per_share": 0.5
+  },
+  "milestones": [
+   {"id": "basic_treaty", "name": "Basic Treaty with Bonn", "year": 1972, "requires": {"not_german_policy": "ISOL", "min_mb": 40},
+    "effects": {"VK": 3}, "late_vk": -2,
+    "text": "21 December 1972: the Basic Treaty with the Federal Republic is signed – \"good-neighbourly relations on the basis of equal rights\". The West starts to recognise the GDR.",
+    "waiting": "Bonn and East Berlin cannot agree on a Basic Treaty – the West keeps its doors closed."},
+   {"id": "un_seat", "name": "UN membership", "year": 1973, "requires": {"done": "basic_treaty", "min_states": 60},
+    "effects": {"VK": 3, "Z": 1}, "late_vk": -2,
+    "text": "18 September 1973: the GDR becomes the 133rd member of the United Nations – on the same day as the Federal Republic.",
+    "waiting": "Without broad recognition the UN seat has to wait another year.",
+    "papers": ["The GDR in the United Nations – recognised by the world!", "Now the \"GDR\" sits next to us in New York"]},
+   {"id": "usa", "name": "Relations with the USA", "year": 1974, "requires": {"done": "un_seat"},
+    "effects": {"VK": 2}, "late_vk": -1,
+    "text": "4 September 1974: the United States establish diplomatic relations with the GDR."},
+   {"id": "helsinki", "name": "Helsinki Final Act", "year": 1975, "requires": {"done": "un_seat"},
+    "effects": {"VK": 2, "MB": 1}, "late_vk": 0,
+    "text": "1 August 1975: the General Secretary signs the Helsinki Final Act next to the Chancellor – borders recognised. Basket III promises human rights; the first exit applications cite it."}
+  ]
+ },
+ "frg": {
+  "population": {"1970": 60.7, "1971": 61.3, "1972": 61.7, "1973": 62.0, "1974": 62.0, "1975": 61.8, "1976": 61.5, "1977": 61.4, "1978": 61.3, "1979": 61.4,
+   "1980": 61.6, "1981": 61.7, "1982": 61.6, "1983": 61.4, "1984": 61.2, "1985": 61.0, "1986": 61.1, "1987": 61.2, "1988": 61.7, "1989": 62.1},
+  "governments": [
+   {"from": 1969, "to": 1974, "chancellor": "Willy Brandt", "party": "SPD", "coalition": "SPD–FDP (social-liberal)", "foreign": "Walter Scheel (FDP)",
+    "president": "Gustav Heinemann", "line": "Neue Ostpolitik: \"change through rapprochement\". Bonn accepts two German states – but never the GDR as a foreign country."},
+   {"from": 1974, "to": 1982, "chancellor": "Helmut Schmidt", "party": "SPD", "coalition": "SPD–FDP (social-liberal)", "foreign": "Hans-Dietrich Genscher (FDP)",
+    "president": "Walter Scheel, from 1979 Karl Carstens", "line": "Pragmatic détente: trade, transit and credits for human relief. Pushes NATO's Double-Track Decision."},
+   {"from": 1982, "to": 1990, "chancellor": "Helmut Kohl", "party": "CDU", "coalition": "CDU/CSU–FDP (Christian-liberal)", "foreign": "Hans-Dietrich Genscher (FDP)",
+    "president": "Karl Carstens, from 1984 Richard von Weizsäcker", "line": "Continuity with a conservative tone: billion credits through Strauß, and the open German question."}
+  ],
+  "representatives": [
+   {"from": 1974, "frg": "Günter Gaus", "gdr": "Michael Kohl"},
+   {"from": 1978, "frg": "Günter Gaus", "gdr": "Ewald Moldt"},
+   {"from": 1981, "frg": "Klaus Bölling", "gdr": "Ewald Moldt"},
+   {"from": 1982, "frg": "Hans Otto Bräutigam", "gdr": "Ewald Moldt"}
+  ],
+  "timeline": [
+   {"year": 1971, "text": "Transit Agreement: free passage between the Federal Republic and West Berlin"},
+   {"year": 1972, "requires": "basic_treaty", "text": "Basic Treaty – two German states, \"permanent representations\" instead of embassies"},
+   {"year": 1974, "requires": "basic_treaty", "text": "Permanent representations open in Bonn and East Berlin"},
+   {"year": 1975, "requires": "helsinki", "text": "Helsinki Final Act"},
+   {"year": 1983, "text": "First billion credit, arranged by Franz Josef Strauß"},
+   {"year": 1984, "text": "Second billion credit – the GDR removes the self-firing devices on the border"},
+   {"year": 1987, "text": "Official visit of the General Secretary to Bonn"}
+  ]
+ },
+ "reports": {
+  "_note": "Stasi mood reports at year end: up to `voices` voices whose conditions hold, highest priority first, ties broken by the seeded roll; a voice is not repeated in consecutive years. Conditions: key + is / lt / gt over the context of the year (see RivalrySystem._context). Conditions: is (equal), lt / gt (numbers), set (non-empty). Bild still wrote \"GDR\" in quotation marks. Placeholders: {gold} {frg_gold} {city} {ratio} {chip} {year}.",
+  "voices": 3,
+  "templates": [
+   {"id": "medal_proud", "priority": 5, "when": [{"key": "olympics", "is": "beat"}], "who": "Teachers, Bezirk Rostock",
+    "text": "{gold} gold in {city}. The children talk of nothing else – for once they are proud of their country."},
+   {"id": "medal_bananas", "priority": 4, "when": [{"key": "olympics", "is": "beat"}, {"key": "supply", "lt": 55}], "who": "Saleswoman, Kaufhalle Leipzig-Grünau",
+    "text": "\"Medals they can make. Bananas, apparently not.\""},
+   {"id": "medal_behind", "priority": 6, "when": [{"key": "olympics", "is": "behind"}], "who": "Sports club members, Halle",
+    "text": "The Federal Republic won more medals than we did in {city}. People ask what the sports schools are for."},
+   {"id": "medal_absent", "priority": 4, "when": [{"key": "olympics", "is": "frg_absent"}], "who": "Workers, Leuna",
+    "text": "\"Gold is easy when the West stays home.\" Pride in the medals, but few illusions."},
+   {"id": "la_away", "priority": 6, "when": [{"key": "olympics", "is": "stay_away"}], "who": "Athletes' parents, Bezirk Potsdam",
+    "text": "Four years of training for nothing. Many say quietly that the boycott was Moscow's idea, not ours."},
+   {"id": "la_went", "priority": 6, "when": [{"key": "olympics_defied", "is": true}], "who": "Students, Humboldt University",
+    "text": "That we went to Los Angeles is talked about everywhere – some see the start of a course of our own."},
+   {"id": "scandal", "priority": 9, "when": [{"key": "scandal", "is": true}], "who": "Viewers of West German TV, Dresden",
+    "text": "The doping reports from the Western channels are believed. Parents take their children out of the sports clubs."},
+   {"id": "defection", "priority": 8, "when": [{"key": "defection", "is": true}], "who": "Sports officials, DTSB",
+    "text": "The defection is the talk of the training centres. The athletes' trips abroad are cut – and resented."},
+   {"id": "sparwasser", "priority": 7, "when": [{"key": "worldcup", "is": "win"}], "who": "Football fans, Magdeburg",
+    "text": "Sparwasser's goal is celebrated in every pub. \"For once we beat them\" – even convinced sceptics join in."},
+   {"id": "worldcup_loss", "priority": 6, "when": [{"key": "worldcup", "is": "loss"}], "who": "Workers, Carl Zeiss Jena",
+    "text": "After the defeat against the West the jokes write themselves: \"Even our footballers want to go over.\""},
+   {"id": "jaehn", "priority": 8, "when": [{"key": "space", "is": "first"}], "who": "Bezirk Karl-Marx-Stadt (Jähn's home region)",
+    "text": "Sigmund Jähn is the hero of the Vogtland. People are proud – the first German in space is one of ours."},
+   {"id": "jaehn_missed", "priority": 6, "when": [{"key": "space", "is": "missed"}], "who": "Party members, Berlin",
+    "text": "That the Poles fly and we do not is noticed. People wonder what Moscow thinks of us."},
+   {"id": "chip", "priority": 5, "when": [{"key": "chip", "set": true}], "who": "Engineers, Robotron Dresden",
+    "text": "The {chip} is announced as world level. At the works they know the West had it years ago – and what it costs."},
+   {"id": "un_seat", "priority": 7, "when": [{"key": "recognition", "is": "un_seat"}], "who": "Citizens, Bezirk Schwerin",
+    "text": "The UN seat is welcomed. Many hope that recognition will bring travel – and are asking when."},
+   {"id": "basic_treaty", "priority": 6, "when": [{"key": "recognition", "is": "basic_treaty"}], "who": "Older citizens, Erfurt",
+    "text": "The Basic Treaty is read as a sign that the division is final. Some are relieved, many are sad."},
+   {"id": "helsinki", "priority": 6, "when": [{"key": "recognition", "is": "helsinki"}], "who": "Church circles, Leipzig",
+    "text": "Copies of the Helsinki text are passed around. The word \"freedom of movement\" is underlined."},
+   {"id": "gap_tv", "priority": 3, "when": [{"key": "c_ratio", "lt": 0.47}], "who": "Families, Bezirk Dresden",
+    "text": "Even in the \"valley of the clueless\" people now watch Western TV at relatives'. Our shops look poor next to it."},
+   {"id": "gap_ratio", "priority": 3, "when": [{"key": "c_ratio_falling", "is": true}], "who": "Workers, Schwedt refinery",
+    "text": "\"Over there they buy a new car every five years. We wait fifteen.\" The West is about twice as well off – everyone knows it."},
+   {"id": "gap_closing", "priority": 4, "when": [{"key": "c_ratio_rising", "is": true}], "who": "Pensioners back from a visit to the West",
+    "text": "Visitors to the West report that the difference is smaller than the TV shows. Some are almost disappointed."},
+   {"id": "shops", "priority": 4, "when": [{"key": "supply", "lt": 45}], "who": "Women's committees, Cottbus",
+    "text": "Queues for meat, tiles and children's shoes. \"Bückware\" – goods from under the counter – is the word of the year."},
+   {"id": "flats", "priority": 3, "when": [{"key": "housing_wait", "gt": 600}], "who": "Young families, Berlin-Marzahn",
+    "text": "Young couples wait years for a flat. Many keep their exit application in mind as a last resort."},
+   {"id": "mood_low", "priority": 5, "when": [{"key": "Z", "lt": 38}], "who": "Factory party secretaries",
+    "text": "The mood in the works is bad. People no longer argue at meetings – they keep quiet, which is worse."},
+   {"id": "emigration", "priority": 5, "when": [{"key": "O", "gt": 25000}], "who": "District offices, Department of Internal Affairs",
+    "text": "Exit applications are rising. Applicants openly refer to their relatives in the Federal Republic."},
+   {"id": "content", "priority": 1, "when": [{"key": "Z", "gt": 48}], "who": "Bezirk councils",
+    "text": "The mood is calm. Holidays, the allotment and the waiting list for the car occupy people more than politics."},
+   {"id": "routine", "priority": 0, "when": [], "who": "Department for agitation",
+    "text": "Western TV is watched everywhere except around Dresden. Its picture of the Federal Republic shapes what people expect."}
   ]
  }
 }

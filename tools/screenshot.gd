@@ -7,7 +7,8 @@ extends SceneTree
 ##         "western <works>" (Western machinery offers),
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
-##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
+##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay),
+##         "country FRG [days] [tab]" (Federal Republic window), "press [type] [days]" (latest front page), "zoomout [FRG]" (Europe map, country hovered)
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -105,6 +106,14 @@ func _initialize() -> void:
 			var ev := InputEventMouseMotion.new(); ev.position = pos; ev.global_position = pos
 			root.warp_mouse(pos); root.push_input(ev)
 			await create_timer(1.5).timeout
+		"press":      # the latest front page of the race with the West (needs days)
+			for e in main.game.state["events"]:
+				if e.has("papers") and (arg == "" or e["type"] == arg): main.popup.queue.clear(); main.popup.visible = false; main._front_page(e)
+		"country":
+			hud.show_country(arg, int(args[4]) if args.size() > 4 else 0)
+		"zoomout":
+			var cam = main.get_node("World/Camera"); cam.zoom = Vector2.ONE * cam.zoom_min(); cam._after_move()
+			if arg != "": main.get_node("World/MapView")._hover_country(arg)
 		_: hud.open(what, arg)
 	for i in 30: await process_frame
 	await RenderingServer.frame_post_draw

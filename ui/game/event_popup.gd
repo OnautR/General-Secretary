@@ -45,6 +45,9 @@ func _show_next() -> void:
 	if e.has("ceremony"):
 		_proclamation(e)
 		return
+	if e.has("newspaper"):
+		_newspaper(e, item[1])
+		return
 	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 0); panel.add_child(outer)
 	outer.add_child(T.title_band(e["title"], e.get("icon", "politburo"), item[1]))
 	var pad := MarginContainer.new(); outer.add_child(pad)
@@ -116,6 +119,48 @@ func _proclamation(e: Dictionary) -> void:
 	for i in e["options"].size():
 		var b := T.action_button(e["options"][i]["text"], _choose.bind(e, i), true, 0, 44)
 		var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_END; col.add_child(h); h.add_child(b)
+
+
+## Press review: the same day in Neues Deutschland and in BILD, side by side (fields: papers {nd, bild}, text).
+func _newspaper(e: Dictionary, date: String) -> void:
+	panel.custom_minimum_size = Vector2(760, 0)
+	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 0); panel.add_child(outer)
+	outer.add_child(T.title_band(e["title"], "foreign", date))
+	var pad := MarginContainer.new(); outer.add_child(pad)
+	for side in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 20)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); pad.add_child(v)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16); v.add_child(row)
+	# Neues Deutschland: grey newsprint, sober serif, the party's red masthead
+	var nd := PanelContainer.new(); nd.custom_minimum_size = Vector2(352, 230)
+	nd.add_theme_stylebox_override("panel", T.field(Color("#ece6d6"), Color("#9c9480"), 0, 14)); row.add_child(nd)
+	var ndv := VBoxContainer.new(); ndv.add_theme_constant_override("separation", 6); nd.add_child(_margin(ndv, 12))
+	var mast := _serif("Neues Deutschland", 30, true, Color("#a3201a")); mast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ndv.add_child(mast)
+	var sub := _serif("ORGAN DES ZENTRALKOMITEES DER SOZIALISTISCHEN EINHEITSPARTEI DEUTSCHLANDS", 9); sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ndv.add_child(sub)
+	var r1 := ColorRect.new(); r1.color = INK_PRINT; r1.custom_minimum_size.y = 2; ndv.add_child(r1)
+	ndv.add_child(_serif(e["papers"]["nd"], 22, true))
+	# BILD: white paper, the red block, shouting capitals
+	var bd := PanelContainer.new(); bd.custom_minimum_size = Vector2(352, 230)
+	bd.add_theme_stylebox_override("panel", T.field(Color("#fbfaf6"), Color("#b5b0a4"), 0, 14)); row.add_child(bd)
+	var bdv := VBoxContainer.new(); bdv.add_theme_constant_override("separation", 8); bd.add_child(_margin(bdv, 12))
+	var logo := Label.new(); logo.text = "BILD"; logo.add_theme_font_override("font", T.font("head")); logo.add_theme_font_size_override("font_size", 34)
+	logo.add_theme_color_override("font_color", Color.WHITE); logo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	logo.add_theme_stylebox_override("normal", T.field(Color("#d8121b"), Color("#d8121b"), 0, 2)); logo.custom_minimum_size = Vector2(110, 0)
+	var lr := HBoxContainer.new(); lr.add_child(logo); bdv.add_child(lr)
+	var bh := Label.new(); bh.text = str(e["papers"]["bild"]).to_upper(); bh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bh.add_theme_font_override("font", T.font("head")); bh.add_theme_font_size_override("font_size", 26); bh.add_theme_color_override("font_color", Color("#111111"))
+	bdv.add_child(bh)
+	var txt := T.rich(e["text"], 14); txt.custom_minimum_size.x = 720; v.add_child(txt)
+	var b := T.action_button(e["options"][0]["text"], _choose.bind(e, 0), true, 0, 44)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_END; v.add_child(h); h.add_child(b)
+
+
+func _margin(c: Control, px: int) -> MarginContainer:
+	var m := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + side, px)
+	m.add_child(c)
+	return m
 
 
 func _gap(hgt: float) -> Control:

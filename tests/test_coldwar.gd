@@ -13,8 +13,8 @@ func play(g, years: int = 10) -> void:
 	for i in years: g.advance_year()
 
 func _init() -> void:
-	# historical settings = no effect
-	var a = Game.new(); var b = Game.new("res://data", {"calibration_mode": true})
+	# historical settings = no effect (the race with the West is switched off: it changes the historical path on purpose)
+	var a = Game.new("res://data", {"rivalry": false}); var b = Game.new("res://data", {"calibration_mode": true})
 	play(a); play(b)
 	check(absf(a.macro()["NI"] - b.macro()["NI"]) < 1e-6, "historical defence/border/tension: identical economy (NI %.2f)" % a.macro()["NI"])
 	check(a.macro()["tension"] > 60.0, "tension follows history (1980: %.0f)" % a.macro()["tension"])

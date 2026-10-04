@@ -1,9 +1,10 @@
 """Builds the map assets from the source images in art/map/source/.
   gdr_map.png            – the GDR map (Bezirk + Kreis borders), shown when zoomed in
   gdr_bezirke_mask.png   – every land pixel carries its Bezirk index in the red channel (for colouring + clicking)
-  europe_map.png         – overview map, shown when zoomed out (not clickable)
+  europe_map.png         – overview map, shown when zoomed out
+  europe_countries_mask.png – red channel = country index (COUNTRIES) on the overview map, for hover + click
   map_layout.json        – Bezirk indices, label positions, lon/lat → pixel transform, Europe placement
-Run from the project folder:  python3 tools/generate_map_assets.py
+Run from the project folder:  python3 tools/generate_map_assets.py   (only the country mask: … countries)
 """
 import json
 import numpy as np
@@ -24,8 +25,32 @@ EUROPE_GDR_BOX = (1275, 88, 1705, 690)
 LABEL_OVERRIDE = {"BRB": (560, 505)}
 
 
+# clickable countries on the Europe map: index → (id, seed points in europe_map pixels, reference colour)
+COUNTRIES = {1: ("FRG", [(1100, 400), (1000, 700), (1200, 850), (1150, 300), (1050, 560)], (110, 140, 200))}
+COUNTRY_TOLERANCE = 22
+
+
 FRAME_PAD = 24                                     # shadow texture padding (GDR map pixels)
 SEA_HEX = "#c8d6e0"
+
+
+def make_country_mask(e):
+    """Country index per pixel of the Europe map: pixels near the country's colour that are connected to its
+    seeds (borders between its states bridged, printed names filled in)."""
+    idx = np.zeros(e.shape[:2], dtype=np.uint8)
+    for i, (cid, seeds, col) in COUNTRIES.items():
+        near = np.abs(e - np.array(col, dtype=float)).max(axis=2) <= COUNTRY_TOLERANCE
+        near = ndimage.binary_closing(near, iterations=3)
+        lab, _ = ndimage.label(near)
+        keep = np.isin(lab, [lab[y, x] for (x, y) in seeds if lab[y, x] > 0])
+        keep = ndimage.binary_fill_holes(keep)
+        keep = ndimage.binary_dilation(keep, iterations=2) & ~(idx > 0)
+        idx[keep] = i
+    out = np.zeros((*idx.shape, 4), dtype=np.uint8)
+    out[:, :, 0] = idx
+    out[:, :, 3] = np.where(idx > 0, 255, 0)
+    Image.fromarray(out, "RGBA").save("art/map/europe_countries_mask.png")
+    return {str(i): c[0] for i, c in COUNTRIES.items()}
 
 
 def make_muted_europe(e):
@@ -132,6 +157,7 @@ def main():
     eu = Image.open(SRC_EUROPE).convert("RGB")
     eu.save("art/map/europe_map.png")
     make_muted_europe(np.array(eu).astype(float)).save("art/map/europe_muted.png")
+    countries = make_country_mask(np.array(eu).astype(float))
     wb = make_gdr_frame(land)
     ex0, ey0, ex1, ey1 = EUROPE_GDR_BOX
     s = ((x1 - x0) * WORLD_SCALE / (ex1 - ex0) + (y1 - y0) * WORLD_SCALE / (ey1 - ey0)) / 2.0
@@ -146,6 +172,7 @@ def main():
         "europe": {"size": [eu.width, eu.height], "scale": round(s, 4), "position": [round(float(pos[0]), 1), round(float(pos[1]), 1)]},
         # crossfade above the camera's minimum zoom (~0.21 at 16:9, where the view fills the Europe map)
         "zoom": {"europe_below": 0.23, "gdr_above": 0.29},
+        "country_index": countries,
         "frame_pad_px": FRAME_PAD, "west_berlin_px": wb,
         "sea_color": SEA_HEX, "sea_color_political": "#e9ebef", "muted_alpha": 0.92,
         "neighbour_labels": [["FEDERAL REPUBLIC OF GERMANY", [9.55, 52.55]], ["POLAND", [15.75, 52.6]],
@@ -156,4 +183,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if sys.argv[1:] == ["countries"]:
+        lay = json.load(open("art/map/map_layout.json"))
+        lay["country_index"] = make_country_mask(np.array(Image.open("art/map/europe_map.png").convert("RGB")).astype(float))
+        json.dump(lay, open("art/map/map_layout.json", "w"), indent=1)
+    else:
+        main()

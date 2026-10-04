@@ -43,6 +43,7 @@ var state: Dictionary = {}    # everything that changes
 var module_objs: Array = []   # structural module instances, in data order
 var _silent := false          # true while projecting (no signals)
 var calibration_mode := false # true: Cold War / Eastern bloc and rivalry layers switched off (tests)
+var rivalry_on := true        # false: only the race with the West switched off (tests)
 
 ## Values sampled every game week (interpolated between last year-end and the projection).
 ## Annual rates are shown as this year's estimate; levels move gradually from last year's value.
@@ -50,11 +51,12 @@ const RATE_KEYS := ["g", "Bal", "Rev", "Exp", "O", "W", "Sub"]
 const RATE_KEYS_EXTRA := ["vm_balance", "construction_spent", "iq"]
 const WEEKLY_KEYS := ["NI", "GO", "g", "C", "I", "MG", "VG", "LS", "Z", "Loy", "LL", "E", "Pop", "O", "W", "WF",
 	"Bal", "Rev", "Exp", "KU", "Sub", "D", "DQ", "Ex", "PB", "MB", "PE", "tension", "intervention", "border_level",
-	"vm_balance", "vm_reserves", "construction_spent", "iq", "internal_debt", "prestige"]
+	"vm_balance", "vm_reserves", "construction_spent", "iq", "internal_debt"]
 
 
 func _init(data_dir: String = "res://data", options: Dictionary = {}) -> void:
 	calibration_mode = bool(options.get("calibration_mode", false))
+	rivalry_on = not calibration_mode and bool(options.get("rivalry", true))
 	reg = Registry.new(data_dir)
 	for m in reg.modules:
 		module_objs.append(load("res://core/modules/%s.gd" % m["script"]).new())
@@ -80,7 +82,7 @@ func advance_year() -> Dictionary:
 	t["buffs"] = Policies.update(state, reg, t["year"])        # 1. reforms build up
 	for mo in module_objs: mo.apply_buffs(state, reg, t)       # 2. structural decisions
 	if not calibration_mode: ColdWar.apply_buffs(state, reg, t) #    Cold War, military, Eastern bloc
-	if not calibration_mode: Rivalry.apply_buffs(state, reg, t) #    sport and chip programmes, prestige
+	if rivalry_on: Rivalry.apply_buffs(state, reg, t)          #    sport and chip programmes, recognition
 	Budget.apply_buffs(state, reg, t)                          #    social spending, science, prices
 	Principles.apply_buffs(state, reg, t)                      #    core laws
 	Construction.apply_buffs(state, reg, t)                    #    Bezirk projects: mood, supply
@@ -93,7 +95,7 @@ func advance_year() -> Dictionary:
 	Society.update(state, reg, t)                              # 8. people
 	Politics.update(state, reg, t)                             # 9. power
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
-	if not calibration_mode: Rivalry.end_year(state, reg, t)   #    Olympics, prestige moments, chip race vs. the FRG
+	if rivalry_on: Rivalry.end_year(state, reg, t)             #    Games, World Cup, space, chips, recognition, West TV
 	Principles.end_year(state, reg, t)                         #    core-law phase-in, German unification
 	Trade.end_year(state)                                      # 10. markets reset
 	state["macro"] = t["new"]
@@ -261,6 +263,8 @@ func budget_view() -> Dictionary:
 func stock() -> Dictionary: return state["stock"]
 func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
 func rivalry_view() -> Dictionary: return Rivalry.view(state, reg)
+## The Federal Republic (Europe map): comparison, government, relations, the latest Stasi mood report.
+func frg_view() -> Dictionary: return Rivalry.frg_view(state, reg)
 func principle_view() -> Dictionary: return Principles.view(state, reg)
 func principle_option(category: String) -> String: return Principles.current(state, category)
 func law_cap(key: String) -> int: return Principles.cap(state, reg, key)

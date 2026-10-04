@@ -34,6 +34,7 @@ func _ready() -> void:
 	clock.setup(game)
 	$HUD/Root.setup(game, pol, map_view, clock)
 	game.year_advanced.connect(_on_year)
+	game.event_raised.connect(_front_page)
 	events = Events.new(game)
 	popup = EventPopup.new(); $HUD.add_child(popup); popup.setup()
 	popup.chosen.connect(_on_choice)
@@ -123,9 +124,17 @@ func _pause_for_popup() -> void:
 		clock.set_speed(0)
 
 
+## Big moments of the race with the West (Olympics, Sparwasser, Jähn, UN seat …): the two front pages.
+func _front_page(e: Dictionary) -> void:
+	if not e.has("papers"): return
+	_pause_for_popup()
+	popup.push({"id": "press_" + str(e["type"]), "title": "Press review", "newspaper": true, "papers": e["papers"], "text": e["text"],
+		"options": [{"text": "Put the papers down", "effects": {}}]}, "%d" % int(e.get("year", game.year())))
+
+
 ## Event popup choice: law events go through the Politbüro (momentum, chance), ceremonies need nothing.
 func _on_choice(e: Dictionary, i: int) -> void:
-	if e.has("ceremony"): return
+	if e.has("ceremony") or e.has("newspaper"): return
 	if e.has("bill_id"):
 		pol.resolve_bill_event(e, i, events)
 		_politburo_news()

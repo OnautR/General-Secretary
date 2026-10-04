@@ -58,6 +58,8 @@ Bezirk. The player map finds the Bezirk under the mouse from a Bezirk-ID mask (s
 `bezirk_clicked(id)`; the HUD opens the Bezirk window, whose actions go through
 `game.execute({"type": "build", ...})` and `game.execute({"type": "order_machinery", ...})`.
 Works founded during the game get coordinates next to their Bezirk's centroid.
+On the zoomed-out Europe map a country mask (`art/map/europe_countries_mask.png`) makes the Federal Republic clickable:
+`country_clicked("FRG")` opens its window, which reads `game.frg_view()` (comparison, government, relations, mood report).
 
 ## Bezirk values and the game
 A Bezirk's logistics (national value + region offset + Bezirk offset from rail & road and power stations)

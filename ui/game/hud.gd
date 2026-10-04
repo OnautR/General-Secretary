@@ -22,6 +22,7 @@ const Legend := preload("res://ui/game/proto/legend.gd")
 const PanelScreen := preload("res://ui/game/screens/panel_screen.gd")
 const KombinatWindow := preload("res://ui/game/kombinat_window.gd")
 const BezirkWindow := preload("res://ui/game/bezirk_window.gd")
+const FrgWindow := preload("res://ui/game/frg_window.gd")
 const BuildMenu := preload("res://ui/game/build_menu.gd")
 const Industry := preload("res://core/systems/industry_system.gd")
 const TipArea := preload("res://ui/game/proto/tip_area.gd")
@@ -136,6 +137,7 @@ func setup(g, politics, mv, game_clock) -> void:
 	game.event_raised.connect(_on_event)
 	map_view.bezirk_clicked.connect(_on_bezirk_clicked)
 	map_view.bezirk_hovered.connect(_on_bezirk_hovered)
+	map_view.country_clicked.connect(show_country)
 	clock.speed_changed.connect(func(_s): _update_clock())
 	clock.day_passed.connect(func(_d): _update_clock())
 	map_view.set_mode("plan")      # prototype default: plan fulfilment
@@ -475,9 +477,11 @@ func _on_event(e: Dictionary) -> void:
 		"project_done": notify("Project finished", e["text"], "good", open.bind("industry", "kombinate"))
 		"shortage": notify("Shortage", e["text"], "bad", open.bind("resources", ""))
 		"depleted": notify("Deposit exhausted", e["text"], "bad", open.bind("resources", "deposits"))
-		"olympics", "world_cup", "space", "microelectronics":
-			notify({"olympics": "Olympic Games", "world_cup": "World Cup", "space": "Space", "microelectronics": "Microelectronics"}[e["type"]],
-				e["text"], e.get("kind", "info"), open.bind("foreign", "west"))
+		"olympics", "world_cup", "space", "microelectronics", "recognition", "mood_report":
+			if e.has("papers"): return      # big moments come as a front-page popup (game_main.gd)
+			notify({"olympics": "Olympic Games", "world_cup": "World Cup", "space": "Space", "microelectronics": "Microelectronics",
+				"recognition": "Recognition", "mood_report": "Stasi mood report"}[e["type"]], e["text"], e.get("kind", "info"),
+				show_country.bind("FRG", FrgWindow.TAB_VOICES if e["type"] == "mood_report" else FrgWindow.TAB_COMPARISON))
 		_: notify(str(e["type"]).capitalize(), e["text"], "bad")
 
 
@@ -561,6 +565,14 @@ func show_bezirk(bezirk_id: String, tab: int = 0) -> void:
 	if bezirk_id == "": return
 	var w = BezirkWindow.new()
 	w.setup(self, bezirk_id, tab)
+	_show_info(w)
+
+
+## Federal Republic window (click on the FRG on the zoomed-out Europe map). tab: FrgWindow.TAB_*.
+func show_country(country_id: String, tab: int = 0) -> void:
+	if country_id != "FRG": return
+	var w = FrgWindow.new()
+	w.setup(self, tab)
 	_show_info(w)
 
 

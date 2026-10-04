@@ -14,7 +14,9 @@ static func update(st: Dictionary, reg, t: Dictionary) -> void:
 	var KI: float = (n["C"] * (1.0 + b["SUPPLY"]) / Pp) / prev["C70_per_head"] * 100.0
 	var WI: float = 100.0 + 100.0 * (p["WF0"] - WF) / p["WF0"]
 	var LL: float = p["wK"] * KI + (1.0 - p["wK"]) * WI
-	var E: float = prev["E"] + p["lam"] * (prev["LL"] - prev["E"]) + prev["E"] * reg.series_value("west_growth", y) * p["tv"] + p["e_prom"] + b["EXP"]
+	# West German TV: Western growth pulls expectations up, more so the wider the visible gap (RivalrySystem)
+	var tv: float = p["tv"] * float(st.get("rivalry", {}).get("tv_factor", 1.0))
+	var E: float = prev["E"] + p["lam"] * (prev["LL"] - prev["E"]) + prev["E"] * reg.series_value("west_growth", y) * tv + p["e_prom"] + b["EXP"]
 	# a fall in consumption per head is felt at once (beyond the slow living-conditions index)
 	var cph_prev: float = float(prev["C"]) / float(prev["Pop"])
 	var cut: float = maxf(0.0, cph_prev - n["C"] / Pp) / maxf(cph_prev, 1e-9)

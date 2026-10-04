@@ -138,8 +138,12 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   - *Cadres*: ZK seats as a stacked bar, promote cadres against a faction, retire members "for health reasons".
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
   Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions) ·
-  Race with the West (prestige tiles and chart, scoreboard GDR vs. Federal Republic) · Sport & science (elite sport, doping and
-  microelectronics levels, Olympic cards with expected medals and the 1984 boycott switch, chip milestones with progress bars).
+  Sport & science (elite sport, doping and microelectronics levels, Olympic cards with expected medals and the 1984 boycott
+  switch, chip milestones with progress bars).
+- **Federal Republic window** (`frg_window.gd`, same frame as the Bezirk window): opens on a click on the FRG on the
+  zoomed-out Europe map (`hud.show_country("FRG", tab)`), and from the race-with-the-West notifications. Tabs Comparison ·
+  Government · Relations · Voices (see `docs/FEATURES.md`). Big moments open a *Press review* popup (`event_popup.gd`:
+  *Neues Deutschland* and *BILD* side by side). Screenshot: `tools/screenshot.gd -- out.png country FRG 3700 0`.
 - **Economy** (modal, the State Planning Commission; see `docs/ECONOMY.md`). Budget and hard-currency pages show this year's estimate (`game.budget_view()`), so every −/+ change shows up at once.
   - *Overview*: tiles (national income, growth, satisfaction, budget, Western debt, wear) and four charts.
   - *State budget*: revenue and expenditure lines with share of NI, −/+ steppers for every setting (profit levy, price policy, social, housing, transport & energy, science, maintenance, modernisation, construction fund), balance, overhang and state debt.
@@ -174,9 +178,11 @@ Two layers, cross-faded by zoom (thresholds in `art/map/map_layout.json`):
   tells for every pixel which Bezirk it belongs to. The shader `map_region.gdshader` tints each Bezirk with
   its own map-mode colour (palette texture, one colour per Bezirk; categorical modes too) and highlights the Bezirk
   under the mouse. Clicking reads the mask → exact Bezirk → Bezirk window. Works and deposits are placed by lon/lat (rough fit).
-- **Zoomed out** (mouse wheel back): the Europe overview. Not clickable; the GDR map fades out.
+- **Zoomed out** (mouse wheel back): the Europe overview; the GDR map fades out. The Federal Republic lights up under the
+  mouse and opens its window on a click (country mask `europe_countries_mask.png`, shader `map_country.gdshader`,
+  signals `country_hovered(id)` / `country_clicked(id)`).
 - **Camera** (`map_camera.gd`): the wheel zooms towards the cursor. Zoom-out stops where the view still fills the
   Europe map (no map edge visible). The camera centre stays over the GDR (+300 world units); that area shrinks as you
   zoom out, so zooming in at one spot and out at another cannot walk the view across the map. Drag / WASD still pan.
   Both maps are aligned, so zooming is continuous. The faded Europe map also frames the GDR when zoomed in.
-Signals: `region_clicked(id)`, `region_hovered(id)`, `bezirk_clicked(id)`. Assets: `art/map/README.md`.
+Signals: `region_clicked(id)`, `region_hovered(id)`, `bezirk_clicked(id)`, `country_clicked(id)`. Assets: `art/map/README.md`.

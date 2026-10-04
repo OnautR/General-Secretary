@@ -75,8 +75,7 @@ static func create(reg) -> Dictionary:
 	Budget.init_state(st, reg)
 	Construction.init_state(st, reg)
 	Machinery.init_state(st)
-	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0,
-		"prestige": st["rivalry"]["prestige"]}, true)
+	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0}, true)
 	for m in reg.markets:
 		st["trade"]["volume"][m["id"]] = {}
 		for g in m["goods"]:

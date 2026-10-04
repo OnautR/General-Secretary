@@ -43,6 +43,9 @@ func _compute() -> Dictionary:
 	var causes := []
 	if gap > 1.0: causes.append("expectations %.0f points above the living standard" % gap)
 	if cut > 0.2: causes.append("consumption per head fell %.1f %%" % cut)
+	var rv: Dictionary = st.get("rivalry", {})
+	if float(rv.get("c_ratio", 0.0)) > 0.0 and float(rv.get("tv_factor", 1.0)) > 1.0:
+		causes.append("West German TV: the Federal Republic consumes %.1f× as much per head" % (1.0 / float(rv["c_ratio"])))
 	out["living"] = _g(g, float(g["base"]) + float(g["per_expectation_gap"]) * gap + float(g["per_consumption_cut"]) * cut, causes)
 	# shortages: logistics, money with nothing to buy, resource shortages
 	g = gv["supply"]

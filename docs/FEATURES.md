@@ -200,34 +200,55 @@ Hooks for the later Eastern Europe feature: country state lives in `state.coldwa
 
 ## Race with the West (`core/systems/rivalry_system.gd`, `data/rivalry.json`)
 The Federal Republic is a **ghost opponent on its historical curve**: it does not play, but the GDR is always measured
-against it (Foreign & Defence → *Race with the West*). Like the Cold War layer, everything is a deviation from history and
-`calibration_mode` switches it off; with the historical settings the economy is identical (`tests/test_rivalry.gd`).
+against it. Click the Federal Republic on the zoomed-out Europe map for the comparison (window below). There is **no
+prestige meter**: each moment acts, small and for that year, on the audience it really reached, through values the game
+already has. `calibration_mode` (and `Game.new(dir, {"rivalry": false})`) switch the layer off.
 
-- **Scoreboard**: national income and consumption per head as a share of the FRG (1970: 55 % / 50 %; the GDR's official
-  index against the FRG's `west_growth`), Olympic gold so far, the 1974 World Cup match, first German in space, best memory chip.
-- **Prestige** (0–100) = historical curve (Munich 1972, UN seat 1973, Sparwasser, Montreal, Jähn, Moscow 1980 …) + your
-  **offset**. The offset decays 25 %/yr and alone has effects: per point +0.04 satisfaction, +0.25 negotiating power,
-  +0.05 Politbüro backing a year.
-- **Elite sport** (0–3, 2 = historical "diplomats in tracksuits"): cost (COST channel, ±0.2 % of NI), athletes'
-  strength moves a third of the way to its target each year (0.6 … 1.15). Level 3 "medals before bananas" costs
-  satisfaction and athletes may defect at the Games (−6).
+- **People at home** – the mood of the year (`Z`): beating the FRG at the Games +1.5, behind it −1.5, Bonn's boycott +0.5;
+  Sparwasser 1:0 +2 (semi-final +3, a lost match −1); Jähn +2; each chip +0.5, the megabit +1.
+- **West German TV** – the yearly pull of Western growth on expectations (`SocietySystem`) is multiplied by
+  0.47 ÷ (GDR consumption per head as a share of the FRG): neutral in the middle of the historical path (50 % in 1970 →
+  45 % in 1989), stronger as the GDR falls behind, weaker as it catches up. A triumph over the West (Games won, Sparwasser,
+  Jähn) damps it by 30 % the next year ("bread and circuses"). The living-standard grievance names it as a cause.
+- **Bonn and the West** – negotiating power: recognition (below), a doping scandal −4.
+- **Moscow** – Jähn +2, the megabit chip for Gorbachev +3; defying the 1984 boycott −15 (event). If Moscow passes the GDR
+  over for Interkosmos, the Moscow loyalists' discontent rises.
+- **Recognition 1971–75** – states with diplomatic relations (≈30 in 1971, 116 in 1975, 132 in 1989). The pace of new
+  recognitions: German policy (hostile isolation −35 %, rapprochement +15 %), border (hermetic −10 %), Moscow relations below
+  50 (−20 %), the Munich medal count. Milestones need conditions: Basic Treaty 1972 (not hostile isolation, Moscow ≥ 40),
+  UN seat 1973 (Basic Treaty + 60 states), USA 1974, Helsinki 1975; each brings negotiating power, each overdue year costs it.
+  States above / below history: ±0.05 negotiating power each. After 1975 a lag closes by 20 % a year.
+- **Elite sport** (0–3, 2 = historical "diplomats in tracksuits"): cost (COST channel, ±0.2 % of NI), athletes' strength
+  moves a third of the way to its target each year (0.6 … 1.15). Level 3 "medals before bananas" costs satisfaction and
+  athletes may defect at the Games (security faction +5, climate of fear +3).
 - **Doping** (0–2, 1 = State Plan 14.25, secret): medals ×0.78 / ×1.0 / ×1.12. Escalated doping risks exposure at each
-  Games (30 %, seeded RNG in `state.rivalry`): −15 % medals, −14 prestige, −4 negotiating power.
+  Games (30 %, seeded RNG in `state.rivalry`): −15 % medals, −4 negotiating power.
 - **Olympic Games** (summer, real medal tables): 1972 Munich, 1976 Montreal, 1980 Moscow (Bonn boycotts), 1984 Los Angeles
-  (the bloc boycotts; defy Moscow with `olympic_attendance` or the May 1984 event: about 105 medals, +6 prestige, Moscow −15),
-  1988 Seoul. Medals = historical × strength × doping (gold reacts more strongly); every 1 % above or below history moves
-  prestige by 0.2.
-- **World Cup 1974**: with strength ≥ 0.9 Sparwasser scores (historical); below, the match is lost (−6); ≥ 1.1 the team
-  reaches the semi-finals (+4).
-- **Sigmund Jähn 1978**: Moscow gives the Interkosmos seat only if relations were ≥ 45 the year before; otherwise −6 and the
-  flight waits for better relations (after Ulf Merbold 1983 it is no longer the first German in space).
+  (the bloc boycotts; defy Moscow with `olympic_attendance` or the May 1984 event: about 105 medals), 1988 Seoul.
+  Medals = historical × strength × doping (gold reacts more strongly).
+- **World Cup 1974**: with strength ≥ 0.9 Sparwasser scores (historical); below, the match is lost; ≥ 1.1 the team reaches
+  the semi-finals.
+- **Sigmund Jähn 1978**: Moscow gives the Interkosmos seat only if relations were ≥ 45 the year before; otherwise the flight
+  waits for better relations (after Ulf Merbold 1983 it is no longer the first German in space).
 - **Microelectronics** (0–3, 1 = historical from 1977): progress per year 0.4 / 1.0 / 1.6 / 2.2 × √(science budget ÷ default);
   cost −0.4 / 0 / +0.6 / +1.2 % of NI. Milestones U880 (1980), U256 (1982), U2164 (1985), U61256 (1987), megabit U61000
-  (1988, double weight): each year early +2 prestige, each year late −1 while waiting. Never before the West has had a chip
-  for a year (`copy_lag`).
+  (1988). Never before the West has had a chip for a year (`copy_lag`).
+- **Front pages**: the big moments (Games, Sparwasser, Jähn, UN seat, megabit, a scandal) open a *Press review* popup at
+  year end – the same day in *Neues Deutschland* and in *BILD* (which still wrote "GDR" in quotation marks).
+- **Stasi mood report**: every year end up to three voices (who, what they say) chosen from `reports.templates` by the year's
+  context (Games, scandal, World Cup, Jähn, chips, recognition, consumption gap and its trend, supply, housing, mood,
+  emigration), highest priority first; low-priority voices rest a year. The voices are invented, period-plausible texts.
+  Comes as a notification; the full report is on the *Voices* tab of the Federal Republic window.
 - **Events**: State Plan 14.25 (Oct 1974: approve / escalate / refuse), the microelectronics programme (Jun 1977), Bonn's
   1980 boycott, Los Angeles 1984. Effect types `rivalry {key: level}` and `olympics {year: bool}` (through the commands).
-- Year-end results come as notifications (Olympic Games, World Cup, Space, Microelectronics) and open the scoreboard.
+- **Federal Republic window** (`ui/game/frg_window.gd`, `game.frg_view()`): *Comparison* (population, income and
+  consumption per head, growth, emigration, Olympic gold, the last Games, the 1974 match, Germans in space, best memory chip,
+  the TV pull) · *Government* (Chancellor Brandt → Schmidt 1974 → Kohl 1982, coalition, foreign minister, president,
+  permanent representatives from 1974, Bonn's line) · *Relations* (German policy, recognition and its milestones, tension,
+  Western debt, the German-German timeline) · *Voices* (the latest mood report). Sport, doping and the chip programme are
+  set on Foreign & Defence → *Sport & science*.
+- Balance: on the historical path the mood is 1–2 points higher 1972–85 (the triumphs), the TV pull adds pressure once the
+  gap widens, and the late-1980s slump ends somewhat deeper (1989 satisfaction ≈ 23 instead of ≈ 28).
 
 ## Arms works and arms exports
 - **Arms & ammunition combine** (good `ARMS`): Ernst Thälmann arms works Suhl (Bezirk Suhl) and the explosives &

@@ -44,7 +44,7 @@ func _init() -> void:
 	var eko: Dictionary = d.state["factories"]["EKO"]
 	check(hc["shortage"] > 0.0, "no domestic hard coal: shortage %.2f Mt" % hc["shortage"])
 	check(eko["actual"] < eko["output"], "EKO loses output (%.1f%% below capacity)" % (100.0 * (1.0 - eko["actual"] / eko["output"])))
-	check(d.state["events"].size() > 0 and d.state["events"][-1]["type"] in ["shortage", "depleted"], "shortage event raised")
+	check(d.state["events"].any(func(e): return e["type"] in ["shortage", "depleted"]), "shortage event raised")
 	# buying hard coal on the market fills the gap
 	var e = Game.new()
 	e.state["resources"]["deposits"]["ZWICKAU"] = 0.0

@@ -24,7 +24,7 @@ core/
     society_system.gd       population, housing, satisfaction, loyalty, emigration
     politics_system.gd      plan, Politbüro backing, Moscow, negotiating power, status
     coldwar_system.gd       tension, defence, border, Eastern bloc, Soviet intervention
-    rivalry_system.gd       race with the West: prestige, Olympics, doping, World Cup, space, chip race vs. the FRG
+    rivalry_system.gd       race with the West: Olympics, doping, World Cup, space, chips, recognition, West TV, mood reports
     trade_system.gd         markets, quotes, buy/sell, yearly reset
     stock_system.gd         stockpiles (machines by origin, raw, consumer goods)
     principle_system.gd     core laws (data/principles.json): options in force, phase-in, caps, German unification
@@ -49,7 +49,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 1 | `PolicySystem.update` | policy intensities | `t.buffs` (channel sums) |
 | 2 | `module.apply_buffs` (each module) | module levels | `t.buffs`, module state |
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
-| 2 | `RivalrySystem.apply_buffs` (not in calibration mode) | sport / chip programme levels, prestige offset | `t.buffs` (COST, SAT, VK, PB) |
+| 2 | `RivalrySystem.apply_buffs` (not in calibration mode) | sport / chip programme levels, recognition lead or lag | `t.buffs` (COST, SAT, VK) |
 | 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → modernisation, prices → mood) |
 | 2 | `PrincipleSystem.apply_buffs` | core laws in force (phase-in) | `t.buffs` |
 | 2 | `ConstructionSystem.apply_buffs` | Bezirk moods, shop supply | `t.buffs` |
@@ -62,7 +62,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 8 | `SocietySystem.update` | allocation | population, housing, satisfaction, loyalty, emigration |
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
-| 9 | `RivalrySystem.end_year` (not in calibration mode) | sport, doping, Moscow relations, science budget | athletes' strength, Olympic medals and scandals, World Cup, Jähn, chip milestones, prestige; `prestige`, `ni_vs_frg`, `c_vs_frg` |
+| 9 | `RivalrySystem.end_year` (not in calibration mode) | sport, doping, Moscow relations, science budget, German policy, border | athletes' strength, Games, World Cup, Jähn, chips, recognition → this year's `Z` / `MB` / `VK`, factions; TV pull for next year (`rivalry.tv_factor`, read by `SocietySystem`), mood report; `ni_vs_frg`, `c_vs_frg`, `states` |
 | 9 | `PrincipleSystem.end_year` | all above | core-law phase-in, German unification pressure and status |
 | 10 | `TradeSystem.end_year` | – | yearly market volumes reset |
 
@@ -119,7 +119,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 `budget_view()`, `works()`, `work_def(id)`, `works_cost(factory, action)`, `bezirk_options(bezirk)`,
 `construction_view()`, `project_progress(project)`, `build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, `build_blocker(cmd)`, `machinery_view()`, `machinery_options(factory)`,
 `machinery_quote(package, factory, financing)`, `stock()`, `machines_total()`, `kombinate()`,
-`productivity_by_good()`, `resource_view()`, `coldwar_view()`, `rivalry_view()`.
+`productivity_by_good()`, `resource_view()`, `coldwar_view()`, `rivalry_view()`, `frg_view()`.
 
 ## Adding things
 - **Policy:** entry in `data/policies.json` (`effects` per channel). UI picks it up.
@@ -133,5 +133,5 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 - **Works action / Bezirk project:** `works_actions` / `bezirk_projects` in `construction.json`; effect handling in `ConstructionSystem._complete`.
 - **Western machinery package:** `packages` in `machinery.json` (Kombinate it fits, price, lead time, effects, COCOM flags).
 - **Market or good:** `data/markets.json`, `data/goods.json`. A market with a new currency needs an account in `state.accounts` and a branch in `TradeSystem.buy/sell`.
-- **Olympic Games / chip milestone / prestige moment:** `olympics` / `chips.milestones` in `data/rivalry.json`; new kinds of moments in `RivalrySystem.end_year`.
+- **Olympic Games / chip milestone / recognition milestone / mood-report voice:** `olympics` / `chips.milestones` / `recognition.milestones` / `reports.templates` in `data/rivalry.json`; new kinds of moments in `RivalrySystem.end_year`.
 - **System:** new file in `core/systems/`, called from `Game.advance_year` at the right step. Document the step in the table above.
