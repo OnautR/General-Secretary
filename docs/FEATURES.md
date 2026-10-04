@@ -166,8 +166,8 @@ reforms of other core laws (`caps`: terror forbids travel easing).
   income 1989 −31 %, unrest 1985.
 
 ## Balance status
-Magnitudes of budget lines, trade prices and Politbüro stances are first guesses. Building costs and effects, Western
-machinery prices and the lignite balance were tuned with the balance-check simulation and an active-builder run
+Magnitudes of budget lines, trade prices and Politbüro stances are first guesses. Growth from investment only (no base rate), building costs and effects,
+expectations, the plan target, Western machinery prices and the lignite balance were tuned with the balance-check simulation and an active-builder run
 (`docs/ECONOMY.md`, "What a building brings"). Tests check mechanics (direction, limits, determinism), not balance.
 
 

@@ -40,7 +40,10 @@ func _initialize() -> void:
 				finite = false; print("  %d: %s = %s" % [y, k, str(s[k])])
 	var m: Dictionary = g.macro()
 	check(finite, "1971–80 at default settings: all key figures finite")
-	check(m["NI"] > ni70 * 1.2, "national income grows (%.1f → %.1f bn M)" % [ni70, m["NI"]])
+	# no growth for free: without the player, only the enterprises' own investment grows the economy a little
+	check(m["NI"] > ni70 * 0.95 and m["NI"] < ni70 * 1.1, "without the player national income barely moves (%.1f → %.1f bn M)" % [ni70, m["NI"]])
+	check(not m["growth_parts"].has("base") and float(g.history()[0]["growth_parts"]["enterprise"]) > 0.005,
+		"growth comes from investment: enterprises +%.2f %% in 1971, no base rate" % (float(g.history()[0]["growth_parts"]["enterprise"]) * 100.0))
 	check(m["C"] > 0.0 and m["C"] < m["NI"], "consumption %.1f of %.1f bn M national income" % [m["C"], m["NI"]])
 	check(absf(_sum(m["rev_lines"]) - m["Rev"]) < 1e-6 and absf(_sum(m["exp_lines"]) - m["Exp"]) < 1e-6, "budget lines add up (revenue %.1f, spending %.1f)" % [m["Rev"], m["Exp"]])
 	check(absf(m["Rev"] - m["Exp"] - m["Bal"]) < 1e-6, "balance = revenue − spending (%+.1f)" % m["Bal"])
@@ -97,7 +100,9 @@ func _initialize() -> void:
 	check(ep.macro()["vm_in"]["export_push"] > 0.0 and ep.macro()["C"] < ref.macro()["C"],
 		"export drive: %.2f bn VM, fewer goods at home (C %.1f vs %.1f)" % [ep.macro()["vm_in"]["export_push"], ep.macro()["C"], ref.macro()["C"]])
 	var cf = _with("construction", 0.0)
-	check(cf.macro()["exp_lines"]["construction"] == 0.0 and cf.macro()["exp_lines"]["general_investment"] == 0.0, "no construction fund: no projects, no general investment")
+	check(cf.macro()["exp_lines"]["construction"] == 0.0 and not cf.macro()["exp_lines"].has("general_investment"), "no construction fund: no projects")
+	var gb = _with("construction", 0.08)
+	check(absf(gb.macro()["Bal"] - ref.macro()["Bal"]) < 1e-6, "an unused fund costs nothing: it stays in the budget (balance %.2f vs %.2f)" % [gb.macro()["Bal"], ref.macro()["Bal"]])
 	var sc = _with("science", 0.05, 3)
 	check(sc.macro()["MG"] > ref3.macro()["MG"], "more science: modernisation works better (MG %.1f vs %.1f)" % [sc.macro()["MG"], ref3.macro()["MG"]])
 	var mo = _with("modernisation", 0.08)

@@ -25,7 +25,8 @@ func _initialize() -> void:
 	var pr := _project(g, "housing", "DRE")
 	check(not pr.is_empty() and absf(float(pr["paid"]) - 0.75) < 1e-6 and float(pr["overrun"]) == 0.0, "first year: half paid, no overrun")
 	check(absf(float(s1["construction_spent"]) - 0.75) < 1e-6, "construction spending booked (%.2f bn M)" % s1["construction_spent"])
-	check(s1["exp_lines"]["general_investment"] > 0.0, "unused fund goes to general investment (%.2f bn M)" % s1["exp_lines"]["general_investment"])
+	check(absf(float(s1["fund_unused"]) - (float(g.state["budget"]["construction"]) * float(s1["NI"]) - 0.75)) < 1e-6 and float(s1["exp_lines"]["construction"]) == float(s1["construction_spent"]),
+		"only what the projects use is spent; %.2f bn M of the fund stay in the budget" % s1["fund_unused"])
 	var s2: Dictionary = g.advance_year()
 	check(_project(g, "housing", "DRE").is_empty(), "finished after two years")
 	check(float(s2["flats_extra"]) > 0.0 and float(g.state["bezirke"]["DRE"]["flats"]) > 0.0, "%.0fk extra flats in Dresden" % s2["flats_extra"])

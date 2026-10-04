@@ -11,8 +11,8 @@ const C_GREEN := Color("#2e7d32")
 const C_ORANGE := Color("#ef6c00")
 const C_PURPLE := Color("#6a3d9a")
 const W := 460.0
-const PART_NAMES := {"base": "Base growth", "policies": "Reforms & science", "happiness": "Mood", "loyalty": "Loyalty", "events": "Events",
-	"investment": "General investment", "modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
+const PART_NAMES := {"enterprise": "Enterprise investment", "policies": "Reforms & science", "happiness": "Mood", "loyalty": "Loyalty", "events": "Events",
+	"modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
 const SPEEDS := ["paused", "normal", "fast", "very fast"]
 
 

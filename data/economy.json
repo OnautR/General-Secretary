@@ -16,8 +16,8 @@
    "text": "Research institutes and the Academy: every modernisation works better, a little more growth."},
   {"key": "maintenance", "group": "spending", "line": "maintenance", "name": "Maintenance of plants (Werterhaltung)", "min": 0.02, "max": 0.09, "step": 0.005, "default": 0.045, "format": "percent",
    "text": "Repairs across all works. Too little: plants wear out, grow slower and break down."},
-  {"key": "modernisation", "group": "spending", "line": "modernisation", "name": "Modernisation with domestic machines", "min": 0.01, "max": 0.08, "step": 0.005, "default": 0.035, "format": "percent",
-   "text": "Machines from our own machine-building Kombinate, installed across all works. Limited by their output."},
+  {"key": "modernisation", "group": "spending", "line": "modernisation", "name": "Technology upkeep (domestic machines)", "min": 0.01, "max": 0.08, "step": 0.005, "default": 0.035, "format": "percent",
+   "text": "New machines from our own Kombinate, spread across all works. At 3.5 % it just holds technology against wear and age; more raises it a little. Real technology gains: Modernise in the build panel. Uses machines the projects leave over."},
   {"key": "construction", "group": "spending", "line": "construction", "name": "Construction fund (your projects)", "min": 0.0, "max": 0.12, "step": 0.005, "default": 0.04, "format": "percent",
    "text": "Investment fund for your building projects in the Bezirke. What your projects do not need goes to the ministries' general investment – much less effective. Too little stretches projects out and makes them dearer."},
   {"key": "cons_imports", "group": "valuta", "name": "Western consumer goods imports", "min": 0.0, "max": 4.0, "step": 0.25, "default": 0.5, "format": "vm",
@@ -41,9 +41,8 @@
   {"id": "infrastructure", "name": "Transport & energy networks"},
   {"id": "science", "name": "Science & technology"},
   {"id": "maintenance", "name": "Maintenance of plants"},
-  {"id": "modernisation", "name": "Modernisation (domestic machines)"},
-  {"id": "construction", "name": "Construction projects"},
-  {"id": "general_investment", "name": "General investment of the ministries (unallocated fund)"}
+  {"id": "modernisation", "name": "Technology upkeep (domestic machines)"},
+  {"id": "construction", "name": "Construction projects"}
  ],
  "valuta_lines": {
   "income": [
@@ -94,11 +93,10 @@
   "wear_min": 5.0,
   "wear_max": 95.0,
   "kDom": 0.75,
-  "dom_machine_share": 0.15,
+  "dom_machine_share": 0.25,
   "mod_machine_share": 0.8,
   "infra_ref": 0.02,
-  "g0": 0.032,
-  "general_investment_growth": 0.1,
+  "ent_invest_growth": 0.4,
   "import_share": 0.12,
   "import_drift": 0.0,
   "cons_import_goods_per_vm": 2.5,

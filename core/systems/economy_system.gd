@@ -1,11 +1,12 @@
 extends RefCounted
 ## National economy (see docs/ECONOMY.md).
-##   production  – works grow (base growth, technology, wear, logistics, policies), resources are
-##                 balanced, national income = gross output × (1 − material intensity)
+##   production  – works grow (enterprise investment, technology, wear, logistics, policies, Bezirk projects),
+##                 resources are balanced, national income = gross output × (1 − material intensity).
+##                 There is no growth for free: without investment the economy stands still and wears out.
 ##   allocation  – year-end settlement:
 ##                 1. Western machinery arrives (MachinerySystem), domestic machines are counted
-##                 2. the construction fund pays the building projects (ConstructionSystem); the rest
-##                    goes to the ministries' general investment (grows all works a little next year)
+##                 2. the construction fund pays the building projects (ConstructionSystem); what they do
+##                    not use stays in the budget
 ##                 3. state budget: revenue and expenditure lines → balance, purchasing-power overhang
 ##                 4. hard-currency (Valuta) account → Western debt, reserves, credit freeze
 ##                 5. what is left of national income is consumed (C)
@@ -27,12 +28,11 @@ static func production(st: Dictionary, reg, t: Dictionary) -> void:
 	var b: Dictionary = t["buffs"]
 	var y: int = t["year"]
 	t["parts"] = {
-		"base": reg.ep("g0"),
+		"enterprise": reg.ep("ent_invest_growth") * float(prev.get("ent_share", 0.0)),
 		"policies": b["TFP"],
 		"happiness": p["aM"] * (prev["Z"] - 50.0) / 100.0,
 		"loyalty": p["aL"] * (prev["Loy"] - 50.0) / 100.0,
 		"events": reg.series_value("growth_shock", y) + float(st.get("event_growth", 0.0)),
-		"investment": reg.ep("general_investment_growth") * float(prev.get("general_share", 0.0)),
 	}
 	var common := 0.0
 	for k in t["parts"]:
@@ -79,8 +79,6 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 	var fund: float = Budget.share(st, "construction") * NI
 	var con := Construction.fund(st, reg, t, fund, supply)
 	var mach_left: float = supply - con["machines_used"]
-	# what the projects do not need is spent by the ministries on general investment (less effective, grows all works a little)
-	var general: float = maxf(0.0, fund - con["spent"])
 	var modern_wanted: float = Budget.share(st, "modernisation") * NI
 	var modern: float = minf(modern_wanted, maxf(0.0, mach_left) / reg.ep("mod_machine_share"))
 	if modern < modern_wanted - 1e-6:
@@ -110,7 +108,6 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 		"maintenance": Budget.share(st, "maintenance") * NI,
 		"modernisation": modern,
 		"construction": con["spent"],
-		"general_investment": general,
 	}
 	var Exp := 0.0
 	for k in ex: Exp += float(ex[k])
@@ -167,7 +164,7 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 	var released: float = t["trade"]["cons_released"]
 	var cons_goods: float = float(vout["cons_imports"]) * reg.ep("cons_import_goods_per_vm")
 	var real_use: float = ex["housing"] + ex["infrastructure"] + ex["science"] + ex["defence"] + ex["administration"] \
-		+ ex["maintenance"] + modern + con["spent"] + general + ent_maint + ent_mod
+		+ ex["maintenance"] + modern + con["spent"] + ent_maint + ent_mod
 	var C: float = NI - real_use - push - mach["comp_goods"] - fl["goods_to_west"] - t["trade"]["cons_exported"] + released + cons_goods
 
 	# 3b. state revenue and balance
@@ -195,12 +192,12 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 	var LS: float = clampf(prev["LS"] + p["kj"] * (Budget.share(st, "infrastructure") - reg.ep("infra_ref")) * 100.0 - p["ls_decay"]
 		- p["ls_wear"] * (prev["VG"] - p["VG0"]) / 10.0 + reg.series_value("logistics_shock", y) + b["LOG"] + raw_boost, 0.0, 100.0)
 
-	var I: float = ex["maintenance"] + modern + con["spent"] + general + ent_maint + ent_mod
+	var I: float = ex["maintenance"] + modern + con["spent"] + ent_maint + ent_mod
 	var n := {"GO": t["GO"], "NI": NI, "MI": t["MI"], "Rent": Rent, "Sub": Sub, "Sub_need": Sub_need, "VG": capital["VG"], "iq": I / NI,
 		"Tech": mach["delivered_vm"], "c": C / NI, "MG": capital["MG"], "MG_prev": prev["MG"], "LS": LS, "KU": KU, "RENTch": b["RENT"],
 		"g": t["g"], "Bal": Bal, "Rev": Rev, "Exp": Exp, "C": C, "I": I, "H": ex["housing"], "Ex": Ex, "D": D, "DQ": D / maxf(Ex, 0.1),
 		"hard_currency": fl["hard_currency"], "growth_parts": t["parts"], "rev_lines": rv, "exp_lines": ex, "vm_in": vin, "vm_out": vout,
 		"vm_balance": vm_balance, "vm_reserves": acc["vm_reserves"], "internal_debt": bs["internal_debt"], "margin": margin,
 		"machines": {"supply": supply, "construction": con["machines_used"], "modernisation": modern * reg.ep("mod_machine_share"), "wanted": modern_wanted},
-		"construction_spent": con["spent"], "general_share": general / NI, "flats_extra": float(t.get("flats_extra", 0.0)), "compensation_goods": mach["comp_goods"]}
+		"construction_spent": con["spent"], "ent_share": ent_mod / NI, "fund_unused": maxf(0.0, fund - con["spent"]), "flats_extra": float(t.get("flats_extra", 0.0)), "compensation_goods": mach["comp_goods"]}
 	t["new"].merge(n, true)

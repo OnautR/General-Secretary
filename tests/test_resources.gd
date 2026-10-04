@@ -21,7 +21,7 @@ func _init() -> void:
 	var rv: Dictionary = g.resource_view()
 	var bal := {}
 	for r in rv["resources"]: bal[r["id"]] = r["balance"]
-	check(bal["oil"]["plan_import"] > 15.0, "oil comes from RGW plan imports (%.1f Mt)" % bal["oil"]["plan_import"])
+	check(bal["oil"]["plan_import"] > 0.8 * bal["oil"]["demand"], "oil comes from RGW plan imports (%.1f of %.1f Mt)" % [bal["oil"]["plan_import"], bal["oil"]["demand"]])
 	check(bal["lignite"]["production"] > bal["lignite"]["demand"], "lignite: self-sufficient (%.0f Mt produced, %.0f used)" % [bal["lignite"]["production"], bal["lignite"]["demand"]])
 	check(g.stock()["lignite"] > 0.0, "lignite surplus in stock (%.1f Mt), rest exported under the plan" % g.stock()["lignite"])
 	# productivity differs by Kombinat and good

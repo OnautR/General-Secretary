@@ -29,7 +29,7 @@ static func create(reg) -> Dictionary:
 			"LS": p["LS0"], "Loy": 50.0, "KU": 0.0, "RENTch": 0.0, "g": 0.0,
 			"DQ": 2.0 / (p["s_ex"] * 109.47 * 0.536), "VK": p["vk_base"], "Bal": 0.0,
 			"C": reg.ep("c_ref") * 109.47, "c": reg.ep("c_ref"), "status": "OK", "C70_per_head": reg.ep("c_ref") * 109.47 / 17.068,
-			"Sub_need": 11.4, "general_share": 0.04, "Rev": 0.0, "Exp": 0.0, "Ex": p["s_ex"] * 109.47 * 0.536, "internal_debt": 0.0,
+			"Sub_need": 11.4, "ent_share": 0.032, "Rev": 0.0, "Exp": 0.0, "Ex": p["s_ex"] * 109.47 * 0.536, "internal_debt": 0.0,
 		},
 		"regions": {},
 		"factories": {},

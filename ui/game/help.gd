@@ -6,7 +6,7 @@ extends RefCounted
 const TERMS := {
 	# economy
 	"National income": "Net material product: everything produced minus what was used up producing it.\nThe main yardstick of the plan and of the economy.",
-	"Growth": "Change of national income against last year.\nThe plan expects about 3–4 % a year.",
+	"Growth": "Change of national income against last year.\nThe plan expects about 3 % a year. There is no growth for free:\nit comes from investment – your buildings and the enterprises' own investment.",
 	"Satisfaction": "Mood of the population (0–100). Rises when living conditions grow faster than expectations.\nBelow 35 there is a risk of unrest.",
 	"Budget": "Balance of the state budget this year: revenue minus spending (estimate).\nA deficit is covered by printing money – the purchasing-power overhang grows.",
 	"Western debt": "Debt with Western banks in Valutamark (VM).\nInterest is paid in hard currency every year.",

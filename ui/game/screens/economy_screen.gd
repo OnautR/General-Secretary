@@ -12,8 +12,8 @@ const C_ORANGE := Color("#ef6c00")
 const C_PURPLE := Color("#6a3d9a")
 const C_GREY := Color("#6f6a5f")
 const FIN := [["credit", "Credit"], ["cash", "Cash"], ["compensation", "Compensation"]]
-const PART_NAMES := {"base": "Base growth", "policies": "Reforms & science", "happiness": "Mood", "loyalty": "Loyalty", "events": "Events",
-	"investment": "General investment", "modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
+const PART_NAMES := {"enterprise": "Enterprise investment", "policies": "Reforms & science", "happiness": "Mood", "loyalty": "Loyalty", "events": "Events",
+	"modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
 
 var sel_works := {}        # package id -> selected works id (machinery catalogue)
 
@@ -167,7 +167,6 @@ func _budget(c: Control) -> void:
 		if l["setting"] != "": tip = _setting(l["setting"])["text"]
 		elif l["id"] == "defence": tip = "Set by the defence level (Foreign → Military)."
 		elif l["id"] == "subsidies": tip = "Grow every year while shop prices stay frozen. Cut them with the price policy."
-		elif l["id"] == "general_investment": tip = "The part of the construction fund your projects do not use. Grows all works a little."
 		elif l["id"] == "administration": tip = "State apparatus plus the running costs of your reforms."
 		_line(right, l["name"], l["value"], ni, "bn M", l["setting"], tip)
 	right.add_child(HSeparator.new())

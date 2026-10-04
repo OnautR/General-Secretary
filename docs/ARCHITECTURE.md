@@ -75,7 +75,7 @@ shortages and breakdowns, a technology level (`.tech`), a wear level (`.wear`, %
 workforce. Gross output is the **sum of actual outputs**. Each work's capacity grows by
 
 ```
-national common growth (base, policies, happiness, loyalty, events, general investment)
+national common growth (enterprise investment, policies, happiness, loyalty, events)
 + its own modernisation (tech level and last year's gain)
 + its Bezirk's logistics (national level + region offset + Bezirk offset)
 − its wear above the 1970 average
