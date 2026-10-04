@@ -16,7 +16,7 @@ var gdr_rect := Rect2()
 
 func setup(mv) -> void:
 	map_view = mv
-	gdr_rect = Rect2(Vector2.ZERO, mv.MAP_SIZE)
+	gdr_rect = Rect2(Vector2.ZERO, mv.map_size)
 	position = gdr_rect.get_center()
 	zoom = Vector2.ONE * START_ZOOM
 	get_viewport().size_changed.connect(_after_move)

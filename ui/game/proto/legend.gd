@@ -2,6 +2,8 @@ extends Control
 ## Map legend of the prototype: 14 swatches from low to high with the end values below;
 ## categorical modes show one swatch per category with its name.
 
+const BODY_FONT := preload("res://art/fonts/PTSans-Regular.ttf")
+
 var data: Dictionary = {}
 
 
@@ -10,7 +12,7 @@ func set_legend(lg: Dictionary) -> void:
 
 
 func _draw() -> void:
-	var f: Font = preload("res://art/fonts/PTSans-Regular.ttf")
+	var f: Font = BODY_FONT
 	var ink := Color("#5a4f40")
 	if data.has("categories"):
 		var x := 0.0; var y := 0.0
