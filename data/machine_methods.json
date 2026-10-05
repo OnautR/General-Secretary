@@ -1,0 +1,20 @@
+{
+ "_note": "Production methods (machine generations) a Kombinat can run on, in ladder order. tech = technology level of its works (1970 standard = 100), scaled by the Kombinat's modernisation_gain: level = 100 + (tech - 100) x gain. upkeep = domestic machines a year per bn M of output, taken automatically from domestic machine production (then the stockpile); without them technology ages. Switching = retooling every works: domestic methods are construction projects (retool_cost x capacity from the fund, machine_share in domestic machines, years); the Western method buys the best fitting Western machinery package for each works (hard currency, credit / cash / compensation, COCOM, spare parts every year). research = locked until that research is done (state research[key]).",
+ "start": "standard",
+ "ageing": 0.05,
+ "recovery": 0.3,
+ "bonus_decay": 0.1,
+ "methods": [
+  {"id": "old", "name": "Old domestic machines", "era": "1950s", "origin": "DOM", "tech": 85, "upkeep": 0.006,
+   "retool_cost": 0.03, "machine_share": 0.5, "years": 1,
+   "text": "Pre-war and 1950s lathes and presses. Slow and labour-hungry, but cheap to keep running – frees domestic machines for building."},
+  {"id": "standard", "name": "Domestic standard machines", "era": "1960s", "origin": "DOM", "tech": 100, "upkeep": 0.011,
+   "retool_cost": 0.06, "machine_share": 0.7, "years": 1,
+   "text": "What GDR machine-building delivers today. The 1970 standard of most works."},
+  {"id": "west", "name": "Western machines", "era": "1970s", "origin": "WEST", "tech": 140, "upkeep": 0.004, "western": true,
+   "text": "Machine tools, process plants and computers from Japan, Sweden, Austria and West Germany. Far more productive – bought with hard currency, and every year they need Western spare parts."},
+  {"id": "modern", "name": "Modern domestic machines", "era": "1980s", "origin": "DOM", "tech": 155, "upkeep": 0.016,
+   "retool_cost": 0.15, "machine_share": 0.8, "years": 2, "research": "domestic_machines_3",
+   "text": "Our own numerically controlled machines and microelectronics. Better than the Western imports – once research has developed them."}
+ ]
+}

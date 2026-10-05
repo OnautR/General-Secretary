@@ -23,6 +23,7 @@ const PanelScreen := preload("res://ui/game/screens/panel_screen.gd")
 const KombinatWindow := preload("res://ui/game/kombinat_window.gd")
 const BezirkWindow := preload("res://ui/game/bezirk_window.gd")
 const BuildMenu := preload("res://ui/game/build_menu.gd")
+const MachinesMenu := preload("res://ui/game/machines_menu.gd")
 const Industry := preload("res://core/systems/industry_system.gd")
 const TipArea := preload("res://ui/game/proto/tip_area.gd")
 const HoverCards := preload("res://ui/game/hover_cards.gd")
@@ -97,6 +98,7 @@ var bubble: Control
 var bubble_title: Label
 var bubble_text: Label
 var build_button
+var machines_menu = null    # Update machines: production methods of the Kombinate
 var build_menu = null       # BUILD pressed: the build menu (what to build → where)
 var placing := {}           # catalogue entry being placed on the map (picked in the build panel)
 var place_rows := {}        # Bezirk or works id -> {row, est} while placing
@@ -581,6 +583,24 @@ func _on_bezirk_clicked(bezirk_id: String) -> void:
 
 
 # ======================= build panel & placement =======================
+## Update machines (production methods per Kombinat), centred over the map.
+func open_machines(kombinat_id: String = "") -> void:
+	close_screen(); close_side(); close_info()
+	if build_menu != null: close_build_menu()
+	close_machines()
+	var m = MachinesMenu.new()
+	m.closed.connect(close_machines)
+	add_child(m); move_child(m, screen_host.get_index())
+	m.setup(self, kombinat_id)
+	m.position = Vector2((size.x - m.size.x) * 0.5 + 40.0, 100.0)
+	machines_menu = m
+
+
+func close_machines() -> void:
+	if machines_menu != null:
+		machines_menu.queue_free(); machines_menu = null
+
+
 ## BUILD: opens the build panel with the construction map; again (or Esc) closes it.
 func toggle_build_menu() -> void:
 	if build_menu != null: close_build_menu()
@@ -589,7 +609,7 @@ func toggle_build_menu() -> void:
 
 ## key: a tab ("underway") or a building to place right away ("housing", "new_works:ELECTRONICS", "modernise" …).
 func open_build_menu(key: String = "") -> void:
-	close_screen(); close_side(); close_info()
+	close_screen(); close_side(); close_info(); close_machines()
 	if build_menu == null:
 		build_menu = BuildMenu.new()
 		build_menu.closed.connect(close_build_menu)
@@ -751,6 +771,7 @@ func _place(target: Dictionary, where: String) -> void:
 
 func open(id: String, page: String = "") -> void:
 	bubble.visible = false
+	close_machines()
 	if build_menu != null: close_build_menu()
 	for s in SCREENS:
 		if s[0] == id and s[4] == "side":
@@ -776,7 +797,7 @@ func open(id: String, page: String = "") -> void:
 
 ## Side panels slide in next to the left bar; the map stays usable. Same button again closes.
 func open_side(id: String, s: Array, page: String = "") -> void:
-	close_screen()
+	close_screen(); close_machines()
 	if build_menu != null: close_build_menu()
 	var same: bool = side_id == id and (page == "" or side_panel.current == page)
 	close_side()
@@ -853,6 +874,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if not placing.is_empty(): end_placement()
 		elif open_screen != null: close_screen()
+		elif machines_menu != null: close_machines()
 		elif info_window != null: close_info()
 		elif build_menu != null: close_build_menu()
 		elif side_panel != null: close_side()
@@ -961,14 +983,14 @@ func refresh(weekly: bool = false) -> void:
 	legend.set_legend(md["legend"])
 	_update_active()
 	if not placing.is_empty() and not weekly: _compute_placement()
-	for w in [open_screen, side_panel, info_window, build_menu]:
+	for w in [open_screen, side_panel, info_window, build_menu, machines_menu]:
 		if w == null or not w.visible: continue
 		if weekly and _under_mouse(w): w.set_meta("stale", true)
 		else: w.set_meta("stale", false); w.refresh()
 
 
 func _process(_delta: float) -> void:
-	for w in [open_screen, side_panel, info_window, build_menu]:
+	for w in [open_screen, side_panel, info_window, build_menu, machines_menu]:
 		if w != null and w.get_meta("stale", false) and not _under_mouse(w):
 			w.set_meta("stale", false); w.refresh()
 

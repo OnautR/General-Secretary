@@ -53,7 +53,9 @@ func _kombinate(c: VBoxContainer) -> void:
 			"Hide the works" if is_open else "Show the works of this Kombinat"))
 		var bkey: String = "new_works:" + kid if k["sector"] not in game.reg.construction["new_works"]["excluded_sectors"] else "expand"
 		sub.add_child(T.with_tip(T.button("Build…", func(): get_parent().open_build_menu(bkey)),
-			"Open the build menu: a new works of this Kombinat, or upgrades of its works"))
+			"Open the build panel: a new works of this Kombinat"))
+		sub.add_child(T.with_tip(T.button("Machines…", func(): get_parent().open_machines(kid)),
+			"Update machines: which machines this Kombinat runs on (production method)"))
 		if not is_open: continue
 		var inputs := []
 		for r in k["inputs"]: inputs.append(game.reg.resource(r)["name"] + ("*" if r in k["critical"] else ""))
@@ -111,7 +113,7 @@ func _stock(c: VBoxContainer) -> void:
 		var od: Dictionary = game.reg.goods["MACH"]["origins"][o]
 		items.append(["%s (quality ×%.1f)" % [od["name"], od["quality"]], "%.2f" % st["MACH"][o], T.INK, 180])
 	tiles(c, items)
-	var note := T.label("Stockpiled machines (bought on the RGW market, received as aid) are used automatically when you modernise a works (build menu → Upgrades), best quality first. Western machinery comes as complete packages: Economy → Western machinery.", 11, T.MUTED)
+	var note := T.label("Stockpiled machines (bought on the RGW market, received as aid) step in automatically when domestic machine-building cannot deliver the upkeep of the works. New machines for a Kombinat: Update machines (Machines… on a Kombinat).", 11, T.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(note)
 	section(c, "Raw materials & consumer goods", "Reserves held by the state. Raw materials bridge shortages; consumer goods go to the shops.")
 	tiles(c, [["Raw materials", "%.2f" % st["RAW"], T.GOOD_COLORS["RAW"], 180], ["Consumer goods for shops", "%.2f" % st["CONS"], T.GOOD_COLORS["CONS"], 180]])

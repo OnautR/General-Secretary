@@ -1,10 +1,11 @@
 extends "res://ui/game/proto/proto_window.gd"
 ## Kombinat window (prototype "Fenster: Kombinat"): key figures, input demand, expansion
-## under way and the actions Expand / Modernise. Tabs: Overview · Production · Workforce · Expansion.
+## under way and the actions Expand / Modernise (opens Update machines for this Kombinat). Tabs: Overview · Production · Workforce · Expansion.
 
 const RES_ICONS := {"lignite": "power", "hard_coal": "power", "oil": "power", "gas": "power",
 	"iron_ore": "copper", "copper": "copper", "potash": "copper"}
-const TYPE_NAMES := {"modernise": "Modernisation", "expand": "Expansion", "overhaul": "General overhaul", "install": "Installing machines"}
+const TYPE_NAMES := {"modernise": "Renewing machines", "retool": "Retooling", "expand": "Expansion", "overhaul": "General overhaul",
+	"install": "Installing machines"}
 
 var kid := ""
 
@@ -128,14 +129,12 @@ func _overview(k: Dictionary, y: float) -> float:
 
 func _actions(k: Dictionary, y: float) -> void:
 	var te := _target(k, "expand")
-	var tm := _target(k, "modernise")
 	var be := T.action_button("Expand", _upgrade.bind(te, "expand"), true, 170)
 	be.disabled = te.is_empty()
 	be.tooltip_text = _cost_tip(te, "expand")
 	at(self, be, Vector2(20, y), Vector2(170, 44))
-	var bm := T.action_button("Modernise", _upgrade.bind(tm, "modernise"), false, 150)
-	bm.disabled = tm.is_empty()
-	bm.tooltip_text = _cost_tip(tm, "modernise")
+	var bm := T.action_button("Modernise", hud.open_machines.bind(kid), false, 150)
+	bm.tooltip_text = "Update machines: choose the machines this Kombinat's works run on (old, standard, Western, modern)."
 	at(self, bm, Vector2(200, y), Vector2(150, 44))
 	confirm_button(Vector2(488, y - 4))
 
@@ -185,7 +184,7 @@ func _production(k: Dictionary, y: float) -> float:
 
 
 func _workforce(k: Dictionary, y: float) -> float:
-	var x := key_row(y, 0, "Productivity", "workers", "Output per worker, and against 1970. Modernisation and Western machinery raise it.")
+	var x := key_row(y, 0, "Productivity", "workers", "Output per worker, and against 1970. Better machines (Update machines) raise it.")
 	field("%.0f k M per worker · %.0f %% of 1970" % [k["productivity"], k["productivity_index"]], Vector2(x, y + 4), Vector2(290, 28), k["productivity_index"] >= 100.0, T.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	var yy := y + 48.0
 	for s in k["sites"]:
@@ -213,7 +212,7 @@ func _expansion(k: Dictionary, y: float) -> float:
 			text("cannot be upgraded", Vector2(200, yy + 34), 13, T.MUTED); yy += 64.0; continue
 		var col := 180.0
 		for t in ["modernise", "expand", "overhaul"]:
-			var b := T.action_button({"modernise": "Modernise", "expand": "Expand", "overhaul": "Overhaul"}[t], _upgrade.bind(s, t), t == "expand", 114, 34)
+			var b := T.action_button({"modernise": "Renew", "expand": "Expand", "overhaul": "Overhaul"}[t], _upgrade.bind(s, t), t == "expand", 114, 34)
 			b.tooltip_text = _cost_tip(s, t); at(self, b, Vector2(col, yy + 26), Vector2(114, 34)); col += 120.0
 		yy += 70.0
 	return _footer(k, yy)

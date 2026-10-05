@@ -58,7 +58,7 @@ func _overview(y: float) -> float:
 	field("%.2f m · mood %.0f %%%s" % [m["population"], m["satisfaction"], flats], Vector2(x, y + 112), Vector2(280, 28), false, T.INK, false, HORIZONTAL_ALIGNMENT_CENTER)
 	x = key_row(y + 144, 4, "Transport", "mode_transport", "Logistics (green bar): how well rail and road serve the works – poor logistics costs output.\nPollution hurts the mood; filters bring it down.")
 	_bar("green", m["logistics"] / 100.0, "logistics %.0f · pollution %.0f" % [m["logistics"], m["pollution"]], Vector2(x, y + 149))
-	x = key_row(y + 180, 5, "Plants", "build", "Wear (red bar) and technology of the works. Worn plants produce less; overhaul or modernise them.")
+	x = key_row(y + 180, 5, "Plants", "build", "Wear (red bar) and technology of the works. Worn plants produce less; overhaul them or renew their machines.")
 	_bar("red", m["wear"] / 100.0, "wear %.0f %% · technology %.0f" % [m["wear"], m["tech"]], Vector2(x, y + 185))
 	var yy := y + 228.0
 	rule(yy); yy += 10.0

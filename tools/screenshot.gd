@@ -4,7 +4,7 @@ extends SceneTree
 ##   what: screen id (politburo, economy, industry …), "menu", "kombinat <id>", "region <id>", "bezirk <id> [days] [tab 0/1]",
 ##         "build [key] [days] [bezirk|works]" (build panel; a building key – housing, new_works:ELECTRONICS, modernise –
 ##         places it on the map, "underway" opens the queue; the last argument points at a Bezirk or works),
-##         "western" (Economy → Western machinery),
+##         "western" (Economy → Western machinery), "machines [kombinat]" (Update machines),
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
@@ -43,6 +43,7 @@ func _initialize() -> void:
 				else: hud.map_view.hovered_bezirk = args[4]
 				hud._update_placement(); hud.map_view.overlay.queue_redraw()
 		"western": hud.open("economy", "machinery")
+		"machines": hud.open_machines(arg)                # Update machines on a Kombinat
 		"mode": hud.set_map_mode(arg)
 		"bubble": hud._show_bubble(hud.left_buttons["politburo"], 2)
 		"pbdemo":                                   # chamber with a bill under consultation

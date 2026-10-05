@@ -1,8 +1,9 @@
 extends RefCounted
 ## Building & expansion (data/construction.json), ordered per Bezirk.
-##   Works actions   – expand / modernise / overhaul one works (cost scales with its capacity).
-##                     Modernise uses stockpiled machines when the stockpile covers it (no money,
-##                     best quality first, "install"), otherwise domestic machines paid from the fund.
+##   Works actions   – expand / renew machines ("modernise") / overhaul one works (cost scales with capacity).
+##                     Renewing brings technology back to the level of the works' machines.
+##   Retooling       – switching a Kombinat to other machines (MethodsSystem.set_method) puts one "retool"
+##                     project per works into the queue; they do not count against a Bezirk's projects.
 ##   New works       – found a new works of a Kombinat in the Bezirk
 ##   Bezirk projects – rail & road, housing estate, Kaufhalle, filters, power station, mining field
 ## Money comes from the construction fund of the state budget (setting "construction", a share of
@@ -34,9 +35,6 @@ static func works_cost(st: Dictionary, reg, factory_id: String, action_id: Strin
 	var f: Dictionary = st["factories"].get(factory_id, {})
 	if f.is_empty(): return {}
 	var out: float = f["output"]
-	if action_id == "install":
-		var ins: Dictionary = reg.construction["install_stock"]
-		return {"cost": 0.0, "machines": out * float(ins["machines_per_output"]), "years": int(ins["years"])}
 	var a: Dictionary = reg.works_action(action_id)
 	if a.is_empty(): return {}
 	var cost := maxf(float(a["min_cost"]), out * float(a["cost_per_output"]))
@@ -105,7 +103,7 @@ static func new_works_profile(st: Dictionary, reg, kombinat_id: String) -> Dicti
 ## The build menu's catalogue, grouped:
 ##   works   – a new works for every Kombinat that may found one (with its expected profile)
 ##   bezirk  – Bezirk projects
-##   upgrade – works actions (cost scales with the works; modernise may use the stockpile)
+##   upgrade – expand and overhaul (cost scales with the works); machines are changed per Kombinat
 static func catalogue(st: Dictionary, reg) -> Dictionary:
 	var c: Dictionary = reg.construction
 	var works := []
@@ -124,6 +122,7 @@ static func catalogue(st: Dictionary, reg) -> Dictionary:
 		bezirk.append(e)
 	var upgrade := []
 	for a in c["works_actions"]:
+		if a["id"] == "modernise": continue      # machines: the Update machines menu and the Kombinat window
 		var e: Dictionary = a.duplicate()
 		e.merge({"key": a["id"], "project": a["id"], "per_works": true}, true)
 		upgrade.append(e)
@@ -153,15 +152,15 @@ static func sites(st: Dictionary, reg, project: String, kombinat: String = "") -
 	return out
 
 
-## Works an upgrade (expand / modernise / overhaul / install) can be ordered for, with their state,
+## Works an upgrade (expand / renew machines / overhaul) can be ordered for, with their state,
 ## the cost at that works and whether it can start now.
 static func works_targets(st: Dictionary, reg, action: String, origin: String = "best") -> Array:
 	var out := []
 	for fd in Industry.works(st, reg):
 		if not fd["upgradable"] or fd["good"] == null: continue
 		var f: Dictionary = st["factories"][fd["id"]]
-		var stock := uses_stock(st, reg, {"project": action, "factory": fd["id"]})
-		var c := works_cost(st, reg, fd["id"], "install" if stock else action)
+		var stock := false
+		var c := works_cost(st, reg, fd["id"], action)
 		var why := blocker(st, reg, {"project": action, "factory": fd["id"], "origin": origin})
 		var busy := []
 		for pr in st["projects"]:
@@ -177,7 +176,7 @@ static func works_targets(st: Dictionary, reg, action: String, origin: String = 
 static func active_in(st: Dictionary, bezirk: String) -> Array:
 	var out := []
 	for pr in st["projects"]:
-		if pr.get("bezirk", "") == bezirk: out.append(pr)
+		if pr.get("bezirk", "") == bezirk and pr["type"] != "retool": out.append(pr)
 	return out
 
 
@@ -193,18 +192,13 @@ static func _busy(st: Dictionary, target: String, type_id: String) -> bool:
 static func blocker(st: Dictionary, reg, cmd: Dictionary) -> String:
 	var type_id: String = cmd.get("project", "")
 	var c: Dictionary = reg.construction
-	if type_id in ["expand", "modernise", "overhaul", "install"]:
+	if type_id in ["expand", "modernise", "overhaul"]:
 		var fid: String = cmd.get("factory", "")
 		var fd := Industry.work_def(st, reg, fid)
 		if fd.is_empty(): return "Unknown works"
 		if not fd["upgradable"]: return "This unit cannot be upgraded"
-		if _busy(st, fid, type_id) or (type_id in ["modernise", "install"] and (_busy(st, fid, "modernise") or _busy(st, fid, "install"))):
-			return "Already under way"
+		if _busy(st, fid, type_id): return "Already under way"
 		if active_in(st, fd["bezirk"]).size() >= int(c["max_per_bezirk"]): return "Too many projects in Bezirk %s" % reg.bezirk(fd["bezirk"])["name"]
-		if type_id == "install":
-			var need: float = works_cost(st, reg, fid, "install")["machines"]
-			if not Stock.can_take_machines(st, reg, need, cmd.get("origin", "best")):
-				return "Not enough machines in the stockpile (need %.2f bn M)" % need
 		return ""
 	var bz: String = cmd.get("bezirk", "")
 	if type_id == "new_works":
@@ -222,40 +216,23 @@ static func blocker(st: Dictionary, reg, cmd: Dictionary) -> String:
 	return ""
 
 
-## Modernise with stockpiled machines? Yes when the stockpile covers the works' need (cmd "stock": false = never).
-static func uses_stock(st: Dictionary, reg, cmd: Dictionary) -> bool:
-	if cmd.get("project", "") != "modernise" or not cmd.get("stock", true): return false
-	var fid: String = cmd.get("factory", "")
-	if Industry.work_def(st, reg, fid).is_empty(): return false
-	return Stock.can_take_machines(st, reg, works_cost(st, reg, fid, "install")["machines"], "best")
-
-
-## Command "build": {project, factory?, bezirk?, kombinat?, origin?, stock?}
-##   project = expand | modernise | overhaul | install  (needs factory)
+## Command "build": {project, factory?, bezirk?, kombinat?}
+##   project = expand | modernise (renew machines) | overhaul  (needs factory)
 ##           = new_works (needs bezirk + kombinat)
 ##           = a Bezirk project id (needs bezirk)
 static func start(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 	var why := blocker(st, reg, cmd)
 	if why != "": return {"ok": false, "error": why}
-	if uses_stock(st, reg, cmd):
-		cmd = cmd.duplicate(); cmd["project"] = "install"
 	var type_id: String = cmd.get("project", "")
 	var pr := {"id": st["next_id"], "type": type_id, "paid": 0.0, "start": now(st), "rate": 0.0, "overrun": 0.0}
 	var c: Dictionary = reg.construction
-	if type_id in ["expand", "modernise", "overhaul", "install"]:
+	if type_id in ["expand", "modernise", "overhaul"]:
 		var fid: String = cmd.get("factory", "")
 		var fd := Industry.work_def(st, reg, fid)
 		var cost := works_cost(st, reg, fid, type_id)
 		pr.merge({"kind": "works", "target": fid, "bezirk": fd["bezirk"], "cost": cost["cost"], "years": cost["years"]}, true)
-		if type_id == "install":
-			var weighted: float = Stock.take_machines(st, reg, cost["machines"], cmd.get("origin", "best"))
-			var ins: Dictionary = c["install_stock"]
-			pr["name"] = ins["name"]; pr["kind"] = "install"; pr["machine_share"] = 0.0
-			pr["done_year"] = int(st["year"]) + int(ins["years"])
-			pr["tech_points"] = float(ins["tech_points_per_share"]) * weighted / _ni_equiv(st, fid) * 100.0 * float(reg.kombinat(fd["kombinat"])["modernisation_gain"])
-		else:
-			var a: Dictionary = reg.works_action(type_id)
-			pr["name"] = a["name"]; pr["machine_share"] = float(a["machine_share"])
+		var a: Dictionary = reg.works_action(type_id)
+		pr["name"] = a["name"]; pr["machine_share"] = float(a["machine_share"])
 	elif type_id == "new_works":
 		var bz: String = cmd["bezirk"]
 		var k: Dictionary = reg.kombinat(cmd["kombinat"])
@@ -360,11 +337,11 @@ static func _complete(st: Dictionary, reg, t: Dictionary, pr: Dictionary) -> voi
 					f["workers"] = Industry.workers(st, reg, fid) + extra_workers
 					f["wear"] = maxf(0.0, float(f["wear"]) + float(fx["wear"]))
 					_take_labour(st, reg, fd["region"], extra_workers)
-				"modernise":
-					var fx: Dictionary = reg.works_action("modernise")["effect"]
-					var pts: float = float(fx["tech_points_per_share"]) * float(pr["cost"]) / _ni_equiv(st, fid) * 100.0 \
-						* float(reg.kombinat(fd["kombinat"])["modernisation_gain"]) * (1.0 + float(t["buffs"].get("MODEFF", 0.0)))
-					f["tech"] = float(f["tech"]) + pts
+				"modernise":      # renew worn machines: back to the level of the machines it runs on
+					f["tech"] = maxf(float(f["tech"]), Industry.method_level(reg, f.get("method", reg.methods["start"]), fd["kombinat"]))
+				"retool":
+					f["method"] = pr["method"]
+					f["tech"] = Industry.method_level(reg, pr["method"], fd["kombinat"])
 				"overhaul":
 					f["wear"] = maxf(0.0, float(f["wear"]) + float(reg.works_action("overhaul")["effect"]["wear"]))
 				"install":
@@ -415,7 +392,10 @@ static func _found_works(st: Dictionary, reg, kombinat_id: String, bezirk: Strin
 		"region": bz["region"], "good": k["good"], "output_start": cap, "workers": workers, "coords": coords,
 		"pollution": prof["pollution"], "upgradable": true, "extracts": {}, "deposit": null}
 	st["works_extra"].append(def)
-	st["factories"][id] = {"output": cap, "actual": cap, "actual_prev": cap, "tech": tech, "tech_prev": tech, "wear": float(nw["wear"]), "workers": workers, "western": []}
+	var method: String = st.get("methods", {}).get(kombinat_id, reg.methods["start"])
+	tech = Industry.method_level(reg, method, kombinat_id) + float(nw["tech_bonus"])     # new machines of the Kombinat's generation
+	st["factories"][id] = {"output": cap, "actual": cap, "actual_prev": cap, "tech": tech, "tech_prev": tech, "wear": float(nw["wear"]), "workers": workers,
+		"western": [], "method": method}
 	_take_labour(st, reg, bz["region"], workers)
 	return def["name"]
 
@@ -448,7 +428,7 @@ static func estimate(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 		var fid: String = cmd.get("factory", "")
 		var fd := Industry.work_def(st, reg, fid)
 		if fd.is_empty(): return {}
-		cost = 0.0 if uses_stock(st, reg, cmd) else float(works_cost(st, reg, fid, type_id)["cost"])
+		cost = float(works_cost(st, reg, fid, type_id)["cost"])
 		pr.merge({"kind": "works", "target": fid, "bezirk": fd["bezirk"], "cost": float(works_cost(st, reg, fid, type_id)["cost"])}, true)
 	elif type_id == "new_works":
 		var nw: Dictionary = reg.construction["new_works"]
@@ -460,14 +440,23 @@ static func estimate(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 		if bp.get("needs_deposit", false) and deposit_in(reg, cmd["bezirk"]).is_empty(): return {}
 		cost = float(bp["cost"])
 		pr.merge({"kind": "bezirk", "target": cmd["bezirk"], "bezirk": cmd["bezirk"], "cost": cost}, true)
-	var a := _est_copy(st); var b := _est_copy(st)
-	var mood0: float = b["bezirke"].get(pr["bezirk"], {}).get("mood", 0.0)
-	var flats0: float = b["bezirke"].get(pr["bezirk"], {}).get("flats", 0.0)
-	var t := {"buffs": {"MODEFF": 0.0}, "events": [], "year": int(st["year"]) + 1}
-	_complete(b, reg, t, pr)
+	var b := _est_copy(st)
+	var sb0: Dictionary = b["bezirke"].get(pr["bezirk"], {}).duplicate()
+	_complete(b, reg, {"buffs": {"MODEFF": 0.0}, "events": [], "year": int(st["year"]) + 1}, pr)
 	var sb: Dictionary = b["bezirke"].get(pr["bezirk"], {})
-	var mood: float = float(sb.get("mood", 0.0)) - mood0
-	var flats: float = float(sb.get("flats", 0.0)) - flats0
+	var r := compare(st, reg, func(x: Dictionary) -> void:
+		_complete(x, reg, {"buffs": {"MODEFF": 0.0}, "events": [], "year": int(st["year"]) + 1}, pr), cost)
+	r.merge({"mood": float(sb.get("mood", 0.0)) - float(sb0.get("mood", 0.0)),
+		"flats": float(sb.get("flats", 0.0)) - float(sb0.get("flats", 0.0))}, true)
+	return r
+
+
+## Grows two copies of the industry state EST_YEARS years by the game's own rules (offset decay,
+## IndustrySystem.grow, ageing with full machine upkeep) – one with `apply` done to it – and returns
+## {cost, gain: bn M national income a year on average, total, payback: years until `cost` is repaid, −1 = not}.
+static func compare(st: Dictionary, reg, apply: Callable, cost: float) -> Dictionary:
+	var a := _est_copy(st); var b := _est_copy(st)
+	apply.call(b)
 	var mi: float = st["macro"]["MI"]
 	var ni: float = st["macro"]["NI"]
 	var total := 0.0; var payback := -1
@@ -477,7 +466,7 @@ static func estimate(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 			var x: Dictionary = [a, b][i]
 			Industry.begin_year(x, reg, {})
 			Industry.grow(x, reg, {"prev": {"LS": st["macro"]["LS"]}, "parts": {}}, 0.0)
-			Industry.update_capital(x, reg, reg.ep("maint_ref") * ni, ni, float(reg.params["delta"]) * float(st["macro"]["MG"]))
+			Industry.update_capital(x, reg, reg.ep("maint_ref") * ni, ni, 1.0, 0.0, Industry.method_targets(x, reg))
 			var sum := 0.0
 			for id in x["factories"]:
 				var f: Dictionary = x["factories"][id]
@@ -485,7 +474,7 @@ static func estimate(st: Dictionary, reg, cmd: Dictionary) -> Dictionary:
 			sums[i] = sum
 		total += (sums[1] - sums[0]) * (1.0 - mi)
 		if payback < 0 and total >= cost: payback = y + 1
-	return {"cost": cost, "gain": total / EST_YEARS, "total": total, "payback": payback, "mood": mood, "flats": flats}
+	return {"cost": cost, "gain": total / EST_YEARS, "total": total, "payback": payback}
 
 
 static func _est_copy(st: Dictionary) -> Dictionary:

@@ -11,11 +11,9 @@ const C_GREEN := Color("#2e7d32")
 const C_ORANGE := Color("#ef6c00")
 const C_PURPLE := Color("#6a3d9a")
 const C_GREY := Color("#6f6a5f")
-const FIN := [["credit", "Credit"], ["cash", "Cash"], ["compensation", "Compensation"]]
 const PART_NAMES := {"enterprise": "Enterprise investment", "policies": "Reforms & science", "happiness": "Mood", "loyalty": "Loyalty", "events": "Events",
 	"modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
 
-var sel_works := {}        # package id -> selected works id (machinery catalogue)
 
 
 func build() -> void:
@@ -219,42 +217,12 @@ func _machinery(c: Control) -> void:
 	_tiles(c, [["On order", "%d" % mv["orders"].size(), T.INK, "crate"], ["Installed", "%d" % mv["installed"].size(), T.INK, "machines"],
 		["Spare parts", "%.2f VM/yr" % mv["spare"], T.INK, "budget"], ["KoKo heat", "%.0f %%" % (mv["heat"] * 100.0), T.BAD if mv["heat"] > 0.6 else T.INK, "border"],
 		["Reserves", "%.2f VM" % mv["reserves"], T.GOOD, "debt"]], 160)
-	var intro := T.label("Order complete Western packages for a works: pay cash from the reserves, on Western credit (paid on delivery), or in a compensation deal (the works pays back in goods). COCOM-listed technology only comes through KoKo front companies – dearer, slower, and each deal adds heat; at 100 % a deal is exposed. You can also order from a works in the Bezirk window (click a Bezirk on the map → Works).", 12, T.MUTED)
+	var intro := T.label("Western machines are a production method: a Kombinat switches to them in Update machines, which orders a package for each of its works – paid cash from the reserves, on Western credit (paid on delivery), or in a compensation deal (the works pays back in goods). COCOM-listed technology only comes through KoKo front companies – dearer, slower, and each deal adds heat; at 100 % a deal is exposed.", 12, T.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(intro)
 	if mv["credit_freeze"]: c.add_child(T.label("Credit freeze: only cash and compensation deals are possible.", 13, T.BAD))
-	section(c, "Catalogue", "Complete Western packages. Blue stripe = freely available, red = on the COCOM embargo list (only via KoKo).\nHover a Credit / Cash / Compensation button for price, delivery and conditions.")
-	for pkg in mv["packages"]:
-		var card := T.card(T.BAD if pkg["id"] in mv["embargoed"] else T.GOOD_COLORS["MACH"]); c.add_child(card)
-		var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 4); card.add_child(v)
-		var top := HBoxContainer.new(); v.add_child(top)
-		var n := T.label_bold("%s  (%s)" % [pkg["name"], pkg["origin"]], 15); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(n)
-		if pkg["id"] in mv["embargoed"]: top.add_child(T.label_bold("COCOM · via KoKo", 13, T.BAD))
-		var ks := []
-		for k in pkg["kombinate"]: ks.append(game.reg.kombinat(k)["name"])
-		var d := T.label("%s  For: %s. Delivery %d yr · tech +%.0f · capacity +%.0f %% · wear %+.0f." % [pkg["text"], ", ".join(ks), pkg["lead"], pkg["tech"], float(pkg["capacity"]) * 100.0, pkg["wear"]], 12, T.MUTED)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(d)
-		var eligible := []
-		for fd in game.works():
-			if fd["kombinat"] in pkg["kombinate"]: eligible.append(fd)
-		if eligible.is_empty(): continue
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 6); v.add_child(row)
-		var pick := OptionButton.new(); pick.custom_minimum_size.x = 360; pick.focus_mode = Control.FOCUS_NONE
-		var cur: String = sel_works.get(pkg["id"], eligible[0]["id"])
-		for i in eligible.size():
-			pick.add_item("%s (%s)" % [eligible[i]["name"], game.reg.bezirk(eligible[i]["bezirk"])["name"]], i)
-			if eligible[i]["id"] == cur: pick.select(i)
-		var pid: String = pkg["id"]
-		pick.item_selected.connect(func(i): sel_works[pid] = eligible[i]["id"]; refresh())
-		row.add_child(pick)
-		for f in FIN:
-			var q: Dictionary = game.machinery_quote(pid, cur, f[0])
-			var label_text: String = "%s %.2f" % [f[1], q["price"]] if f[0] != "compensation" else f[1]
-			var b := T.button(label_text, _order.bind(pid, cur, f[0]))
-			b.disabled = not q["ok"]
-			b.tooltip_text = ("%.2f bn VM · arrives end of %d · spare parts %.3f VM/yr" % [q["price"], q["arrive_year"], q["spare"]]
-				+ ("\nPaid back with goods: %.2f VM a year for %d years" % [q["comp_per_year"], q["comp_years"]] if f[0] == "compensation" else "")
-				+ ("\nKoKo deal: +%.0f %% heat" % (q["risk"] * 100.0) if q["koko"] else "") + ("" if q["ok"] else "\n" + q["error"]))
-			row.add_child(b)
+	var go := T.action_button("Update machines ›", _open_machines, true, 0, 44)
+	go.tooltip_text = "Choose the machines of every Kombinat – domestic or Western"
+	c.add_child(go)
 	section(c, "On order", "Packages ordered and not yet delivered. Credit orders are paid on delivery.")
 	if mv["orders"].is_empty(): c.add_child(T.label("Nothing on order.", 13, T.MUTED))
 	for o in mv["orders"]:
@@ -269,15 +237,9 @@ func _machinery(c: Control) -> void:
 			c.add_child(T.label("%s: %s pays back goods worth %.2f VM a year, %d more year(s)" % [d["name"], d["works"], d["per_year"], d["years_left"]], 13))
 
 
-func _order(package_id: String, factory_id: String, financing: String) -> void:
-	var r: Dictionary = game.execute({"type": "order_machinery", "package": package_id, "factory": factory_id, "financing": financing})
+func _open_machines() -> void:
 	var h = _hud()
-	if h == null: return
-	if r["ok"]:
-		h.notify("Machinery ordered", "%s – arrives end of %d" % [game.reg.package(package_id)["name"], int(r["order"]["arrive_year"])], "good")
-		if r.get("exposed", false): h.notify("COCOM breach exposed", "A KoKo deal is uncovered – tension rises", "bad")
-	else:
-		h.notify("Not possible", str(r.get("error", "")), "bad")
+	if h != null: h.open_machines()
 
 
 func _construction(c: Control) -> void:
@@ -290,12 +252,12 @@ func _construction(c: Control) -> void:
 	var mach: Dictionary = game.macro().get("machines", {})
 	_tiles(c, [["Fund", "%.1f bn M" % fund, T.INK, "budget"], ["Projects need", "%.1f bn M" % need, T.BAD if need > fund else T.INK, "factory"],
 		["Projects", "%d" % projects.size(), T.INK, "industry"], ["Wear of plants", "%.0f %%" % float(m.get("VG", 44.0)), T.BAD if float(m.get("VG", 44.0)) > 50.0 else T.INK, "modernisation"],
-		["Machines", "%.1f bn M" % float(mach.get("supply", 0.0)), T.INK, "machines", "Domestic machines built last year – projects and modernisation need them."]], 150)
+		["Machines", "%.1f bn M" % float(mach.get("supply", 0.0)), T.INK, "machines", "Domestic machines built last year – upkeep of the works takes its share first, the projects get the rest."]], 150)
 	var hint := T.label("Here you set how much money goes into building. What to build, and the queue of projects, are in the build menu (BUILD, lower left). The fund pays projects in queue order, each at most cost ÷ years; underfunded projects run late and get dearer. The unused rest goes to the ministries' general investment.", 12, T.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; c.add_child(hint)
 	var card := T.card(T.ACCENT); c.add_child(card)
 	var v := VBoxContainer.new(); card.add_child(v)
-	for key in ["construction", "maintenance", "modernisation"]:
+	for key in ["construction", "maintenance"]:
 		var s := _setting(key)
 		var h := HBoxContainer.new(); v.add_child(h)
 		var n := T.label(s["name"], 14); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.tooltip_text = s["text"]; n.mouse_filter = Control.MOUSE_FILTER_STOP; h.add_child(n)
@@ -303,8 +265,8 @@ func _construction(c: Control) -> void:
 		_stepper(h, s)
 	if not mach.is_empty():
 		var h := HBoxContainer.new(); v.add_child(h)
-		var used: float = float(mach["construction"]) + float(mach["modernisation"])
-		var l := T.label("Domestic machines last year: %.1f of %.1f bn M used (projects %.1f, modernisation %.1f)" % [used, mach["supply"], mach["construction"], mach["modernisation"]], 13)
+		var used: float = float(mach["construction"]) + float(mach.get("upkeep", 0.0))
+		var l := T.label("Domestic machines last year: %.1f of %.1f bn M used (upkeep of the works %.1f, projects %.1f)" % [used, mach["supply"], mach.get("upkeep", 0.0), mach["construction"]], 13)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
 		h.add_child(T.bar(used, maxf(float(mach["supply"]), 0.01), T.GOOD_COLORS["MACH"], 200))
 	var late := 0

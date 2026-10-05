@@ -13,13 +13,11 @@
   {"key": "infrastructure", "group": "spending", "line": "infrastructure", "name": "Transport & energy networks", "min": 0.01, "max": 0.05, "step": 0.005, "default": 0.025, "format": "percent",
    "text": "Railways, roads, grids. Neglect lets logistics decay and causes bottlenecks everywhere."},
   {"key": "science", "group": "spending", "line": "science", "name": "Science & technology", "min": 0.01, "max": 0.05, "step": 0.005, "default": 0.02, "format": "percent",
-   "text": "Research institutes and the Academy: every modernisation works better, a little more growth."},
+   "text": "Research institutes and the Academy: a little more growth."},
   {"key": "maintenance", "group": "spending", "line": "maintenance", "name": "Maintenance of plants (Werterhaltung)", "min": 0.02, "max": 0.09, "step": 0.005, "default": 0.045, "format": "percent",
    "text": "Repairs across all works. Too little: plants wear out, grow slower and break down."},
-  {"key": "modernisation", "group": "spending", "line": "modernisation", "name": "Technology upkeep (domestic machines)", "min": 0.01, "max": 0.08, "step": 0.005, "default": 0.035, "format": "percent",
-   "text": "New machines from our own Kombinate, spread across all works. At 3.5 % it just holds technology against wear and age; more raises it a little. Real technology gains: Modernise in the build panel. Uses machines the projects leave over."},
   {"key": "construction", "group": "spending", "line": "construction", "name": "Construction fund (your projects)", "min": 0.0, "max": 0.12, "step": 0.005, "default": 0.04, "format": "percent",
-   "text": "Investment fund for your building projects in the Bezirke. What your projects do not need goes to the ministries' general investment – much less effective. Too little stretches projects out and makes them dearer."},
+   "text": "Investment fund for your building projects in the Bezirke. What your projects do not need stays in the budget. Too little stretches projects out and makes them dearer."},
   {"key": "cons_imports", "group": "valuta", "name": "Western consumer goods imports", "min": 0.0, "max": 4.0, "step": 0.25, "default": 0.5, "format": "vm",
    "text": "Bananas, jeans, coffee: every VM buys goods for 2.5 bn M in the shops. Popular – and paid in hard currency."},
   {"key": "export_push", "group": "valuta", "name": "Export drive to the West", "min": 0.0, "max": 0.06, "step": 0.01, "default": 0.0, "format": "percent",
@@ -41,7 +39,7 @@
   {"id": "infrastructure", "name": "Transport & energy networks"},
   {"id": "science", "name": "Science & technology"},
   {"id": "maintenance", "name": "Maintenance of plants"},
-  {"id": "modernisation", "name": "Technology upkeep (domestic machines)"},
+  {"id": "upkeep", "name": "Machine upkeep (automatic: domestic machines replacing worn ones)"},
   {"id": "construction", "name": "Construction projects"}
  ],
  "valuta_lines": {
@@ -92,15 +90,13 @@
   "wear_break_per_point": 0.012,
   "wear_min": 5.0,
   "wear_max": 95.0,
-  "kDom": 0.75,
   "dom_machine_share": 0.25,
-  "mod_machine_share": 0.8,
   "infra_ref": 0.02,
   "ent_invest_growth": 0.4,
   "import_share": 0.12,
   "import_drift": 0.0,
   "cons_import_goods_per_vm": 2.5,
   "export_push_discount": 0.8,
-  "zCut": 3.0
+  "zCut": 2.2
  }
 }

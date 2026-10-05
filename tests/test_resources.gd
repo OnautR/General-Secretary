@@ -61,15 +61,11 @@ func _init() -> void:
 	var dz: Dictionary = {}
 	for dep in s.resource_view()["deposits"]: dz[dep["id"]] = dep
 	check(dz["ZWICKAU"]["bezirk_name"] == "Karl-Marx-Stadt" and dz["ZWICKAU"]["years_left"] > 5.0, "Zwickau hard coal in Karl-Marx-Stadt, %.0f years left" % dz["ZWICKAU"]["years_left"])
-	# modernisation gain differs by Kombinat
-	var m = Game.new(); var mref = Game.new()
-	for org in m.state["stock"]["MACH"]: m.state["stock"]["MACH"][org] = 0.0     # paid from the fund, not the stockpile
-	m.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})
-	m.execute({"type": "build", "project": "modernise", "factory": "MANSFELD"})
-	m.advance_year(); mref.advance_year()
-	# cost scales with capacity, so both get the same effort per bn M of output
-	var pz: float = m.state["factories"]["ZEISS"]["tech"] - mref.state["factories"]["ZEISS"]["tech"]
-	var pm: float = m.state["factories"]["MANSFELD"]["tech"] - mref.state["factories"]["MANSFELD"]["tech"]
-	check(pz > pm * 1.5, "same effort: Zeiss +%.0f tech points, Mansfeld +%.0f" % [pz, pm])
+	# the same machines lift a precision works more than a copper mine (modernisation gain per Kombinat)
+	var m = Game.new()
+	var Ind = load("res://core/systems/industry_system.gd")
+	var pz: float = Ind.method_level(m.reg, "west", "OPTICS") - 100.0
+	var pm: float = Ind.method_level(m.reg, "west", "COPPER") - 100.0
+	check(pz > pm * 1.5, "Western machines: Zeiss +%.0f technology, Mansfeld +%.0f" % [pz, pm])
 	print("RESULT: %s" % ("PASS" if fails == 0 else "FAIL (%d)" % fails))
 	quit(0 if fails == 0 else 1)

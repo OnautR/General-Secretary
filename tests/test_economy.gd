@@ -104,9 +104,12 @@ func _initialize() -> void:
 	var gb = _with("construction", 0.08)
 	check(absf(gb.macro()["Bal"] - ref.macro()["Bal"]) < 1e-6, "an unused fund costs nothing: it stays in the budget (balance %.2f vs %.2f)" % [gb.macro()["Bal"], ref.macro()["Bal"]])
 	var sc = _with("science", 0.05, 3)
-	check(sc.macro()["MG"] > ref3.macro()["MG"], "more science: modernisation works better (MG %.1f vs %.1f)" % [sc.macro()["MG"], ref3.macro()["MG"]])
-	var mo = _with("modernisation", 0.08)
-	check(mo.macro()["machines"]["modernisation"] <= mo.macro()["machines"]["supply"] + 1e-6, "modernisation limited by domestic machine output (%.1f of %.1f bn M)" % [mo.macro()["machines"]["modernisation"], mo.macro()["machines"]["supply"]])
+	check(sc.macro()["growth_parts"]["policies"] > ref3.macro()["growth_parts"]["policies"], "more science: faster growth (%+.2f vs %+.2f points)" % [sc.macro()["growth_parts"]["policies"] * 100.0, ref3.macro()["growth_parts"]["policies"] * 100.0])
+	# machine upkeep is automatic: domestic machines replace the worn ones first, technology holds
+	var mm: Dictionary = ref.macro()["machines"]
+	check(mm["coverage"] == 1.0 and mm["upkeep"] > 0.0 and mm["upkeep"] < mm["supply"] and absf(ref3.macro()["MG"] - 100.0) < 0.5,
+		"upkeep %.1f of %.1f bn M domestic machines, technology holds (MG %.1f)" % [mm["upkeep"], mm["supply"], ref3.macro()["MG"]])
+	check(not ref.state["budget"].has("modernisation") and ref.reg.setting("modernisation").is_empty(), "no budget line for modernisation any more")
 
 	# --- settings are saved with the game ---
 	var s1 = Game.new(); s1.execute({"type": "set_budget", "key": "levy", "value": 0.6}); s1.execute({"type": "set_budget", "key": "prices", "value": 1.0})

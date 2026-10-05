@@ -32,6 +32,7 @@ const ColdWar := preload("res://core/systems/coldwar_system.gd")
 const Budget := preload("res://core/systems/budget_system.gd")
 const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
+const Methods := preload("res://core/systems/methods_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
 
@@ -166,6 +167,7 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"cancel_project": r = Construction.cancel(state, int(cmd["id"]))
 		"prioritise_project": r = Construction.prioritise(state, int(cmd["id"]))
 		"order_machinery": r = Machinery.order(state, reg, cmd["package"], cmd["factory"], cmd.get("financing", "credit"))
+		"set_method": r = Methods.set_method(state, reg, cmd)
 		"set_defence": r = ColdWar.set_level(state, "defence", int(cmd["level"]))
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
@@ -241,6 +243,13 @@ func build_sites(project: String, kombinat: String = "") -> Array: return Constr
 func build_targets(action: String, origin: String = "best") -> Array: return Construction.works_targets(state, reg, action, origin)
 func build_blocker(cmd: Dictionary) -> String: return Construction.blocker(state, reg, cmd)
 func build_estimate(cmd: Dictionary) -> Dictionary: return Construction.estimate(state, reg, cmd)
+## Update machines menu: production methods (machine generations) of the Kombinate.
+func methods_overview() -> Array: return Methods.overview(state, reg)
+## Domestic machines now: production, what upkeep needs, last year's coverage.
+func machine_balance() -> Dictionary:
+	return {"supply": Economy.machine_supply(state, reg), "upkeep_need": Methods.upkeep_need(state, reg),
+		"coverage": float(state["macro"].get("machines", {}).get("coverage", 1.0))}
+func method_view(kombinat: String, financing: String = "credit") -> Dictionary: return Methods.view(state, reg, kombinat, financing)
 func bezirk_metrics() -> Dictionary: return Industry.bezirk_metrics(state, reg)
 func construction_view() -> Array: return Construction.view(state, reg)
 func project_progress(pr: Dictionary) -> float: return Construction.progress(state, pr)

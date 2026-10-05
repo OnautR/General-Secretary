@@ -9,7 +9,9 @@ extends RefCounted
 ##                    through KoKo front companies: dearer, one year slower, and every deal adds
 ##                    "heat". At heat 1 the deal is exposed: tension rises, negotiating power falls,
 ##                    pending KoKo deliveries slip a year.
-##   Delivery       – technology (× the Kombinat's modernisation gain), capacity and less wear.
+##   Delivery       – the works runs on Western machines from then on (the "west" production method:
+##                    MethodsSystem), plus the package's capacity and less wear. Ordered per Kombinat
+##                    through "set_method"; "order_machinery" orders one works.
 ##   Spare parts    – every installed package costs VM each year; unpaid parts let it decay.
 ## State: state["machinery"]; installs are listed per works in factories[id]["western"].
 
@@ -61,7 +63,7 @@ static func quote(st: Dictionary, reg, package_id: String, factory_id: String, f
 	var comp_years: int = int(_p(reg, "compensation_years"))
 	return {"ok": why == "", "error": why, "package": package_id, "name": pkg["name"], "origin": pkg["origin"], "factory": factory_id,
 		"price": price, "lead": lead, "arrive_year": int(st["year"]) + lead, "koko": koko, "risk": koko_risk(st, reg) if koko else 0.0,
-		"heat": float(st["machinery"]["heat"]), "tech": float(pkg["tech"]) * gain, "capacity": float(pkg["capacity"]), "wear": float(pkg["wear"]),
+		"heat": float(st["machinery"]["heat"]), "tech": maxf(0.0, Industry.method_level(reg, "west", fd["kombinat"]) - float(f["tech"])), "capacity": float(pkg["capacity"]), "wear": float(pkg["wear"]),
 		"spare": price * _p(reg, "spare_share"), "financing": financing,
 		"comp_per_year": price * _p(reg, "compensation_markup") / comp_years, "comp_years": comp_years,
 		"text": pkg["text"], "can_compensate": bool(pkg["compensation"]) and not koko}
@@ -176,8 +178,11 @@ static func _deliver(st: Dictionary, reg, t: Dictionary, o: Dictionary) -> void:
 	var pkg: Dictionary = reg.package(o["package"])
 	var f: Dictionary = st["factories"][o["factory"]]
 	var fd: Dictionary = Industry.work_def(st, reg, o["factory"])
-	var tech: float = float(pkg["tech"]) * float(reg.kombinat(fd["kombinat"])["modernisation_gain"])
-	f["tech"] = float(f["tech"]) + tech
+	# the works now runs on Western machines: technology at the Western method's level (data/machine_methods.json)
+	var level: float = Industry.method_level(reg, "west", fd["kombinat"])
+	var tech: float = maxf(0.0, level - float(f["tech"]))
+	f["tech"] = maxf(float(f["tech"]), level)
+	f["method"] = "west"
 	f["output"] = float(f["output"]) * (1.0 + float(pkg["capacity"]))
 	f["wear"] = maxf(0.0, float(f["wear"]) + float(pkg["wear"]))
 	if not f.has("western"): f["western"] = []

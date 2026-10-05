@@ -12,7 +12,6 @@ const LEVERS := [
 	["housing", "Housing programme (% NI)", 0.005, "%.1f%%", 100.0],
 	["infrastructure", "Transport & energy (% NI)", 0.005, "%.1f%%", 100.0],
 	["maintenance", "Maintenance (% NI)", 0.005, "%.1f%%", 100.0],
-	["modernisation", "Modernisation (% NI)", 0.005, "%.1f%%", 100.0],
 	["construction", "Construction fund (% NI)", 0.005, "%.1f%%", 100.0],
 	["cons_imports", "Western consumer imports (bn VM)", 0.25, "%.2f", 1.0],
 ]

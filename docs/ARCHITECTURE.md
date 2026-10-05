@@ -19,6 +19,7 @@ core/
     budget_system.gd        budget settings (set_budget), their mood/science/price effects, budget view
     construction_system.gd  building in the Bezirke (build): fund, overrun, works actions, new works, Bezirk projects
     machinery_system.gd     Western machinery imports (order_machinery): financing, KoKo/COCOM, spare parts
+    methods_system.gd       production methods per Kombinat (set_method): machine upkeep, retooling, Western switch
     industry_system.gd      Kombinate and works, wear, growth, productivity, Bezirk and region metrics
     resource_system.gd      deposits per Bezirk, resource balance, plan imports, shortages, breakdowns
     economy_system.gd       growth, national income, the year-end settlement (budget, Valuta, consumption)
@@ -49,7 +50,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 1 | `PolicySystem.update` | policy intensities | `t.buffs` (channel sums) |
 | 2 | `module.apply_buffs` (each module) | module levels | `t.buffs`, module state |
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
-| 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → modernisation, prices → mood) |
+| 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → growth, prices → mood) |
 | 2 | `PrincipleSystem.apply_buffs` | core laws in force (phase-in) | `t.buffs` |
 | 2 | `ConstructionSystem.apply_buffs` | Bezirk moods, shop supply | `t.buffs` |
 | 2 | `MachinerySystem.apply_buffs` | KoKo exposure | `t.buffs.VK`, heat cools, news → events |
@@ -57,7 +58,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 4 | `TradeSystem.begin_year` | stock | `t.trade` (goods released to shops) |
 | 5 | `EconomySystem.production` | last year, buffs | works grow (tech, logistics, wear, Bezirk bonus) → `ResourceSystem.balance` (inputs vs. deposits/imports, shortages, breakdowns) → actual output, `t.GO`, `t.NI` |
 | 6 | `module.flows` (each module) | `t.NI` | `t.flows` (money/goods) |
-| 7 | `EconomySystem.allocation` | budget settings, flows, trade | Western deliveries (`MachinerySystem.year_end`), construction fund (`ConstructionSystem.fund`, finished projects take effect), modernisation, state budget, Valuta account, debt, consumption, wear and technology, logistics |
+| 7 | `EconomySystem.allocation` | budget settings, flows, trade | Western deliveries (`MachinerySystem.year_end`), automatic machine upkeep (`MethodsSystem.upkeep_need`, stockpile fills gaps), construction fund (`ConstructionSystem.fund`, finished projects take effect), state budget, Valuta account, debt, consumption, wear and technology (towards each works' production-method level), logistics |
 | 8 | `SocietySystem.update` | allocation | population, housing, satisfaction, loyalty, emigration |
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
@@ -77,7 +78,7 @@ workforce. Gross output is the **sum of actual outputs**. Each work's capacity g
 
 ```
 national common growth (enterprise investment, policies, happiness, loyalty, events)
-+ its own modernisation (tech level and last year's gain)
++ its own technology (tech level, set by its production method, and last year's gain)
 + its Bezirk's logistics (national level + region offset + Bezirk offset)
 − its wear above the 1970 average
 + its Bezirk's growth bonus (power stations)
@@ -100,10 +101,11 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `buy` | `market`, `good`, `amount` | buys into state stock; pays VM (reserves → debt) or XTR (clearing) |
 | `sell` | `market`, `good`, `amount`, `source` = stock/production | sells from stock, or consumer goods from this year's production |
 | `release_raw` | `amount` | raw materials from stock ease this year's bottlenecks |
-| `build` | `project`, plus `factory` (expand/modernise/overhaul; `stock: false` keeps modernise off the stockpile; `install` + `origin` kept for scripts) or `bezirk` (+ `kombinat` for new_works) | starts a building project, paid from the construction fund (modernise: from the machine stockpile when it suffices) |
+| `build` | `project`, plus `factory` (expand / modernise = renew machines / overhaul) or `bezirk` (+ `kombinat` for new_works) | starts a building project, paid from the construction fund |
+| `set_method` | `kombinat`, `method`, `financing?` | switches a Kombinat's production method: domestic → `retool` projects per works, Western → a package order per works |
 | `prioritise_project` | `id` | moves a project to the front of the funding queue |
 | `cancel_project` | `id` | stops a project; money already paid is lost |
-| `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |
+| `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders one Western machinery package (scripts; the player goes through `set_method`) |
 | `set_defence` / `set_border` | `level` 0–3 | Cold War settings |
 | `bloc_action` | `country`, `action` | Eastern bloc action (once per country and year) |
 | `set_principle` | `category`, `option` | put a core-law option in force directly (scenarios, tests; the player goes through the Politbüro) |
@@ -114,7 +116,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 `bezirk_metrics()`, `region_metrics()`, `factories_by_region()`, `market_view(market)`, `quote(market, good, amount, side)`,
 `budget_view()`, `works()`, `work_def(id)`, `works_cost(factory, action)`, `bezirk_options(bezirk)`,
 `construction_view()`, `project_progress(project)`, `build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, `build_blocker(cmd)`, `build_estimate(cmd)` (what a building brings: gain a year, payback), `machinery_view()`, `machinery_options(factory)`,
-`machinery_quote(package, factory, financing)`, `stock()`, `machines_total()`, `kombinate()`,
+`machinery_quote(package, factory, financing)`, `methods_overview()`, `method_view(kombinat, financing)`, `machine_balance()`, `stock()`, `machines_total()`, `kombinate()`,
 `productivity_by_good()`, `resource_view()`, `coldwar_view()`.
 
 ## Adding things
@@ -127,6 +129,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 - **Budget setting / budget line:** `settings`, `revenue_lines`, `spending_lines`, `valuta_lines` in `economy.json`;
   the amounts are computed in `EconomySystem.allocation`.
 - **Works action / Bezirk project:** `works_actions` / `bezirk_projects` in `construction.json`; effect handling in `ConstructionSystem._complete`.
+- **Production method (machine generation):** entry in `machine_methods.json` (tech, upkeep, retool cost, optional `research` key); ladder order = list order.
 - **Western machinery package:** `packages` in `machinery.json` (Kombinate it fits, price, lead time, effects, COCOM flags).
 - **Market or good:** `data/markets.json`, `data/goods.json`. A market with a new currency needs an account in `state.accounts` and a branch in `TradeSystem.buy/sell`.
 - **System:** new file in `core/systems/`, called from `Game.advance_year` at the right step. Document the step in the table above.

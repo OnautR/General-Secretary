@@ -1,6 +1,6 @@
 extends SceneTree
 ## Construction in the Bezirke: the fund pays projects in queue order, underfunded projects
-## overrun, new works, housing estates, mining fields, installing stockpiled machines, limits.
+## overrun, new works, housing estates, mining fields, renewing machines, limits.
 ## Run:  godot --headless --path . -s tests/test_construction.gd
 
 const Game := preload("res://core/game.gd")
@@ -75,49 +75,20 @@ func _initialize() -> void:
 	check(w.execute({"type": "build", "project": "expand", "factory": "EKO"})["ok"], "expand EKO Eisenhüttenstadt")
 	check(not w.execute({"type": "build", "project": "expand", "factory": "EKO"})["ok"], "no second identical project")
 	check(not w.execute({"type": "build", "project": "expand", "factory": "REST_SAX"})["ok"], "the residual economy cannot be expanded")
-	check(w.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})["ok"], "modernise Carl Zeiss Jena")
+	w.state["factories"]["ZEISS"]["tech"] = 80.0; ref.state["factories"]["ZEISS"]["tech"] = 80.0      # worn-out machines
+	check(w.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})["ok"], "renew the machines of Carl Zeiss Jena")
 	var wear0: float = w.state["factories"]["LEUNA"]["wear"]
 	check(w.execute({"type": "build", "project": "overhaul", "factory": "LEUNA"})["ok"], "general overhaul at Leuna")
 	var rest0: float = w.state["factories"]["REST_BRB"]["output"]
 	w.advance_year(); ref.advance_year()
 	var dt: float = w.state["factories"]["ZEISS"]["tech"] - ref.state["factories"]["ZEISS"]["tech"]
-	check(dt > 10.0, "Zeiss technology +%.1f after one year" % dt)
+	check(dt > 10.0 and absf(w.state["factories"]["ZEISS"]["tech"] - 100.0) < 1e-6, "renewed: Zeiss technology back to its machines' level 100 (+%.1f against no renewal)" % dt)
 	check(w.state["factories"]["LEUNA"]["wear"] < ref.state["factories"]["LEUNA"]["wear"] - 15.0, "overhaul: Leuna wear %.0f → %.0f (reference %.0f)" % [wear0, w.state["factories"]["LEUNA"]["wear"], ref.state["factories"]["LEUNA"]["wear"]])
 	check(absf(w.state["factories"]["EKO"]["output"] / ref.state["factories"]["EKO"]["output"] - 1.0) < 0.01, "expansion: no effect before completion")
 	w.advance_year(); ref.advance_year()
 	var ratio: float = w.state["factories"]["EKO"]["output"] / ref.state["factories"]["EKO"]["output"]
 	check(ratio > 1.07, "after two years EKO capacity ×%.3f" % ratio)
 	check(w.state["factories"]["REST_BRB"]["output"] < ref.state["factories"]["REST_BRB"]["output"], "its new workers leave Brandenburg's residual economy (%.2f → %.2f bn M)" % [rest0, w.state["factories"]["REST_BRB"]["output"]])
-
-	# --- install stockpiled machines ---
-	var s = Game.new()
-	for org in s.state["stock"]["MACH"]: s.state["stock"]["MACH"][org] = 0.0
-	check(not s.execute({"type": "build", "project": "install", "factory": "ZEISS"})["ok"], "install needs machines in the stockpile")
-	s.state["stock"]["MACH"]["EAST"] = 3.0
-	check(s.execute({"type": "build", "project": "install", "factory": "ZEISS", "origin": "EAST"})["ok"]
-		and s.execute({"type": "build", "project": "install", "factory": "MANSFELD", "origin": "EAST"})["ok"], "install Soviet machines at Zeiss and Mansfeld")
-	var pz: float = _project(s, "install", "ZEISS")["tech_points"]
-	var pm: float = _project(s, "install", "MANSFELD")["tech_points"]
-	check(pz > pm * 1.5, "same machines: Zeiss +%.0f tech points, Mansfeld +%.0f" % [pz, pm])
-	check(s.state["stock"]["MACH"]["EAST"] < 3.0, "machines taken from the stockpile")
-	var sref = Game.new()
-	s.advance_year(); sref.advance_year()
-	check(_project(s, "install", "ZEISS").is_empty() and s.state["factories"]["ZEISS"]["tech"] > sref.state["factories"]["ZEISS"]["tech"] + pz * 0.9, "installed after one year")
-
-	# --- modernise uses the stockpile when it covers the need, otherwise the fund ---
-	var u = Game.new()
-	for org in u.state["stock"]["MACH"]: u.state["stock"]["MACH"][org] = 0.0
-	u.state["stock"]["MACH"]["EAST"] = 3.0
-	var mz: Dictionary = u.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})
-	check(mz["ok"] and mz["project"]["kind"] == "install" and float(mz["project"]["cost"]) == 0.0 and u.state["stock"]["MACH"]["EAST"] < 3.0, "modernise with a full stockpile: machines installed, no money")
-	check(not u.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})["ok"], "no second modernisation of the same works")
-	u.state["stock"]["MACH"]["EAST"] = 0.0
-	var mf: Dictionary = u.execute({"type": "build", "project": "modernise", "factory": "MANSFELD"})
-	check(mf["ok"] and mf["project"]["kind"] == "works" and float(mf["project"]["cost"]) > 0.0, "empty stockpile: paid from the fund")
-	var stocked := false
-	u.state["stock"]["MACH"]["EAST"] = 3.0
-	for t in u.build_targets("modernise"): stocked = stocked or (t["id"] == "LEUNA" and t["stock"] and float(t["cost"]) == 0.0)
-	check(stocked, "the build menu shows which works the stockpile covers")
 
 	# --- new works ---
 	var n = Game.new(); var nref = Game.new()
@@ -159,8 +130,8 @@ func _initialize() -> void:
 	# --- build menu: catalogue, sites per Bezirk, works targets (same rules as the command) ---
 	var m = Game.new()
 	var cat: Dictionary = m.build_catalogue()
-	check(cat["bezirk"].size() == m.reg.construction["bezirk_projects"].size() and cat["upgrade"].size() == m.reg.construction["works_actions"].size(),
-		"catalogue: every Bezirk project and the works actions (installing is part of modernising)")
+	check(cat["bezirk"].size() == m.reg.construction["bezirk_projects"].size() and cat["upgrade"].size() == m.reg.construction["works_actions"].size() - 1,
+		"catalogue: every Bezirk project, expand and overhaul (machines are changed per Kombinat)")
 	var kids := []
 	for e in cat["works"]: kids.append(e["kombinat"])
 	check("ELECTRONICS" in kids and not ("HARDCOAL" in kids) and not ("ENERGY" in kids), "new works: no mining or energy Kombinate")

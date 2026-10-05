@@ -17,14 +17,14 @@ func _init() -> void:
 	var small: Dictionary = g.works_cost("SUHL_ARMS", "expand")
 	check(big["cost"] > small["cost"] * 5.0 and big["years"] == 2, "expanding Leuna %.2f bn M, Suhl arms %.2f bn M, 2 years" % [big["cost"], small["cost"]])
 	check(g.works_cost("SCHOENEBECK", "modernise")["cost"] >= 0.08, "minimum cost for small works")
-	check(g.works_cost("ZEISS", "install")["cost"] == 0.0 and g.works_cost("ZEISS", "install")["machines"] > 0.0, "installing stockpiled machines costs machines, not money")
 	check(not g.execute({"type": "build", "project": "modernise", "factory": "NOPE"})["ok"], "unknown works")
-	# modernisation: technology jump, faster growth afterwards
+	# new machines: Zeiss (one works) switches to Western machines – technology jump, faster growth afterwards
 	var ref = Game.new()
-	check(g.execute({"type": "build", "project": "modernise", "factory": "ZEISS"})["ok"], "modernise Carl Zeiss Jena")
-	g.advance_year(); ref.advance_year()
+	check(g.execute({"type": "set_method", "kombinat": "OPTICS", "method": "west", "financing": "credit"})["ok"], "Carl Zeiss Jena orders Western machines")
+	var lead: int = int(g.machinery_view()["orders"][0]["arrive_year"]) - g.year()      # embargoed: via KoKo, a year slower
+	for i in lead: g.advance_year(); ref.advance_year()
 	var dz: float = g.state["factories"]["ZEISS"]["tech"] - ref.state["factories"]["ZEISS"]["tech"]
-	check(dz > 10.0, "Zeiss technology +%.1f" % dz)
+	check(dz > 10.0 and g.state["factories"]["ZEISS"]["method"] == "west", "Zeiss technology +%.1f on Western machines" % dz)
 	g.advance_year(); ref.advance_year()
 	var gz: float = g.state["factories"]["ZEISS"]["output"] / ref.state["factories"]["ZEISS"]["output"]
 	check(gz > 1.002, "Zeiss grows faster afterwards (output ×%.3f)" % gz)

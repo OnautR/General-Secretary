@@ -71,9 +71,9 @@ func refresh() -> void:
 			var v := U.rich(330, 13)
 			v.text = "%.2f bn M   %.0fk workers   %.0f k M/w   tech %.0f%s%s" % [s["output"], s["workers"], s["productivity"], s["tech"], short, busy.get(s["id"], "")]
 			row.add_child(v)
-			for u in game.reg.construction["works_actions"] + [game.reg.construction["install_stock"]]:
+			for u in game.reg.construction["works_actions"]:
 				var c: Dictionary = game.works_cost(s["id"], u["id"])
-				var b := U.button("%s (%.2f bn M, %d yr)" % [u["name"], c["cost"] if u["id"] != "install" else c["machines"], c["years"]], _upgrade.bind(s["id"], u["id"]))
+				var b := U.button("%s (%.2f bn M, %d yr)" % [u["name"], c["cost"], c["years"]], _upgrade.bind(s["id"], u["id"]))
 				b.tooltip_text = u["text"]; b.add_theme_font_size_override("font_size", 12); row.add_child(b)
 		list.add_child(HSeparator.new())
 	list.add_child(U.label("Regions", 16))

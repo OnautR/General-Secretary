@@ -1,7 +1,7 @@
 extends Panel
 ## Build panel (BUILD button, lower left). Narrow, so the map stays free: building happens on the map.
 ##   Fund bar – the construction fund against what the projects under way need this year
-##   Tabs     – New works (one per Kombinat) · Bezirk projects · Upgrades (expand, modernise, overhaul) ·
+##   Tabs     – New works (one per Kombinat) · Bezirk projects · Upgrades (expand, renew machines, overhaul, Update machines ›) ·
 ##              Under way (the queue: progress, First, Cancel)
 ##   Cards    – every building with its cost and build time, and what it brings at its best place
 ##              (bn M national income a year and the payback, or mood and flats). Picking a card starts
@@ -19,13 +19,13 @@ const SIZE := Vector2(450, 772)
 const POS := Vector2(118, 96)
 const TABS := [["works", "New works", "Found a new works of a Kombinat"],
 	["bezirk", "Bezirk", "Housing, railways, shops, filters, power stations, mining fields"],
-	["upgrade", "Upgrades", "Expand, modernise or overhaul a works you already have"],
+	["upgrade", "Upgrades", "Expand, renew or overhaul a works – or update a Kombinat's machines"],
 	["underway", "Under way", "Everything being built, in the order the fund pays it"]]
 const GOOD_ORDER := ["MACH", "CONS", "RAW", "ARMS"]
 # The figure that decides where a building goes: [field, best = highest?]
 const METRIC := {"new_works": ["logistics", true], "infrastructure": ["logistics", false], "power": ["logistics", false],
 	"housing": ["satisfaction", false], "supply": ["satisfaction", false], "environment": ["pollution", true],
-	"mine": ["deposit", true], "expand": ["tech", true], "modernise": ["tech", false], "overhaul": ["wear", true]}
+	"mine": ["deposit", true], "expand": ["tech", true], "overhaul": ["wear", true]}
 
 var hud
 var game
@@ -49,7 +49,7 @@ func setup(h, key: String = "") -> void:
 	refresh()
 
 
-## Opens a tab ("underway") or picks a building by its key ("housing", "new_works:ELECTRONICS", "modernise" …).
+## Opens a tab ("underway") or picks a building by its key ("housing", "new_works:ELECTRONICS", "expand" …).
 func select(key: String) -> void:
 	if key == "underway":
 		group = "underway"; unpick()
@@ -149,6 +149,7 @@ func _tabs(projects: Array) -> void:
 func _catalogue(v: VBoxContainer, items: Array) -> void:
 	if group != "works":
 		for e in items: v.add_child(_card(e))
+		if group == "upgrade": v.add_child(_machines_card())
 		return
 	for good in GOOD_ORDER:
 		var first := true
@@ -192,6 +193,21 @@ func _card(e: Dictionary) -> Control:
 	if est.has("where"): b.tooltip_text += "\n%s: %s – %s" % ["Best of the big works" if est.get("up_to", false) else "Best place by " + _metric_name(e), est["where"], y[0]]
 	if on: _unfold(v, e)
 	return p
+
+
+## Upgrades: new machines are changed per Kombinat in the Update machines menu.
+func _machines_card() -> Control:
+	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(0, 66)
+	b.add_theme_stylebox_override("normal", T.field(T.PAPER_DARK, T.PAPER_LINE, 0, 0))
+	b.add_theme_stylebox_override("hover", T.field(Color("#fbf1dc"), T.GOLD, 0, 0))
+	b.tooltip_text = "Better machines for a whole Kombinat: domestic or Western production methods"
+	b.pressed.connect(func(): hud.open_machines())
+	_at(b, medallion("machines", 42), Vector2(12, 12), Vector2(42, 42))
+	_at(b, T.label_bold("Update machines ›", 15), Vector2(64, 8), Vector2(SIZE.x - 100, 20))
+	var l := T.label("New production methods per Kombinat – domestic or Western machines", 13, T.MUTED); l.clip_text = true
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_at(b, l, Vector2(64, 30), Vector2(SIZE.x - 100, 18))
+	return b
 
 
 func _metric_name(e: Dictionary) -> String:
@@ -286,9 +302,6 @@ func effect_lines(e: Dictionary) -> Array:
 			return [["+%.1f bn M output a year for the Kombinat" % e["capacity"], 1],
 				["Modern plant: technology %.0f, little wear" % e["tech"], 1],
 				["Needs %.0fk workers from farms, crafts and services nearby" % e["workers"], 0]]
-		"modernise":
-			return [["Technology up – the works grows faster for years", 1],
-				["Free when the stockpile has enough machines", 1]]
 	var out := []
 	var fx: Dictionary = e.get("effect", {})
 	for k in fx:
@@ -336,8 +349,9 @@ func _under_way(v: VBoxContainer, projects: Array) -> void:
 		var bg := Panel.new(); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg.add_theme_stylebox_override("panel", T.field(T.PAPER_DARK, T.BAD if late else T.PAPER_LINE, 0, 0))
 		_at(row, bg, Vector2.ZERO, Vector2(SIZE.x - 36, 84))
-		_at(row, entry_icon(icons.get("modernise" if pr["type"] == "install" else pr["type"], {"icon": "build"}), 36), Vector2(10, 10), Vector2(36, 36))
-		var title: String = "Modernise" if pr["kind"] == "install" else pr["name"]
+		var machines: bool = pr["type"] in ["retool", "modernise", "install"]
+		_at(row, entry_icon(icons.get(pr["type"], {"icon": "machines" if machines else "build"}), 36), Vector2(10, 10), Vector2(36, 36))
+		var title: String = "New machines" if pr["kind"] == "install" else pr["name"]
 		var where: String = pr["bezirk_name"] if pr["kind"] in ["bezirk", "new_works"] else "%s · %s" % [pr["target_name"], pr["bezirk_name"]]
 		var nm := T.label_bold("%d. %s" % [i + 1, title], 14); nm.clip_text = true; nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_at(row, nm, Vector2(54, 6), Vector2(SIZE.x - 100, 20))

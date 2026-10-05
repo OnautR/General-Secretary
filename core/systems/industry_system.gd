@@ -80,12 +80,31 @@ static func grow(st: Dictionary, reg, t: Dictionary, common: float) -> void:
 	t["parts"]["local"] = part_local
 
 
-## Year-end: repairs against wear and this year's modernisation in every works.
+## Technology level a production method gives the works of a Kombinat (data/machine_methods.json):
+## 100 + (method tech − 100) × the Kombinat's modernisation gain.
+static func method_level(reg, method_id: String, kombinat_id: String) -> float:
+	var m: Dictionary = reg.method(method_id)
+	return 100.0 + (float(m.get("tech", 100.0)) - 100.0) * float(reg.kombinat(kombinat_id).get("modernisation_gain", 1.0))
+
+
+## Level every works is held at by the machines it runs on: {works id: level}.
+static func method_targets(st: Dictionary, reg) -> Dictionary:
+	var out := {}
+	for fd in works(st, reg):
+		out[fd["id"]] = method_level(reg, st["factories"][fd["id"]].get("method", reg.methods["start"]), fd["kombinat"])
+	return out
+
+
+## Year-end: repairs against wear, and technology following the machines of every works.
 ##   maint_funds  – bn M for repairs (state budget + enterprises), spread by capacity
-##   points       – nationwide technology points from domestic modernisation
+##   coverage     – share (0–1) of this year's machine upkeep that was delivered (MethodsSystem)
+##   knowhow      – extra technology points for every works (modules); they fade like any bonus
+##   targets      – works id → level of its production method (MethodsSystem.targets)
+## Covered upkeep holds technology at the method's level and wins back lost ground; missing upkeep lets
+## it age. Technology above the level (Western packages of old saves, new works, know-how) fades back.
 ## Returns {MG, VG}: output-weighted technology and wear.
-static func update_capital(st: Dictionary, reg, maint_funds: float, NI: float, points: float) -> Dictionary:
-	var delta: float = reg.params["delta"]
+static func update_capital(st: Dictionary, reg, maint_funds: float, NI: float, coverage: float, knowhow: float, targets: Dictionary) -> Dictionary:
+	var mm: Dictionary = reg.methods
 	var ratio: float = maint_funds / maxf(reg.ep("maint_ref") * NI, 1e-9)
 	var dwear: float = reg.ep("wear_drift") - reg.ep("wear_maint") * ratio
 	var go := 0.0
@@ -94,7 +113,11 @@ static func update_capital(st: Dictionary, reg, maint_funds: float, NI: float, p
 	for id in st["factories"]:
 		var f: Dictionary = st["factories"][id]
 		f["tech_prev"] = f["tech"]
-		f["tech"] = float(f["tech"]) + points - delta * float(f["tech"])
+		var lvl: float = targets.get(id, float(reg.params["MG0"]))
+		var tech: float = f["tech"]
+		if tech > lvl: tech = lvl + (tech - lvl) * (1.0 - float(mm["bonus_decay"]))
+		else: tech += (lvl - tech) * float(mm["recovery"]) * coverage
+		f["tech"] = maxf(0.6 * lvl, tech - float(mm["ageing"]) * (1.0 - coverage) * lvl + knowhow)
 		f["wear"] = clampf(float(f["wear"]) + dwear, reg.ep("wear_min"), reg.ep("wear_max"))
 		go += float(f["output"])
 		tech_w += float(f["output"]) * float(f["tech"])

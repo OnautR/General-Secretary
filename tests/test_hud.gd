@@ -42,6 +42,10 @@ func _initialize() -> void:
 	var busy := false
 	for pr in main.game.state["projects"]: busy = busy or pr["target"] == t["id"]
 	check(busy, "Expand starts a project at %s (paid from the construction fund)" % t.get("name", "?"))
+	for c in w.find_children("*", "Button", true, false): if c.text == "Modernise": c.pressed.emit()
+	await process_frame
+	check(hud.machines_menu != null and hud.machines_menu.sel == "ELECTRONICS", "Kombinat window: Modernise opens Update machines for it")
+	hud.close_machines()
 	for d in 120: main.clock._advance_day()
 	main.popup.queue.clear(); main.popup.visible = false
 	var pr: Dictionary = main.game.state["projects"][0]
@@ -79,14 +83,14 @@ func _initialize() -> void:
 	hud._on_bezirk_clicked("ROS"); await process_frame
 	check(main.game.state["projects"].size() == n1 + 1, "the same Bezirk again is refused")
 	check(not hud.place_rows["ROS"]["row"]["available"], "Rostock is now shown as busy")
-	bm.select("modernise"); await process_frame
+	bm.select("expand"); await process_frame
 	check(hud.map_view.works_pick.size() > 10 and hud.map_view.highlight.size() > 0, "upgrades: works are pickable on the map")
 	var wid: String = ""
 	for k in hud.map_view.works_pick: if hud.map_view.works_pick[k]["ok"] and wid == "": wid = k
 	check(hud.map_view.works_at(hud.map_view.works_pick[wid]["pos"] + Vector2(5, 5)) == wid, "a click near a works marker finds it")
 	hud._on_works_hovered(wid); await process_frame
 	hud._on_works_clicked(wid); await process_frame
-	check(main.game.state["projects"].size() == n1 + 2, "a click on a works modernises it")
+	check(main.game.state["projects"].size() == n1 + 2, "a click on a works expands it")
 	var est: Dictionary = main.game.build_estimate({"project": "expand", "factory": wid})
 	check(est.get("cost", 0.0) > 0.0 and est.get("gain", 0.0) > 0.0, "estimate: expanding costs %.2f and brings %.2f bn M a year" % [est.get("cost", 0.0), est.get("gain", 0.0)])
 	bm.select("underway"); await process_frame
@@ -102,6 +106,28 @@ func _initialize() -> void:
 	hud.close_info()
 	hud.toggle_build_menu(); await process_frame
 	check(hud.build_menu == null and not hud.build_button.active and hud.map_view.mode_id == "plan", "BUILD again: panel closed, back to the plan map")
+	# Update machines: production methods per Kombinat
+	hud.open_machines("TEXTILES"); await process_frame
+	var mm = hud.machines_menu
+	check(mm != null and mm.sel == "TEXTILES" and mm.get_child_count() > 10, "Update machines opens on the textile combine")
+	mm.financing = "credit"
+	mm._switch("TEXTILES", "west", "Western machines"); await process_frame
+	check(main.game.state["methods"]["TEXTILES"] == "west" and main.game.machinery_view()["orders"].size() >= 2, "switching to Western machines orders a package for every works")
+	mm.sel = "CARS"; mm.refresh(); await process_frame
+	mm._switch("CARS", "old", "Old domestic machines"); await process_frame
+	var rt := 0
+	for prj in main.game.state["projects"]: if prj["type"] == "retool": rt += 1
+	check(rt >= 2, "switching CARS to old machines queues retooling projects")
+	var esc := InputEventAction.new(); esc.action = "ui_cancel"; esc.pressed = true
+	hud._unhandled_input(esc); await process_frame
+	check(hud.machines_menu == null, "Esc closes Update machines")
+	hud.open_build_menu("expand"); await process_frame
+	bm = hud.build_menu
+	bm.select("expand"); await process_frame
+	var mcard = bm.list_scroll.get_child(0).get_child(bm.list_scroll.get_child(0).get_child_count() - 1)
+	mcard.emit_signal("pressed"); await process_frame
+	check(hud.machines_menu != null and hud.build_menu == null, "Upgrades → Update machines opens the menu")
+	hud.close_machines()
 	hud.open_build_menu("housing"); await process_frame
 	hud.open("economy", "construction"); await process_frame
 	check(hud.build_menu == null and hud.placing.is_empty(), "opening a screen closes the build panel")

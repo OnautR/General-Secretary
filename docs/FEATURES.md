@@ -7,11 +7,11 @@ described in `docs/ECONOMY.md`.
 Goods measured in bn M of domestic value: **machines** (kept by origin DOM/EAST/WEST because
 quality differs: 1.0 / 0.9 / 2.4), **raw materials & energy**, **consumer goods**, **arms** (export stock).
 
-Sources: trade (RGW market) and aid (Eastern bloc technology aid). Uses: *Modernise* a works takes them by itself
-when they cover its need (`build` with `project: "modernise"`), `release_raw` (eases this year's bottlenecks), selling. Consumer goods in
+Sources: trade (RGW market) and aid (Eastern bloc technology aid). Uses: stockpiled machines fill gaps in the
+automatic machine upkeep when domestic machine-building falls short (best first), `release_raw` (eases this year's bottlenecks), selling. Consumer goods in
 stock are released to the shops at the next tick (more consumption, sales revenue for the budget, lower
-purchasing-power overhang). Domestic machine-building output is not stockpiled: it goes to construction projects
-and nationwide modernisation (`docs/ECONOMY.md`).
+purchasing-power overhang). Domestic machine-building output is not stockpiled: it goes to the upkeep of every works' machines first,
+then to construction projects (`docs/ECONOMY.md`).
 
 ## Markets (separate tabs)
 `data/markets.json` – one entry per market, each with its own currency and rules:
@@ -72,9 +72,15 @@ resource; transport capacity per region.
 ## Industry actions
 All building happens in a Bezirk and is paid from the construction fund of the state budget
 (`build` command, `data/construction.json`). The build panel (BUILD button) lists every building with its cost and what it brings, and it is placed on the map –
-where it can go: expand, modernise (with stockpiled machines when there are enough), general overhaul, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
-mining field). Western machinery packages are ordered per works (`order_machinery`). Costs, effects,
-funding and overrun: `docs/ECONOMY.md`.
+where it can go: expand, renew machines, general overhaul, new works, and Bezirk projects (rail & road, housing estate, Kaufhalle, filters, power station,
+mining field). Costs, effects, funding and overrun: `docs/ECONOMY.md`.
+
+**Update machines** (Victoria 3-style production methods, per Kombinat, `set_method`): every Kombinat runs on a
+machine generation – old domestic (cheap upkeep, tech 85), domestic standard (1970, tech 100), Western (tech 140,
+hard currency and spare parts) and modern domestic (tech 155, locked until research). Upkeep is automatic from
+domestic machine production; switching is manual: domestic methods retool every works through the construction
+fund, Western machines are bought as one package per works (`docs/ECONOMY.md`). The research system will later
+unlock the modern domestic method.
 
 Extension ideas: workforce limits per Bezirk, closing works or moving them to another Kombinat,
 Bezirk pollution affecting health and emigration.

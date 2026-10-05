@@ -24,6 +24,7 @@ var coldwar: Dictionary = {}
 var economy: Dictionary = {}      # budget settings, lines, economy parameters
 var construction: Dictionary = {} # building & expansion catalogue
 var machinery: Dictionary = {}    # Western machinery packages
+var methods: Dictionary = {}      # production methods (machine generations) of the Kombinate
 var principles: Dictionary = {}   # core laws: categories with options
 
 var _by_id := {}   # "kind:id" -> definition
@@ -50,13 +51,14 @@ func _init(dir: String = "res://data") -> void:
 	economy = load_json(dir + "/economy.json")
 	construction = load_json(dir + "/construction.json")
 	machinery = load_json(dir + "/machinery.json")
+	methods = load_json(dir + "/machine_methods.json")
 	principles = load_json(dir + "/principles.json")
 	for kind in ["policy", "module", "region", "factory", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit",
-			"setting", "works_action", "bezirk_project", "package"]:
+			"setting", "works_action", "bezirk_project", "package", "method"]:
 		var arr: Array = {"policy": policies, "module": modules, "region": regions, "factory": factories,
 			"market": markets, "map_mode": map_modes, "kombinat": kombinate, "bezirk": bezirke, "resource": resources,
 			"deposit": deposits, "setting": economy["settings"], "works_action": construction["works_actions"],
-			"bezirk_project": construction["bezirk_projects"], "package": machinery["packages"]}[kind]
+			"bezirk_project": construction["bezirk_projects"], "package": machinery["packages"], "method": methods["methods"]}[kind]
 		for d in arr:
 			_by_id[kind + ":" + str(d.get("id", d.get("key")))] = d
 	for c in principles["categories"]:
@@ -80,6 +82,7 @@ func setting(key: String) -> Dictionary: return _by_id.get("setting:" + key, {})
 func works_action(id: String) -> Dictionary: return _by_id.get("works_action:" + id, {})
 func bezirk_project(id: String) -> Dictionary: return _by_id.get("bezirk_project:" + id, {})
 func package(id: String) -> Dictionary: return _by_id.get("package:" + id, {})
+func method(id: String) -> Dictionary: return _by_id.get("method:" + id, {})
 ## Core law category (C_ECO, C_DEF, …) and one of its options.
 func principle(id: String) -> Dictionary: return _by_id.get("principle:" + id, {})
 func option(id: String) -> Dictionary: return _by_id.get("option:" + id, {})
@@ -145,6 +148,7 @@ func validate() -> Array:
 		for k in pk["kombinate"]:
 			if kombinat(k).is_empty():
 				errors.append("package %s: unknown kombinat %s" % [pk["id"], k])
+	if method(methods["start"]).is_empty(): errors.append("machine_methods: unknown start method %s" % methods["start"])
 	for s in economy["settings"]:
 		if not (float(s["min"]) <= float(s["default"]) and float(s["default"]) <= float(s["max"])):
 			errors.append("setting %s: default outside range" % s["key"])
