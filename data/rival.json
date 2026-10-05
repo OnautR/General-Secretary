@@ -1,0 +1,924 @@
+{
+ "_note": "The rival in the Politbüro (core/rival.gd). Who rises and how fast depends on the player: every archetype feeds on certain failures and grudges (defeated bills, broken pledges, laws against a faction's line …). Power 0–100; at 100 he moves against you. Rivals are always fictional (never real people); the name list is invented. Values are design guesses.",
+ "params": {
+  "emerge_year": 1973,
+  "liberal_categories": [
+   "C_ECO",
+   "C_SOC",
+   "C_PARTY",
+   "C_SEC",
+   "C_MEDIA",
+   "C_GER"
+  ],
+  "force_year": 1975,
+  "emerge_score": 9,
+  "emerge_noise": 4,
+  "cooldown_years": 3,
+  "power_start": 10,
+  "power_start_max": 40,
+  "check_every": 30,
+  "ambition": 0.3,
+  "supporter_power": 0.25,
+  "backing_defence_from": 50,
+  "backing_defence": 0.08,
+  "pool_decay": 0.7,
+  "other_faction_share": 0.4,
+  "recruit_base": 0.08,
+  "recruit_per_power": 0.003,
+  "recruit_per_climate": -0.002,
+  "recruit_loyalty_max": 58,
+  "defect_loyalty": 65,
+  "event_chance": 0.4,
+  "give_up_months": 12,
+  "rival_vote": -2.5,
+  "supporter_vote": -1.5,
+  "showdown_power": 100,
+  "showdown_lead": 14,
+  "showdown_loyalty": 38,
+  "purge_loyalty": 45,
+  "estimate_band": 20,
+  "estimate_band_mielke": 10,
+  "mielke_intel_loyalty": 60,
+  "watch_days": 365,
+  "watch_warn_power": 5,
+  "win_back_cost": 3,
+  "win_back_base": 0.3,
+  "win_back_loyalty": 8,
+  "win_back_power": -4,
+  "kompromat_power": -40,
+  "kompromat_backlash_power": 15,
+  "send_abroad_cost": 8,
+  "send_abroad_max_power": 50,
+  "send_abroad_discontent": 8,
+  "moscow_protects_below": 60,
+  "heir_cost": 6,
+  "heir_min_power": 25,
+  "heir_loyalty": 25,
+  "heir_power_mult": 0.5,
+  "heir_backing_per_year": 2,
+  "heir_break_backing": 30,
+  "heir_break_loyalty": 40,
+  "heir_break_power": 60,
+  "purge_cost": 5,
+  "purge_climate": 15,
+  "purge_win_backing": 5,
+  "purge_fail_backing": -8,
+  "purge_fail_power": 25,
+  "rally_cost": 4,
+  "rally_loyalty": 8,
+  "rally_below": 50,
+  "crushed_backing": 10,
+  "crushed_climate": 10,
+  "punished_loyalty": -10,
+  "grudges": {
+   "bill_defeat": 5,
+   "zk_defeat": 7,
+   "pledge_broken": 8,
+   "demand_ignored": 6,
+   "law_against_line": 3,
+   "kompromat_backlash": 6,
+   "retire": 5,
+   "promote": 2
+  }
+ },
+ "common_feeds": [
+  {"text": "Your backing is weak", "stat": "PB", "op": "<", "value": 40, "power": 1.1},
+  {"text": "The state is in trouble", "special": "warning", "power": 0.55}
+ ],
+ "archetypes": [
+  {
+   "id": "guardian",
+   "name": "The Guardian",
+   "epithet": "the guardian of the class line",
+   "factions": [
+    "SEC",
+    "IDEO"
+   ],
+   "prefer_traits": [
+    "hardliner",
+    "vindictive",
+    "dogmatic"
+   ],
+   "icon": "defence",
+   "text": "He says the Party has gone soft: debts to the class enemy, travel permits, Western jeans in the FDJ discos. Order first, then everything else.",
+   "why": "Your reforms and the debts to the West have alarmed the security apparatus and the ideologues.",
+   "feeds": [
+    {"text": "Reform course (%d reforms in force)", "special": "reforms", "power": 0.45},
+    {"text": "Debts to the class enemy", "stat": "DQ", "op": ">", "value": 0.5, "power": 0.8},
+    {"text": "Unrest in the factories", "stat": "Z", "op": "<", "value": 44, "power": 0.8},
+    {"text": "Too little fear (climate of fear below 10)", "special": "climate_below", "value": 10, "power": 0.3}
+   ]
+  },
+  {
+   "id": "modernizer",
+   "name": "The Modernizer",
+   "epithet": "the man of the honest numbers",
+   "factions": [
+    "ECON"
+   ],
+   "prefer_traits": [
+    "technocrat",
+    "ambitious",
+    "pragmatic"
+   ],
+   "icon": "economy",
+   "text": "He carries the Planning Commission's real figures in his briefcase and lets everyone see them. The plan is fiction, he says – and he would know how to fix it.",
+   "why": "The plan is falling behind and growth is slowing. The economists smell a chance.",
+   "feeds": [
+    {"text": "The plan is falling behind", "stat": "PE", "op": "<", "value": 0.95, "power": 1.1},
+    {"text": "Growth below 3 %", "stat": "g", "op": "<", "value": 0.03, "power": 0.8},
+    {"text": "Raw materials ran short", "special": "shortage", "power": 0.55}
+   ]
+  },
+  {
+   "id": "moscows_man",
+   "name": "Moscow's Man",
+   "epithet": "Moscow's trusted comrade",
+   "factions": [
+    "MOS"
+   ],
+   "prefer_traits": [
+    "moscow_connected",
+    "vindictive",
+    "old_guard"
+   ],
+   "icon": "moscow",
+   "moscow_backed": true,
+   "text": "He spends his evenings at the Soviet embassy on Unter den Linden. In Moscow they say the GDR needs a steadier hand – and they have one in mind.",
+   "why": "Moscow is cooling on you and your Western credits make the Kremlin nervous.",
+   "feeds": [
+    {"text": "Moscow is cool on you", "stat": "MB", "op": "<", "value": 60, "power": 1.4},
+    {"text": "Dependence on Western credit", "stat": "DQ", "op": ">", "value": 0.4, "power": 0.8},
+    {"text": "A reform course Moscow distrusts (before 1985)", "special": "reforms_pre_gorbachev", "power": 0.35}
+   ]
+  },
+  {
+   "id": "tribune",
+   "name": "The Tribune",
+   "epithet": "the voice of the young generation",
+   "factions": [
+    "IDEO"
+   ],
+   "prefer_traits": [
+    "ambitious",
+    "vain",
+    "independent"
+   ],
+   "icon": "population",
+   "text": "Younger than everyone else at the table, cheered at FDJ rallies, quoted in Junge Welt. He promises the people what you have not delivered – and the old men listen.",
+   "why": "The queues are long and the people expected more. Someone young wants to be the answer.",
+   "feeds": [
+    {"text": "Grumbling in the queues", "stat": "Z", "op": "<", "value": 47, "power": 1.1},
+    {"text": "Living standard below expectations", "special": "promises", "power": 0.8},
+    {"text": "Loyalty is fading", "stat": "Loy", "op": "<", "value": 47, "power": 0.55}
+   ]
+  }
+ ],
+ "names": [
+  "Gerhard Brandl",
+  "Werner Kalisch",
+  "Horst Rietdorf",
+  "Klaus Dobberkau",
+  "Joachim Seidewitz",
+  "Manfred Kühnel",
+  "Dieter Altenhain",
+  "Lothar Grabow",
+  "Siegfried Wernicke",
+  "Günther Rehfeld",
+  "Heinz Pätzmann",
+  "Rolf Steinbrecher"
+ ],
+ "posts": [
+  "ambassador to Ulan Bator",
+  "director of the Party school in Kleinmachnow",
+  "chairman of the Volkskammer petitions committee",
+  "head of the GDR–Mongolia friendship society",
+  "trade attaché in Hanoi"
+ ],
+ "events": [
+  {
+   "id": "rival_rises",
+   "intro": true,
+   "title": "A rival rises",
+   "icon": "politburo",
+   "text": "Mielke's office sends a thin file. {rival}, {office}, has been receiving visitors late at night. They call him {epithet}.\n\n{why}\n\nHe is not plotting – not yet. But he is counting.",
+   "options": [
+    {
+     "text": "Have the Stasi watch him",
+     "requires": {
+      "stasi": 1
+     },
+     "effects": {
+      "rival": {
+       "stasi": -1,
+       "watch": true
+      }
+     }
+    },
+    {
+     "text": "Invite him to Wandlitz and flatter him",
+     "effects": {
+      "macro": {
+       "PB": -2
+      },
+      "rival": {
+       "power": -5,
+       "loyalty": 6
+      }
+     }
+    },
+    {
+     "text": "Noted. Let him count.",
+     "effects": {}
+    }
+   ]
+  },
+  {
+   "id": "whispers",
+   "for": [
+    "any"
+   ],
+   "title": "Whispers in Wandlitz",
+   "icon": "politburo",
+   "text": "Over the hedges of the Waldsiedlung, {rival} tells anyone who will listen that the figures in your speeches are embellished. Nobody contradicts him.",
+   "options": [
+    {
+     "text": "Praise him in the next session to disarm him",
+     "effects": {
+      "macro": {
+       "PB": -3
+      },
+      "rival": {
+       "power": -4,
+       "loyalty": 5
+      }
+     }
+    },
+    {
+     "text": "Have the Stasi listen in",
+     "requires": {
+      "stasi": 1
+     },
+     "effects": {
+      "climate": 5,
+      "rival": {
+       "stasi": -1,
+       "watch": true
+      }
+     }
+    },
+    {
+     "text": "Ignore the gossip",
+     "effects": {
+      "rival": {
+       "power": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "hunting_party",
+   "for": [
+    "any"
+   ],
+   "title": "A hunting party in the Schorfheide",
+   "icon": "members",
+   "text": "{rival} has invited several comrades to shoot wild boar in the Schorfheide. You were not invited. Afterwards there was much cognac and little talk of boar.",
+   "options": [
+    {
+     "text": "Invite yourself along next time",
+     "effects": {
+      "macro": {
+       "PB": -2
+      },
+      "rival": {
+       "power": -3
+      }
+     }
+    },
+    {
+     "text": "Send a Stasi photographer",
+     "requires": {
+      "stasi": 1
+     },
+     "effects": {
+      "climate": 4,
+      "rival": {
+       "stasi": -1,
+       "reveal": true
+      }
+     }
+    },
+    {
+     "text": "Let them hunt",
+     "effects": {
+      "rival": {
+       "recruit": 1,
+       "power": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "sabotage_bill",
+   "for": [
+    "any"
+   ],
+   "requires": {
+    "bill": true
+   },
+   "title": "{rival} works against the bill",
+   "icon": "laws",
+   "text": "In the corridors of the Central Committee building {rival} is saying that {law} was drafted in a hurry. Members who would have voted for it are suddenly unsure.",
+   "options": [
+    {
+     "text": "Confront him in the session",
+     "effects": {
+      "macro": {
+       "PB": -2
+      },
+      "chance": {
+       "p": 0.5,
+       "success": {
+        "bill": 1,
+        "rival": {
+         "power": -5
+        }
+       },
+       "failure": {
+        "bill": -1,
+        "rival": {
+         "power": 5
+        }
+       }
+      }
+     },
+     "outcomes": [
+      "He backs down in front of everyone.",
+      "He answers coolly – and the room is with him."
+     ]
+    },
+    {
+     "text": "Concede an amendment to his faction",
+     "effects": {
+      "rival": {
+       "power": 2,
+       "faction_discontent": -6
+      }
+     }
+    },
+    {
+     "text": "Let it go",
+     "effects": {
+      "bill": -1,
+      "rival": {
+       "power": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "moscow_letter",
+   "for": [
+    "moscows_man",
+    "guardian"
+   ],
+   "title": "A letter to Moscow",
+   "icon": "moscow",
+   "text": "The Soviet liaison officer lets slip that a letter signed by {rival} and others is on its way to the Kremlin. It is about you. You remember how Ulbricht fell in 1971 – with exactly such a letter.",
+   "options": [
+    {
+     "text": "Fly to Moscow yourself",
+     "effects": {
+      "macro": {
+       "PB": -2,
+       "MB": 4
+      },
+      "rival": {
+       "power": -10
+      }
+     }
+    },
+    {
+     "text": "Have Mielke intercept it",
+     "requires": {
+      "mielke": 50
+     },
+     "effects": {
+      "chance": {
+       "p": "mielke",
+       "success": {
+        "rival": {
+         "power": -15,
+         "reveal": true
+        }
+       },
+       "failure": {
+        "macro": {
+         "MB": -8
+        },
+        "rival": {
+         "power": 10
+        }
+       }
+      }
+     },
+     "outcomes": [
+      "The letter never reaches Moscow – and the signatures are very interesting.",
+      "The letter arrives anyway, and Moscow learns you tried to stop it."
+     ]
+    },
+    {
+     "text": "Let Moscow read it",
+     "effects": {
+      "macro": {
+       "MB": -3
+      },
+      "rival": {
+       "power": 12
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "embassy_reception",
+   "for": [
+    "moscows_man"
+   ],
+   "title": "Reception at the Soviet embassy",
+   "icon": "moscow",
+   "text": "At the October Revolution reception the Soviet ambassador spends the whole evening with {rival}. The photo is on page one of Neues Deutschland – the editor thought it was harmless.",
+   "options": [
+    {
+     "text": "Ask Moscow where it stands",
+     "requires": {
+      "mb": 55
+     },
+     "effects": {
+      "macro": {
+       "MB": -3
+      },
+      "rival": {
+       "power": -8
+      }
+     }
+    },
+    {
+     "text": "Send weapons from the export stock as a gift",
+     "effects": {
+      "stock": {
+       "ARMS": -0.3
+      },
+      "macro": {
+       "MB": 3
+      },
+      "rival": {
+       "power": -5
+      }
+     }
+    },
+    {
+     "text": "Fire the editor",
+     "effects": {
+      "climate": 3,
+      "rival": {
+       "power": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "honest_numbers",
+   "for": [
+    "modernizer"
+   ],
+   "title": "The honest numbers",
+   "icon": "economy",
+   "text": "In the Politbüro, {rival} lays the Planning Commission's internal figures on the table: the plan will be missed by a mile. The room goes quiet and looks at you.",
+   "options": [
+    {
+     "text": "Accept the figures and promise a correction",
+     "effects": {
+      "macro": {
+       "PB": -4
+      },
+      "rival": {
+       "power": -6,
+       "loyalty": 4
+      }
+     }
+    },
+    {
+     "text": "Call it defeatism",
+     "effects": {
+      "climate": 3,
+      "rival": {
+       "power": 7
+      },
+      "faction_discontent": {
+       "ECON": 6
+      }
+     }
+    },
+    {
+     "text": "Put him in charge of fixing it",
+     "effects": {
+      "macro": {
+       "PB": -2
+      },
+      "rival": {
+       "power": 4,
+       "loyalty": 8
+      },
+      "growth": 0.002
+     }
+    }
+   ]
+  },
+  {
+   "id": "spiegel_praise",
+   "for": [
+    "modernizer",
+    "tribune"
+   ],
+   "title": "Praise from the class enemy",
+   "icon": "foreign",
+   "text": "Der Spiegel calls {rival} \"the pragmatic hope of the SED\". West German TV, which half the country watches, repeats it in the evening news.",
+   "options": [
+    {
+     "text": "Brand him the class enemy's favourite",
+     "effects": {
+      "macro": {
+       "VK": -2
+      },
+      "climate": 4,
+      "rival": {
+       "power": -10,
+       "loyalty": -6
+      }
+     }
+    },
+    {
+     "text": "Laugh it off in your next speech",
+     "effects": {
+      "macro": {
+       "PB": -1
+      },
+      "rival": {
+       "power": 3
+      }
+     }
+    },
+    {
+     "text": "Ignore it",
+     "effects": {
+      "rival": {
+       "power": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "fdj_rally",
+   "for": [
+    "tribune"
+   ],
+   "title": "The youth cheers him",
+   "icon": "population",
+   "text": "At the FDJ Whitsun rally {rival} speaks of flats, of jeans, of the future – without notes and without mentioning you. Fifty thousand blue shirts cheer.",
+   "options": [
+    {
+     "text": "Share the stage at the next rally",
+     "effects": {
+      "macro": {
+       "PB": -2,
+       "Z": 1
+      },
+      "rival": {
+       "power": 2
+      }
+     }
+    },
+    {
+     "text": "Cut the speech from Neues Deutschland",
+     "effects": {
+      "climate": 3,
+      "macro": {
+       "Loy": -1
+      },
+      "rival": {
+       "power": -5
+      }
+     }
+    },
+    {
+     "text": "Let the youth have its idol",
+     "effects": {
+      "rival": {
+       "power": 8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "old_files",
+   "for": [
+    "guardian"
+   ],
+   "title": "Old files",
+   "icon": "defence",
+   "text": "{rival} hints in a small circle that there are files from the 1930s about the General Secretary – and that he knows where they are kept.",
+   "options": [
+    {
+     "text": "Ask Mielke to secure every file",
+     "requires": {
+      "mielke": 45
+     },
+     "effects": {
+      "chance": {
+       "p": "mielke",
+       "success": {
+        "rival": {
+         "power": -12
+        }
+       },
+       "failure": {
+        "rival": {
+         "power": 10
+        },
+        "climate": 5
+       }
+      }
+     },
+     "outcomes": [
+      "Mielke brings you a red suitcase. It stays in your safe.",
+      "Mielke says there is nothing. You are not sure you believe him."
+     ]
+    },
+    {
+     "text": "Confront him openly",
+     "effects": {
+      "macro": {
+       "PB": -4
+      },
+      "rival": {
+       "power": -8,
+       "loyalty": -8
+      }
+     }
+    },
+    {
+     "text": "Pretend you did not hear",
+     "effects": {
+      "rival": {
+       "power": 10
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "health_rumours",
+   "for": [
+    "any"
+   ],
+   "title": "Rumours about your health",
+   "icon": "politburo",
+   "text": "In the canteen of the Central Committee they say you looked tired at the last session. \"For health reasons\" – everyone knows what the phrase means in this house. {rival} has been asking your doctors questions.",
+   "options": [
+    {
+     "text": "Open the Leipzig Fair in person, walking the whole hall",
+     "effects": {
+      "macro": {
+       "PB": 2
+      },
+      "accounts": {
+       "vm_reserves": -0.01
+      },
+      "rival": {
+       "power": -4
+      }
+     }
+    },
+    {
+     "text": "Replace your doctors",
+     "effects": {
+      "climate": 2,
+      "rival": {
+       "power": -2
+      }
+     }
+    },
+    {
+     "text": "Ignore it",
+     "effects": {
+      "rival": {
+       "power": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "crisis_blame",
+   "for": [
+    "any"
+   ],
+   "requires": {
+    "warning": true
+   },
+   "title": "He blames you",
+   "icon": "warning",
+   "text": "The state is in trouble, and {rival} says what many think: the General Secretary has led the country into it. For the first time someone says it in the session itself.",
+   "options": [
+    {
+     "text": "Take the blame and promise change",
+     "effects": {
+      "macro": {
+       "PB": -5
+      },
+      "rival": {
+       "power": -3
+      }
+     }
+    },
+    {
+     "text": "Silence him",
+     "effects": {
+      "climate": 6,
+      "rival": {
+       "power": 4,
+       "loyalty": -10
+      }
+     }
+    },
+    {
+     "text": "Let him talk",
+     "effects": {
+      "rival": {
+       "power": 10,
+       "recruit": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "wavering_conspirator",
+   "for": [
+    "any"
+   ],
+   "requires": {
+    "supporters": 2
+   },
+   "title": "A conspirator wavers",
+   "icon": "members",
+   "text": "{member} asks for a private meeting. He hints that he has been drawn into something he no longer likes – and that he could tell you more.",
+   "options": [
+    {
+     "text": "Take him back – and listen",
+     "effects": {
+      "rival": {
+       "defect": 1,
+       "reveal": true,
+       "power": -5
+      }
+     }
+    },
+    {
+     "text": "It is a trap – send him away",
+     "effects": {}
+    },
+    {
+     "text": "Promise him a ministry",
+     "effects": {
+      "macro": {
+       "PB": -2
+      },
+      "rival": {
+       "defect": 1,
+       "power": -3
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "heir_impatient",
+   "for": [
+    "heir"
+   ],
+   "title": "The heir grows impatient",
+   "icon": "politburo",
+   "text": "{rival} has been your designated successor for a while now. At the last reception he asked, smiling, when you plan to enjoy your retirement in the Schorfheide.",
+   "options": [
+    {
+     "text": "Give him more responsibility",
+     "effects": {
+      "macro": {
+       "PB": -3
+      },
+      "rival": {
+       "loyalty": 6
+      }
+     }
+    },
+    {
+     "text": "Remind him who appointed him",
+     "effects": {
+      "rival": {
+       "loyalty": -8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "showdown_warning",
+   "showdown": true,
+   "title": "Unusual cars at Wandlitz",
+   "icon": "warning",
+   "text": "Late at night, black Volvos stop in front of {rival}'s house. Your bodyguards report that several Politbüro members were inside until dawn. At the session on {date} he will move for your \"retirement for health reasons\".\n\nYou have one move before then.",
+   "options": [
+    {
+     "text": "Appeal to Moscow",
+     "requires": {
+      "mb": 55,
+      "not_moscow_backed": true,
+       "first_appeal": true
+     },
+     "effects": {
+      "chance": {
+       "p": "moscow",
+       "success": {
+        "macro": {
+         "MB": -8
+        },
+        "rival": {
+         "cancel_showdown": true,
+         "power": -40
+        }
+       },
+       "failure": {
+        "macro": {
+         "MB": -4
+        }
+       }
+      }
+     },
+     "outcomes": [
+      "Brezhnev calls him personally. The session will discuss the harvest.",
+      "Moscow says it does not interfere in the internal affairs of fraternal parties."
+     ]
+    },
+    {
+     "text": "Let Mielke arrest the plotters",
+     "requires": {
+      "mielke": 55
+     },
+     "effects": {
+      "chance": {
+       "p": "mielke",
+       "success": {
+        "climate": 30,
+        "macro": {
+         "MB": -3,
+         "Loy": -2
+        },
+        "rival": {
+         "arrest": true
+        }
+       },
+       "failure": {
+        "climate": 10
+       }
+      }
+     },
+     "outcomes": [
+      "At dawn the Stasi collects them from their villas. The session will be short.",
+      "Mielke hesitates. He wants to see who wins."
+     ]
+    },
+    {
+     "text": "Rally your cadres",
+     "effects": {
+      "rival": {
+       "rally": true
+      }
+     }
+    },
+    {
+     "text": "Face them in the session",
+     "effects": {}
+    }
+   ]
+  }
+ ]
+}

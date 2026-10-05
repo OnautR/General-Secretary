@@ -8,6 +8,8 @@ extends SceneTree
 ##         "pbdemo [member]" (Politbüro chamber with a bill), "pbpage <page>", "pbdraft <law> [days] [level]", "pbpassing <law> [days] [stage] [level]", "pbyears <years> [days] [law] [level]",
 ##         "lawevent <law> [days] [event id]", "proclaim <law> [days] [-] [level]", "event [id]",
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
+##         "rival <archetype|none> [days] [watched|chamber]" (Politbüro rival page, or the chamber with his markers),
+##         "rivalevent <event id> [days] [archetype]" (a rival event popup)
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -50,6 +52,27 @@ func _initialize() -> void:
 			hud.open("politburo", "chamber")
 			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
 		"pbpage": hud.open("politburo", arg)
+		"rival", "rivalevent":                      # a rival of the given archetype, a year into his plotting
+			var rv = main.pol.rival
+			var ar: String = arg if what == "rival" else (args[4] if args.size() > 4 else "guardian")
+			if ar != "none":
+				main.game.state["year"] = maxi(int(main.game.state["year"]), 1975)
+				rv._emerge(rv.arch(ar), rv._candidate(rv.arch(ar)), 20.0)
+				rv.st()["power"] = 64.0
+				for id in ["ECON_5", "MOS_3", "IDEO_4", "SEC_4"]:
+					if id != rv.rival_id(): rv.st()["supporters"].append(id)
+				rv.st()["known"] = rv.st()["supporters"].slice(0, 2)
+				rv._move("a hunting party in the Schorfheide"); rv._move("%s joins the conspiracy" % main.pol.member_name(rv.st()["known"][0]))
+				if args.size() > 4 and args[4] == "watched": rv.st()["watch_until"] = main.pol.now() + 200; rv.st()["known"] = rv.st()["supporters"].duplicate()
+			main.pol.take_bill_events(); main.pol.take_news()
+			if what == "rivalevent":
+				rv._push(rv._event(arg))
+				for e in main.pol.take_bill_events(): main.popup.push(e, main.clock.date_text())
+			elif args.size() > 4 and args[4] == "chamber":
+				main.pol.draft("AUT", false, 1, "necessity")
+				hud.open("politburo", "chamber")
+			else:
+				hud.open("politburo", "rival")
 		"pbyears":                                  # Laws page after N years of the default game: pbyears <years> [days] [law] [level]
 			for i in int(arg): main.game.advance_year()
 			hud.open("politburo", "laws")

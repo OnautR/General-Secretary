@@ -23,11 +23,12 @@ signal works_clicked(works_id: String)
 
 const LAYOUT := "res://art/map/map_layout.json"
 const Registry := preload("res://core/registry.gd")
+const T := preload("res://ui/game/game_theme.gd")
 
 var game
 var layout: Dictionary
 var world_scale := 2.0
-var MAP_SIZE := Vector2.ZERO            # world size of the GDR map
+var map_size := Vector2.ZERO            # world size of the GDR map
 var europe_rect := Rect2()
 var mode_id := "output"
 var mode_data := {}
@@ -64,7 +65,7 @@ func setup(g) -> void:
 	game = g
 	layout = Registry.load_json(LAYOUT)
 	world_scale = float(layout["world_scale"])
-	MAP_SIZE = Vector2(layout["gdr_size"][0], layout["gdr_size"][1]) * world_scale
+	map_size = Vector2(layout["gdr_size"][0], layout["gdr_size"][1]) * world_scale
 	for k in layout["bezirk_index"]:
 		bezirk_of_index[int(k)] = layout["bezirk_index"][k]
 		index_of_bezirk[layout["bezirk_index"][k]] = int(k)
@@ -204,7 +205,7 @@ func draw_overlay(o: Node2D) -> void:
 	for pr in game.state["projects"]:
 		var bz: String = pr.get("bezirk", "")
 		if bz != "": sites[bz] = int(sites.get(bz, 0)) + 1
-	var crane: Texture2D = preload("res://ui/game/game_theme.gd").ui_tex("build")
+	var crane: Texture2D = T.ui_tex("build")
 	for bz in sites:
 		var c := project(game.reg.bezirk(bz)["centroid"]) + Vector2(0, 70)
 		o.draw_circle(c, 26.0, Color("#fde3aa")); o.draw_arc(c, 26.0, 0, TAU, 32, Color("#8c1a15"), 3.0)
@@ -213,7 +214,7 @@ func draw_overlay(o: Node2D) -> void:
 			o.draw_circle(c + Vector2(22, -20), 13.0, Color("#8c1a15"))
 			var f: Font = ThemeDB.fallback_font
 			o.draw_string(f, c + Vector2(15, -12), str(sites[bz]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	var head: Font = preload("res://ui/game/game_theme.gd").font("head")
+	var head: Font = T.font("head")
 	for nl in layout.get("neighbour_labels", []):
 		var col := Color(0.29, 0.39, 0.5, 0.75) if nl[0].contains("SEA") else Color(0.36, 0.32, 0.27, 0.7)
 		_label(o, head, project(nl[1]), nl[0], 46, col, false)

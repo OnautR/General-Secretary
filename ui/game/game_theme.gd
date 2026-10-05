@@ -322,7 +322,7 @@ static func title_band(text: String, _icon_name: String = "", subtitle: String =
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	t.add_theme_constant_override("outline_size", 0)
 	h.add_child(t)
-	if subtitle != "": 
+	if subtitle != "":
 		var st := label(subtitle, 13, Color("#f0d9c8")); st.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; h.add_child(st)
 	return p
 

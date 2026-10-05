@@ -406,6 +406,10 @@ func _hint_list() -> Array:
 		if float(b.get("shortage", 0.0)) > 1e-9:
 			var nm: String = RESOURCE_NAMES.get(r["id"], r["name"])
 			out.append(["hint_bad", "warning", "%s short" % nm, "%.1f %s missing last year (%.0f %% of demand)" % [b["shortage"], r["unit"], 100.0 * b["shortage"] / maxf(b["demand"], 1e-9)], open.bind("resources", "")])
+	if pol.rival.showdown_pending():
+		out.append(["hint_bad", "notif_politburo", "Plot against you", "%s moves for your retirement at the session on %s" % [pol.rival.st()["name"], pol.date_text(int(pol.rival.st()["showdown"]))], open.bind("politburo", "rival")])
+	elif pol.rival.active() and not pol.rival.st()["heir"] and float(pol.rival.power_view()[1]) >= 70.0:
+		out.append(["hint_warn", "notif_politburo", "Rival gaining power", "%s is getting close to moving against you" % pol.rival.st()["name"], open.bind("politburo", "rival")])
 	if _demands() > 0:
 		out.append(["hint_bad", "note_law", "Bill demanded", "%d Politbüro member(s) demand a bill" % _demands(), open.bind("politburo", "demands")])
 	if float(cur.get("DQ", 0.0)) >= 1.5:
@@ -532,7 +536,8 @@ func _info_host() -> void:
 func _screen_host() -> void:
 	dim = ColorRect.new(); dim.color = Color(0, 0, 0, 0.35); add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); dim.visible = false
-	dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close_screen())
+	dim.gui_input.connect(func(e):
+		if e is InputEventMouseButton and e.pressed: close_screen())
 	screen_host = CenterContainer.new(); add_child(screen_host)
 	screen_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); screen_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -939,7 +944,8 @@ func refresh(weekly: bool = false) -> void:
 	_update_clock()
 	# badges
 	var dem := _demands()
-	left_buttons["politburo"].badge = str(dem) if dem > 0 else ""
+	var plot := 1 if pol.rival.showdown_pending() else 0
+	left_buttons["politburo"].badge = str(dem + plot) if dem + plot > 0 else ""
 	var short := _works_short()
 	left_buttons["kombinate"].badge = str(short) if short > 0 else ""
 	left_buttons["defence"].badge = "1" if float(cur.get("tension", 0.0)) >= 70.0 else ""

@@ -11,6 +11,7 @@ core/
   state.gd       creates / serialises the mutable state (one Dictionary tree)
   politburo.gd   faction votes on policy changes (simple gate)
   politics.gd    Politbüro & law-making: members, bills in stages, lobbying, Central Committee, cadres
+  rival.gd       the rival in the Politbüro (owned by politics.gd): archetype, power, conspirators, moves, showdown
   events.gd      weekly events and their effects
   map_modes.gd   Bezirk and region values, colours, legends, factory markers for the map
   systems/       stateless functions that transform the state, one per domain

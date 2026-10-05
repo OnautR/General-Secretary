@@ -180,6 +180,17 @@ func _draw() -> void:
 			var br: Vector2 = s["pos"] + Vector2(rr * 0.42, rr * 0.42)
 			draw_rect(Rect2(br - Vector2(1, 1), Vector2(rr * 0.6, rr * 0.46)), T.CREAM)
 			draw_rect(Rect2(br, Vector2(rr * 0.6 - 2.0, rr * 0.46 - 2.0)), Color("#2b241c"))
+		# the rival (dagger badge) and his known conspirators (red dot), top left
+		if id == pol.rival.rival_id():
+			draw_arc(s["pos"], rr + 3.0, 0, TAU, 40, Color("#2b241c"), 3.5, true)
+			draw_arc(s["pos"], rr + 3.0, 0, TAU, 40, T.BAD, 2.0, true)
+			var tl: Vector2 = s["pos"] + Vector2(-rr * 0.78, -rr * 0.78)
+			draw_circle(tl, rr * 0.46, Color("#2b241c")); draw_circle(tl, rr * 0.39, T.BAD)
+			draw_line(tl + Vector2(0, -rr * 0.27), tl + Vector2(0, rr * 0.2), T.CREAM, 2.0)
+			draw_line(tl + Vector2(-rr * 0.14, rr * 0.08), tl + Vector2(rr * 0.14, rr * 0.08), T.CREAM, 2.0)
+		elif pol.rival.is_known(id):
+			var tl: Vector2 = s["pos"] + Vector2(-rr * 0.72, -rr * 0.72)
+			draw_circle(tl, rr * 0.3, Color("#2b241c")); draw_circle(tl, rr * 0.23, T.BAD)
 		if ms["enemy"]:
 			var d := rr * 0.55
 			draw_line(s["pos"] + Vector2(-d, -d), s["pos"] + Vector2(d, d), Color(T.BAD, 0.9), 3.0)
@@ -285,4 +296,6 @@ func _get_tooltip(at: Vector2) -> String:
 	if not votes.is_empty(): t2 += "\nVotes %s" % ("FOR" if votes.get(h, false) else "AGAINST")
 	if ms["file"]: t2 += "\nStasi file available"
 	if ms["enemy"]: t2 += "\nYour enemy"
+	if h == pol.rival.rival_id(): t2 += "\nYour rival – %s" % pol.rival.arch()["name"]
+	elif pol.rival.is_known(h): t2 += "\nConspires with %s" % pol.rival.st()["name"]
 	return t2 + "\n(click to open)"

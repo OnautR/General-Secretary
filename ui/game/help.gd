@@ -72,6 +72,7 @@ const PAGES := {
 	"politburo": {
 		"chamber": "The Politbüro and Central Committee, bills under consultation and the vote",
 		"cadres": "Promote your cadres into the Central Committee, retire opponents",
+		"rival": "The comrade who wants your chair – his power, his conspirators and your counter-moves",
 		"demands": "Your pledges and what the factions demand of you",
 		"laws": "The core laws of the Republic and the reforms each allows – propose a change as a bill",
 		"history": "Every bill with its course, and the Politbüro log",

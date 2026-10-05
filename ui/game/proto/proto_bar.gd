@@ -2,6 +2,7 @@ extends Control
 ## Bar from the UI prototype (Vic3 style): dark sunken trough, glossy three-stop fill,
 ## optional centred text with a shadow. kind: gold (reserves), red (debt), green (employment).
 
+const BOLD_FONT := preload("res://art/fonts/PTSans-Bold.ttf")
 const FILLS := {
 	"gold": [Color("#f7df95"), Color("#d8a93b"), Color("#a8781c")],
 	"red": [Color("#e5705f"), Color("#b8322a"), Color("#7e1712")],
@@ -40,7 +41,7 @@ func _draw() -> void:
 		draw_rect(Rect2(fr.end.x - 1, fr.position.y, 1, fr.size.y), Color(0, 0, 0, 0.35))
 	draw_rect(r, Color("#14100b"), false, 1.0)
 	if text != "":
-		var f: Font = preload("res://art/fonts/PTSans-Bold.ttf")
+		var f: Font = BOLD_FONT
 		var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		var p := Vector2((size.x - tw) * 0.5, (size.y + font_size * 0.72) * 0.5)
 		for o in [Vector2(0, 1), Vector2(1, 1), Vector2(-1, 1), Vector2(0, 2)]:

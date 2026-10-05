@@ -37,7 +37,8 @@ func _ready() -> void:
 	events = Events.new(game)
 	popup = EventPopup.new(); $HUD.add_child(popup); popup.setup()
 	popup.chosen.connect(_on_choice)
-	popup.all_closed.connect(func(): if resume_speed > 0: clock.set_speed(resume_speed))
+	popup.all_closed.connect(func():
+		if resume_speed > 0: clock.set_speed(resume_speed))
 	clock.day_passed.connect(_on_day)
 	if game.weekly().is_empty():
 		game.sample_week(0.0)            # starting point of all charts
@@ -90,7 +91,7 @@ func new_game() -> void:
 
 
 ## Every 7 days: weekly estimate for statistics and charts, then events.
-func _on_day(date: Dictionary) -> void:
+func _on_day(_date: Dictionary) -> void:
 	pol.on_day()                         # Politbüro sessions, Central Committee plena, Volkskammer readings
 	_politburo_news()
 	var law_events: Array = pol.take_bill_events()
@@ -106,7 +107,8 @@ func _on_day(date: Dictionary) -> void:
 ## Session results, pledges, congresses … as notification cards (click opens the Politbüro).
 func _politburo_news() -> void:
 	for n in pol.take_news():
-		$HUD/Root.notify(n[0], n[1], n[2], func(): $HUD/Root.open("politburo", "demands" if n[0].begins_with("Pledge") or n[0].contains("demand") else "chamber"))
+		var page: String = n[3] if n.size() > 3 else ("demands" if n[0].begins_with("Pledge") or n[0].contains("demand") else "chamber")
+		$HUD/Root.notify(n[0], n[1], n[2], func(): $HUD/Root.open("politburo", page))
 
 
 func _check_events() -> void:
@@ -126,6 +128,11 @@ func _pause_for_popup() -> void:
 ## Event popup choice: law events go through the Politbüro (momentum, chance), ceremonies need nothing.
 func _on_choice(e: Dictionary, i: int) -> void:
 	if e.has("ceremony"): return
+	if e.has("rival"):
+		pol.rival.resolve(e, i, events)
+		_politburo_news()
+		$HUD/Root.refresh()
+		return
 	if e.has("bill_id"):
 		pol.resolve_bill_event(e, i, events)
 		_politburo_news()

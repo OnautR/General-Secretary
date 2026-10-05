@@ -7,6 +7,9 @@ extends "res://ui/game/screens/screen_base.gd"
 ##                  reforms that exist under the option in force; a chosen option or reform unfolds into a
 ##                  bill (target, framing, live preview of the vote)
 ##   Cadres       – Central Committee seats (promote your cadres), members (retire "for health reasons")
+##   Rival        – the comrade who wants your chair (core/rival.gd): his dossier and power, what feeds him,
+##                  his conspirators, the vote if he moved today, your counter-moves, his moves so far;
+##                  without a rival: where pressure is building, and the rivals who fell
 ##   Pledges & demands
 ##   Bill history – every bill with its log, and the Politbüro log
 ## Logic: core/politics.gd.
@@ -14,6 +17,7 @@ extends "res://ui/game/screens/screen_base.gd"
 const Politics := preload("res://core/politics.gd")
 const Hemicycle := preload("res://ui/game/proto/hemicycle.gd")
 const StageTrack := preload("res://ui/game/proto/stage_track.gd")
+const RivalPage := preload("res://ui/game/screens/rival_page.gd")
 const SHORT := {"ECON": "Economists", "IDEO": "Ideologues", "GS": "Your cadres", "MOS": "Moscow loyalists", "SEC": "Security"}
 const ACTION_TIPS := {
 	"persuade": "Arguments over a cognac in Wandlitz. Costs backing; fails more often the harder he is against it and the more fearful the climate.",
@@ -41,6 +45,7 @@ func build() -> void:
 	add_page("chamber", "Chamber", _chamber)
 	add_page("laws", "Laws", _laws)
 	add_page("cadres", "Cadres", _cadres)
+	add_page("rival", "Rival", _rival)
 	add_page("demands", "Pledges & demands", _demands)
 	add_page("history", "Bill history", _history)
 
@@ -62,7 +67,10 @@ func _signature() -> String:
 	for b in s["bills"]: bills.append([b["id"], b["stage"], b["won"].size(), b["tried"].size(), b["deals"].size(), b["session"]])
 	var f := []
 	for k in s["factions"]: f.append([roundi(float(s["factions"][k]["discontent"])), s["factions"][k]["demand"].is_empty()])
-	return JSON.stringify([current, sel_bill, sel_member, sel_area, sel_topic, sel_level, sel_framing, msg, loy, bills, f, s["zk"],
+	var rv: Dictionary = pol.rival.st()
+	var riv := [rv["active"], rv["id"], roundi(float(rv["power"])), rv["supporters"].size(), rv["known"].size(), rv["heir"], rv["showdown"],
+		rv["fallen"].size(), pol.rival.watched(), rv["outcome"], rv["moves"].size()]
+	return JSON.stringify([current, sel_bill, sel_member, sel_area, sel_topic, sel_level, sel_framing, msg, loy, bills, f, s["zk"], riv,
 		s["pledges"].size(), roundi(float(s["climate"])), s["stasi"], roundi(float(game.macro()["PB"])), roundi(float(game.macro()["MB"])), game.year()])
 
 
@@ -291,6 +299,10 @@ func _chamber(c: Control) -> void:
 	var b := _current_bill()
 	if pol.coup_risk():
 		c.add_child(T.label_bold("Coup risk: several factions have turned against you.", 16, T.BAD))
+	if pol.rival.showdown_pending():
+		var sd := _small_button("%s moves against you at the session on %s – prepare ›" % [pol.rival.st()["name"], pol.date_text(int(pol.rival.st()["showdown"]))],
+			show_page.bind("rival"), "", true)
+		_add_button(c, sd)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 22); c.add_child(row)
 	var left := VBoxContainer.new(); left.custom_minimum_size.x = 800; left.add_theme_constant_override("separation", 10); row.add_child(left)
 	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.add_theme_constant_override("separation", 12); row.add_child(right)
@@ -842,6 +854,11 @@ func _cadres(c: Control) -> void:
 				b.disabled = why != ""; h.add_child(b)
 			var sb := _small_button("Seat", _show_seat.bind(id), "Show in the chamber")
 			h.add_child(sb)
+
+
+# ---------------- Rival ----------------
+func _rival(c: Control) -> void:
+	RivalPage.new(self).build(c)
 
 
 # ---------------- Pledges & demands ----------------
