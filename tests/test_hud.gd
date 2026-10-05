@@ -160,6 +160,12 @@ func _initialize() -> void:
 	for pg in ["laws", "cadres", "rival", "demands", "history", "chamber"]:
 		scr.show_page(pg); await process_frame
 		check(scr.content.get_child_count() > 0, "Politbüro page %s" % pg)
+	hud.open("race"); await process_frame
+	for pg in ["scoreboard", "table", "charts", "olympics", "trophies"]:
+		hud.open_screen.show_page(pg); await process_frame
+		check(hud.open_screen.content.get_child_count() > 0, "Race page %s" % pg)
+	hud.open("politburo", "chamber"); await process_frame
+	scr = hud.open_screen
 	var bill: Dictionary = main.pol.draft("MAT", false, 1, "necessity")["bill"]
 	scr.sel_bill = int(bill["id"]); scr.sel_member = "ECON_3"; scr.refresh(); await process_frame
 	var n_try: int = bill["tried"].size()

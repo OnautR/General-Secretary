@@ -40,6 +40,7 @@ Gross output GO = Σ actual output; national income NI = GO × (1 − material i
 | `housing` | 7 % | 3–12 % | nationwide flat building |
 | `infrastructure` | 2.5 % | 1–5 % | national logistics |
 | `science` | 2 % | 1–5 % | modernisation effect (+12 % per point) and a little growth |
+| `sport` | 0.4 % | 0.2–1.2 % | competitive sport: sport strength and Olympic medals (`docs/FEATURES.md`, race with the West). At 0.4 % it is part of administration, so the default budget is unchanged |
 | `maintenance` | 4.5 % | 2–9 % | repairs against wear (with the Kombinate's own repairs) |
 | `modernisation` | 3.5 % | 1–8 % | domestic machines installed across all works – limited by machine-building output |
 | `construction` | 4 % | 0–12 % | the construction fund for your projects (below) |
@@ -59,7 +60,7 @@ In this order:
    Modernisation gets what machines are left (0.8 bn M machines per bn M); a shortfall raises an event.
 3. **State budget**
    - Spending lines: subsidies (grow 6.5 % a year unless the price policy cuts them), social, housing,
-     defence (Cold War defence level), administration (plus reform costs), infrastructure, science,
+     defence (Cold War defence level), administration (plus reform costs, minus the historical sport share), infrastructure, science, sport,
      maintenance, modernisation, construction, general investment.
    - Revenue lines: profit transfers (levy × margin × NI; the margin falls with wear and rises with technology),
      turnover tax (on consumption, higher with the price policy), taxes & social insurance, production fund levy

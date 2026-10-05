@@ -42,3 +42,6 @@ License: https://creativecommons.org/licenses/by/3.0/
 - industry: delapouite/factory.svg
 - map: lorc/compass.svg
 - crate: delapouite/cargo-crate.svg
+- trophy: lorc/trophy.svg
+- medal: lorc/medal.svg
+- podium: delapouite/podium-winner.svg

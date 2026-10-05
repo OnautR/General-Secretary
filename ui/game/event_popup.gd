@@ -8,6 +8,7 @@ signal all_closed()
 
 const T := preload("res://ui/game/game_theme.gd")
 const Events := preload("res://core/events.gd")
+const RaceW := preload("res://ui/game/proto/race_widgets.gd")
 
 var queue := []
 var panel: PanelContainer
@@ -44,6 +45,9 @@ func _show_next() -> void:
 	panel.add_theme_stylebox_override("panel", _paper)
 	if e.has("ceremony"):
 		_proclamation(e)
+		return
+	if e.has("olympics"):
+		_olympics(e, item[1])
 		return
 	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 0); panel.add_child(outer)
 	outer.add_child(T.title_band(e["title"], e.get("icon", "politburo"), item[1]))
@@ -116,6 +120,43 @@ func _proclamation(e: Dictionary) -> void:
 	for i in e["options"].size():
 		var b := T.action_button(e["options"][i]["text"], _choose.bind(e, i), true, 0, 44)
 		var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_END; col.add_child(h); h.add_child(b)
+
+
+## Olympic results: a stamp with our place, three big medals counting up, the top five with flags.
+## Fields of e (set by game_main._games_popup): title, stamp, rank, gdr [g, s, b], rows [[short, flag, [g, s, b], ours]], note.
+func _olympics(e: Dictionary, date: String) -> void:
+	var outer := VBoxContainer.new(); outer.add_theme_constant_override("separation", 0); panel.add_child(outer)
+	outer.add_child(T.title_band(e["title"], "trophy", date))
+	var pad := MarginContainer.new(); outer.add_child(pad)
+	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 20)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); pad.add_child(v)
+	var rank: int = int(e["rank"])
+	var sh := HBoxContainer.new(); sh.alignment = BoxContainer.ALIGNMENT_CENTER; sh.add_theme_constant_override("separation", 14); v.add_child(sh)
+	if rank > 0: sh.add_child(RaceW.medal(rank, 64, "#%d" % rank))
+	var st := T.head(e["stamp"], 30, RaceW.GDR_COL if rank > 0 else T.MUTED); sh.add_child(st)
+	var mh := HBoxContainer.new(); mh.alignment = BoxContainer.ALIGNMENT_CENTER; mh.add_theme_constant_override("separation", 34); v.add_child(mh)
+	var names := ["GOLD", "SILVER", "BRONZE"]
+	for k in 3:
+		var col := VBoxContainer.new(); col.alignment = BoxContainer.ALIGNMENT_CENTER; mh.add_child(col)
+		var md := RaceW.medal(k + 1, 96, " "); col.add_child(md)
+		var n := RaceW.count_up("%d", float(e["gdr"][k]), 30, T.INK); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		md.add_child(n); n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var cap := T.label_bold(names[k], 12, T.MUTED); cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; col.add_child(cap)
+	var tb := VBoxContainer.new(); tb.add_theme_constant_override("separation", 3); v.add_child(tb)
+	for i in e["rows"].size():
+		var r: Array = e["rows"][i]
+		var pc := PanelContainer.new(); tb.add_child(pc)
+		var sb := StyleBoxFlat.new(); sb.bg_color = Color(RaceW.GDR_COL, 0.13) if r[3] else Color(0, 0, 0, 0); sb.set_content_margin_all(3)
+		pc.add_theme_stylebox_override("panel", sb)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); pc.add_child(h)
+		var nl := T.label_bold("%d" % (i + 1), 15, T.MUTED); nl.custom_minimum_size.x = 22; h.add_child(nl)
+		var fl := RaceW.flag(r[1], 30, 19); fl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(fl)
+		var nm := T.label_bold(r[0], 16, RaceW.GDR_COL if r[3] else T.INK); nm.custom_minimum_size.x = 150; h.add_child(nm)
+		for k in 3: h.add_child(RaceW.medal(k + 1, 28, str(r[2][k])))
+	if str(e.get("note", "")) != "": v.add_child(T.rich(e["note"], 14))
+	var hb := HBoxContainer.new(); hb.alignment = BoxContainer.ALIGNMENT_CENTER; hb.add_theme_constant_override("separation", 14); v.add_child(hb)
+	for i in e["options"].size():
+		hb.add_child(T.action_button(e["options"][i]["text"], _choose.bind(e, i), i == 0, 0, 44))
 
 
 func _gap(hgt: float) -> Control:

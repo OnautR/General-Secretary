@@ -10,6 +10,8 @@ extends SceneTree
 ##         "hover <stat|x,y> [days] [screen] [page]" (tooltip / hover card after the tooltip delay)
 ##         "rival <archetype|none> [days] [watched|chamber]" (Politbüro rival page, or the chamber with his markers),
 ##         "rivalevent <event id> [days] [archetype]" (a rival event popup)
+##         "race <page> [days] [years] [focus]" (race with the West after N simulated years; focus = category on Charts),
+##         "racegames <year>" (the Olympic results popup of that year's Games)
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -53,6 +55,18 @@ func _initialize() -> void:
 			hud.open("politburo", "chamber")
 			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
 		"pbpage": hud.open("politburo", arg)
+		"race", "racegames":                       # race with the West after N years
+			var yrs: int = int(args[4]) if what == "race" and args.size() > 4 else 0
+			if what == "racegames":
+				while main.game.year() < int(arg) - 1: main.game.advance_year()
+				main.game.race_news(); main.popup.queue.clear(); main.popup.visible = false
+				main.game.state["clock_day"] = 300
+				main.game.race_day(300); main._race_news()
+			else:
+				for i in yrs: main.game.advance_year()
+				main.game.race_news(); main.popup.queue.clear(); main.popup.visible = false
+				hud.open("race", arg)
+				if args.size() > 5: hud.open_screen.focus = args[5]; hud.open_screen.refresh()
 		"rival", "rivalevent":                      # a rival of the given archetype, a year into his plotting
 			var rv = main.pol.rival
 			var ar: String = arg if what == "rival" else (args[4] if args.size() > 4 else "guardian")

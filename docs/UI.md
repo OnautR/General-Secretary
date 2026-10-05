@@ -21,7 +21,7 @@ Screenshot of the prototype scene: `docs/screenshots/game_main.png`.
 | Top bar (Kopfleiste) | paper strip (72 px, enlarged from the prototype's 62), ragged lower edge. Left: menu cog · **state budget** (brass M centred on the value and its bar; this year's balance; gold bar = surplus, red bar = deficit, scale 10 % of revenue; change vs. last year) · **Western debt** (red bar = debt ratio of the credit freeze at 1.5; change this year) · date field with 40 year ticks · mood (Plattenbau). Right of centre: national income (M in wreath) + growth · plan fulfilment (plan "5") · Moscow · Politbüro. All values: weekly estimate. **Hover cards**: resting the mouse on a figure shows a card with its breakdown and chart (`hover_cards.gd`, see *Tooltips & hints*); a click opens the matching screen (`STAT_LINKS` in hud.gd). |
 | Coat of arms | centred, reaching over the bar (not clickable) |
 | Commander's clock | top right (scaled 1.1× from the prototype) = game speed: pause · normal · fast (click again: very fast). Active button has an amber ring. |
-| Left bar | seven 72 px buttons (prototype: 62 px): Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living). Red badges: works below capacity, Politbüro demands (+1 while a plot against you is under way), tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
+| Left bar | eight 72 px buttons (prototype: 62 px): Kombinate · Economy · Politbüro · Foreign affairs · Defence (→ Foreign/military) · Trade · Population (→ Economy/living) · Race with the West (trophy). Red badges: works below capacity, Politbüro demands (+1 while a plot against you is under way), tension ≥ 70, credit freeze. Hover shows the paper bubble with a live line. |
 | Build ring | lower left: the big BUILD button opens the **build menu** (below) and switches the map to "Construction under way". BUILD again (or Esc) closes it and returns to the plan map. |
 | Build menu | `build_menu.gd`, 1240 px paper window right of the left bar: **what first, then where**. Header tiles: construction fund, what the projects under way need, free this year, under way, late, machine stockpile; *Construction plan ›* opens Economy → Construction. Left: catalogue in three groups – **New works** (one card per Kombinat, grouped by good) · **Bezirk** (rail & road, housing, Kaufhalle, filters, power station, mining field) · **Upgrades** (expand, modernise, overhaul, install stockpiled machines). Middle: the chosen building – description, cost, yearly need from the fund, build time, domestic machines, effects on completion; a new works also shows its capacity, workers and technology and its Kombinat today (output, plan, technology & wear, output per worker, its works, last year's input shortages); *Under way* lists where it is being built with progress. Right: **Where to build** – every Bezirk (project slots, logistics, pollution, mood and the figure that matters: labour pool, deposit and years left, people & flats) or, for upgrades, every works (capacity, technology, wear, price, shortfall), sorted best first (e.g. lowest mood first for housing), unavailable rows greyed with the reason, *Build* per row. A map click while the menu is open highlights that Bezirk's row. **Choose on map** hides the menu and tints the Bezirke (green = can start, grey = not), names them, a banner shows the building and the Bezirk under the mouse; a click builds there and returns to the menu, Esc / *Cancel* goes back. Data: `game.build_catalogue()`, `build_sites(project, kombinat)`, `build_targets(action)`, all using `ConstructionSystem.blocker` – the same rules as the `build` command. Screenshot: `docs/screenshots/game_build.png`. |
 | Hints | round buttons bottom centre: plot against you / rival gaining power, resource shortage, bill demanded, credit freeze, plan fulfilled / behind, projects stalled or over budget, bad status. Click opens the matching screen. |
@@ -141,6 +141,27 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
     pressure is building (one card per archetype with a bar and what feeds it) and the rivals who fell. In the chamber the
     rival's seat has a red ring and a dagger badge, known conspirators a red dot; a plot shows a banner above the chamber.
     Rival events use the event popup. Screenshot: `tools/screenshot.gd -- out.png rival <archetype|none> [days] [watched|chamber]`.
+- **Race with the West** (`screens/race_screen.gd`, logic `core/systems/race_system.gd`, modal; pieces in `proto/race_widgets.gd`,
+  `proto/flag.gd`, `race_chart.gd`). Pages:
+  - *Scoreboard*: the duel with the Federal Republic (flags, categories won as a big count-up score, a red/blue segment bar,
+    a verdict line) · overall rank as a big medal with ribbons that pops in (gold/silver/bronze for 1–3), change since last year,
+    place in the Eastern bloc · prestige on a dial that swings in, its effects next year and where it comes from · one tile per
+    category (rank medal, ▲▼ change, value, gap to the FRG in green/red, GDR–FRG sparkline drawing in, leader; a click opens
+    its chart) · the last Games on a podium with flags, the next Games with a day countdown and our expected medals · the trophy shelf.
+  - *League table*: all 13 countries sorted by points (13 for first … 1 for last per category): rank medal, change, flag, bloc,
+    a rank medal per category, points bar; our row gold with a glow. A click pins a country into the charts.
+  - *Charts*: pin chips (flags) + East / West / Clear; one race chart per category and prestige. Emphasis instead of a rainbow:
+    GDR red (thick, glow, end dot), FRG blue, every other country quiet grey (West solid, East dotted); pinned and hovered
+    countries turn dark with an end label next to their last point. Hover: crosshair and a ranked tooltip of all 13. Axis
+    1970–1990 – the race runs to the end. Colours validated for colour blindness (dataviz validator).
+  - *Olympics*: sports programme (strength bar, funding −/+ = `set_budget sport`, sports medicine status), golds per Games
+    (GDR · USSR · USA · FRG, labelled bars), one medal table card per Games (stamp with our place, top 8 with flags and medal
+    discs, boycott notes; future Games show our expected medals).
+  - *Trophies*: 14 trophies, won ones gold with sparkles and the year.
+  - Popups: the Summer Games on their day (a stamp "SECOND IN THE WORLD!", three big medals counting up, the top five
+    with flags) – `event_popup.gd` `_olympics`; trophies as gold notification cards (kind `trophy`). Events: Sparwasser 1974,
+    State Plan 14.25 (1974), Sigmund Jähn 1978, Moscow's boycott 1984, the megabit chip 1988.
+  - Screenshots: `tools/screenshot.gd -- out.png race <page> [days] [years] [focus]`, `racegames <year>`.
 - **Foreign & Defence** (modal): Overview (tension tiles + chart) · Military & border (four levels each, effects shown) ·
   Moscow (intervention risk, Gorbachev switch) · Eastern bloc (country cards with relation/influence bars and actions).
 - **Economy** (modal, the State Planning Commission; see `docs/ECONOMY.md`). Budget and hard-currency pages show this year's estimate (`game.budget_view()`), so every −/+ change shows up at once.

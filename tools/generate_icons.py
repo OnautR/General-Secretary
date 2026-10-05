@@ -21,6 +21,7 @@ ICONS = {  # our name: game-icons path
     "resources": "delapouite/mining-helmet.svg", "border": "lorc/barbed-wire.svg", "defence": "lorc/battle-tank.svg",
     "housing": "delapouite/house.svg", "laws": "lorc/scroll-unfurled.svg", "members": "delapouite/podium.svg",
     "industry": "delapouite/factory.svg", "map": "lorc/compass.svg", "crate": "delapouite/cargo-crate.svg",
+    "trophy": "lorc/trophy.svg", "medal": "lorc/medal.svg", "podium": "delapouite/podium-winner.svg",
 }
 BASE = "https://raw.githubusercontent.com/game-icons/icons/master/"
 RED, RIM, CREAM, INK = "#8e1b1b", "#d9a441", "#f3e6c4", "#2b2521"

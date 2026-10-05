@@ -133,6 +133,35 @@ once a year, not faction leaders) · *party congresses* 1976 / 1981 / 1986 re-el
 restless factions mobilise) · demands from discontented factions and coup risk as before.
 `core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
+## Race with the West (`core/systems/race_system.gd`, `data/race.json`)
+Without a war, the Cold War is a race. The GDR competes with twelve countries – the Federal Republic, the USA, France, the UK,
+Italy, Sweden, the Soviet Union, Poland, the ČSSR, Hungary, Romania, Bulgaria – in five categories:
+
+| Category | Others (approximate history) | Ours (from the simulation) |
+|---|---|---|
+| Living standard | income per head in 1990 $ (after Maddison) | 6,600 $ in 1970 × national income per head |
+| Cars per 1000 people | historical | 68 in 1970 × (consumption per head)^2.9 |
+| Technology | estimated index, USA 1970 = 100 | 45 × (technology of the works)^3 × a slow trend |
+| Growth | historical, with the West's recessions | our growth |
+| Olympic medals | Summer Games medal tables 1968–1988 | historical × sport strength |
+
+**Ranks** per category (1–13), an **overall table** (13 points for first … 1 for last) and the **duel** with the Federal Republic
+(categories won). **Summer Games** (Munich 1972, Montreal 1976, Moscow 1980, Los Angeles 1984, Seoul 1988) are decided on their
+day: our medals = historical × sport strength (golds × strength^1.3). Sport strength moves a third of the way each year towards
+(sports funding ÷ 0.4 %)^0.35 × the sports medicine factor (none 0.85, State Plan 14.25 1.0, expanded 1.1 with a 15 % chance of
+a scandal at each Games: prestige −12). The West boycotts Moscow; Moscow's boycott of Los Angeles is an event – go anyway
+(Moscow −12, intervention pressure +15) and our team brings home ~42 golds.
+
+**Prestige** = deviations from our own baseline game (`data/race_baseline.json`): living standard 0.25 per % (±12), cars 0.12 (±10),
+technology 0.12 (±10), growth 0.8 per point (±10) + the last Games against our historical medals (points 3/2/1, 0.3 per %, ±15,
+halves each year) + pulses from moments (Sparwasser +3/+6, Jähn +5/+8, the megabit chip +4; halve each year). Next year it gives
+satisfaction 0.08, loyalty 0.06, negotiating power 0.4 and Moscow 0.05 per point. In the default game it is exactly zero.
+**Trophies** (14, e.g. ahead of America, forty golds, top of the world, winning the duel, ahead of a NATO state, a car for every
+family, against the boycott) are achievements only – no effect, so history's own successes do not shift the balance.
+
+Simulated: in 1979 the default game ranks 7th of 13 (first in the East) and leads the duel only in medals; sport at 1.0 % of national income
+brings 57 golds in Montreal and +11 prestige; sport at 0.2 % costs medals and prestige.
+
 ## The rival (`core/rival.gd`, `data/rival.json`)
 There is no war and no opponent at the table – except the comrade who wants your chair. From 1973 (by 1975 at the
 latest) a rival rises in the Politbüro. **Who** rises depends on what you did: four archetypes, each fed by different

@@ -99,9 +99,43 @@ func _on_day(_date: Dictionary) -> void:
 		_pause_for_popup()
 		for e in law_events: popup.push(e, clock.date_text())
 	var d: int = clock.day_of_year()
+	game.race_day(d)
+	_race_news()
 	if d % 7 == 0:
 		game.sample_week(d / 365.0)      # d = 0 is the settled year-end
 		_check_events()
+
+
+## Race with the West: Summer Games results as a popup, trophies as notifications (click opens the race screen).
+func _race_news() -> void:
+	for n in game.race_news():
+		if n["type"] == "trophy":
+			var tr: Dictionary = game.reg.race["trophies"].filter(func(x): return x["id"] == n["id"])[0]
+			$HUD/Root.notify("Trophy won: " + tr["name"], tr["text"], "trophy", func(): $HUD/Root.open("race", "trophies"))
+		elif n["type"] == "games":
+			_pause_for_popup()
+			popup.push(_games_popup(n["result"]), clock.date_text())
+
+
+func _games_popup(r: Dictionary) -> Dictionary:
+	var rank: int = int(r["gold_rank"])
+	var stamp := "Our team stayed at home"
+	if r["attended"]:
+		stamp = ["", "TOP OF THE WORLD!", "SECOND IN THE WORLD!", "THIRD IN THE WORLD!"][rank] if rank >= 1 and rank <= 3 else "%dth in the medal table" % rank
+	var rows := []
+	for id in r["table"]:
+		var t: Array = r["table"][id]
+		if int(t[0]) + int(t[1]) + int(t[2]) > 0: rows.append([id, t])
+	rows.sort_custom(func(a, b): return int(a[1][0]) * 10000 + int(a[1][1]) * 100 + int(a[1][2]) > int(b[1][0]) * 10000 + int(b[1][1]) * 100 + int(b[1][2]))
+	var out := []
+	for i in mini(5, rows.size()):
+		var co: Dictionary = game.reg.race["countries"].filter(func(x): return x["id"] == rows[i][0])[0]
+		out.append([co["short"], co["flag"], rows[i][1], rows[i][0] == "GDR"])
+	var note: String = r["boycott_text"]
+	if r["scandal"]: note += ("\n" if note != "" else "") + "[color=#b3261e][b]A doping test exposes one of our champions – the Western press has its story.[/b][/color]"
+	return {"id": "games_%d" % int(r["year"]), "title": "Olympic Games %s %d" % [r["city"], int(r["year"])], "olympics": true,
+		"stamp": stamp, "rank": rank if r["attended"] else 0, "gdr": r["gdr"], "rows": out, "note": note, "text": "",
+		"options": [{"text": "To the medal tables", "effects": {}}, {"text": "Celebrate", "effects": {}}], "race_games": true}
 
 
 ## Session results, pledges, congresses … as notification cards (click opens the Politbüro).
@@ -128,6 +162,9 @@ func _pause_for_popup() -> void:
 ## Event popup choice: law events go through the Politbüro (momentum, chance), ceremonies need nothing.
 func _on_choice(e: Dictionary, i: int) -> void:
 	if e.has("ceremony"): return
+	if e.has("race_games"):
+		if i == 0: $HUD/Root.open("race", "olympics")
+		return
 	if e.has("rival"):
 		pol.rival.resolve(e, i, events)
 		_politburo_news()
@@ -171,6 +208,7 @@ func _on_year(snap: Dictionary) -> void:
 		_pause_for_popup()
 		for b in proclaimed: _proclaim(b)
 	_politburo_news()
+	_race_news()
 	$HUD/Root.notify("Year %d settled" % snap.get("year", game.year()), "NI %.1f bn, growth %+.1f %%, plan %.0f %%" % [snap["NI"], snap["g"] * 100.0, float(snap.get("PE", 1.0)) * 100.0],
 		"good" if float(snap.get("PE", 1.0)) >= 1.0 else "bad", func(): $HUD/Root.open("economy", "income"))
 	$HUD/Root.refresh()

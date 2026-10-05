@@ -25,6 +25,7 @@ var economy: Dictionary = {}      # budget settings, lines, economy parameters
 var construction: Dictionary = {} # building & expansion catalogue
 var machinery: Dictionary = {}    # Western machinery packages
 var principles: Dictionary = {}   # core laws: categories with options
+var race: Dictionary = {}         # the race with the West: countries, categories, Games, trophies
 
 var _by_id := {}   # "kind:id" -> definition
 
@@ -51,6 +52,8 @@ func _init(dir: String = "res://data") -> void:
 	construction = load_json(dir + "/construction.json")
 	machinery = load_json(dir + "/machinery.json")
 	principles = load_json(dir + "/principles.json")
+	race = load_json(dir + "/race.json")
+	race["gdr_baseline"] = load_json(dir + "/race_baseline.json")["years"] if FileAccess.file_exists(dir + "/race_baseline.json") else {}
 	for kind in ["policy", "module", "region", "factory", "market", "map_mode", "kombinat", "bezirk", "resource", "deposit",
 			"setting", "works_action", "bezirk_project", "package"]:
 		var arr: Array = {"policy": policies, "module": modules, "region": regions, "factory": factories,

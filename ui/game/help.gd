@@ -69,6 +69,13 @@ const PAGES := {
 		"moscow": "Relations with Moscow and the risk of Soviet intervention",
 		"bloc": "The other Eastern bloc states – relations and influence",
 	},
+	"trophy": {
+		"scoreboard": "The duel with the Federal Republic, our rank, prestige and the five disciplines",
+		"table": "All thirteen countries in all five categories",
+		"charts": "Every country's course in every category since 1970",
+		"olympics": "Sports programme and the medal tables of the Summer Games",
+		"trophies": "What we have won – and what is still to win",
+	},
 	"politburo": {
 		"chamber": "The Politbüro and Central Committee, bills under consultation and the vote",
 		"cadres": "Promote your cadres into the Central Committee, retire opponents",

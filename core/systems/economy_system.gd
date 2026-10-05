@@ -104,9 +104,10 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 		"social": Budget.share(st, "social") * NI,
 		"housing": Budget.share(st, "housing") * NI,
 		"defence": float(cw["baseline_share"]) * float(cw["levels"][defence_level]["mult"]) * Principles.defence_mult(st, reg) * NI,
-		"administration": maxf(0.0, (reg.ep("admin") + b["COST"]) * NI - reg.mp("SELF", "state_spending_relief") * fl["retained"]),
+		"administration": maxf(0.0, (reg.ep("admin") - reg.ep("sport_ref") + b["COST"]) * NI - reg.mp("SELF", "state_spending_relief") * fl["retained"]),
 		"infrastructure": Budget.share(st, "infrastructure") * NI,
 		"science": Budget.share(st, "science") * NI,
+		"sport": Budget.share(st, "sport") * NI,          # at the historical share it was part of administration
 		"maintenance": Budget.share(st, "maintenance") * NI,
 		"modernisation": modern,
 		"construction": con["spent"],
@@ -166,7 +167,7 @@ static func allocation(st: Dictionary, reg, t: Dictionary) -> void:
 	# 5. consumption: what is left of national income (+ imports and goods released from reserves)
 	var released: float = t["trade"]["cons_released"]
 	var cons_goods: float = float(vout["cons_imports"]) * reg.ep("cons_import_goods_per_vm")
-	var real_use: float = ex["housing"] + ex["infrastructure"] + ex["science"] + ex["defence"] + ex["administration"] \
+	var real_use: float = ex["housing"] + ex["infrastructure"] + ex["science"] + ex["sport"] + ex["defence"] + ex["administration"] \
 		+ ex["maintenance"] + modern + con["spent"] + general + ent_maint + ent_mod
 	var C: float = NI - real_use - push - mach["comp_goods"] - fl["goods_to_west"] - t["trade"]["cons_exported"] + released + cons_goods
 

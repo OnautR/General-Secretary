@@ -28,6 +28,7 @@ core/
     trade_system.gd         markets, quotes, buy/sell, yearly reset
     stock_system.gd         stockpiles (machines by origin, raw, consumer goods)
     principle_system.gd     core laws (data/principles.json): options in force, phase-in, caps, German unification
+    race_system.gd          race with the West (data/race.json): 13 countries, 5 categories, Summer Games, prestige, trophies
   modules/       structural decisions, one class per module (see module_base.gd)
 ui/              test bench (tabs) – consumes only game.gd
 tests/           headless tests – run_tests.sh runs all
@@ -51,6 +52,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 2 | `ColdWarSystem.apply_buffs` (not in calibration mode) | defence, border, tension offset, bloc | `t.buffs`, interest surcharge |
 | 2 | `BudgetSystem.apply_buffs` | budget settings | `t.buffs` (social → mood/loyalty, science → modernisation, prices → mood) |
 | 2 | `PrincipleSystem.apply_buffs` | core laws in force (phase-in) | `t.buffs` |
+| 2 | `RaceSystem.apply_buffs` (not in calibration mode) | last year's prestige | `t.buffs` (SAT, LOY, VK, MB) |
 | 2 | `ConstructionSystem.apply_buffs` | Bezirk moods, shop supply | `t.buffs` |
 | 2 | `MachinerySystem.apply_buffs` | KoKo exposure | `t.buffs.VK`, heat cools, news → events |
 | 3 | `IndustrySystem.begin_year` | – | region and Bezirk logistics offsets and Bezirk mood decay |
@@ -62,6 +64,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
 | 9 | `PrincipleSystem.end_year` | all above | core-law phase-in, German unification pressure and status |
+| 9 | `RaceSystem.end_year` | all above | Games of the year (if not yet decided), our race values, prestige vs. the baseline, sport strength, trophies |
 | 10 | `TradeSystem.end_year` | – | yearly market volumes reset |
 
 Then `state.macro` = this year's values, a snapshot goes to `state.history`, events to `state.events`,
@@ -128,5 +131,8 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
   the amounts are computed in `EconomySystem.allocation`.
 - **Works action / Bezirk project:** `works_actions` / `bezirk_projects` in `construction.json`; effect handling in `ConstructionSystem._complete`.
 - **Western machinery package:** `packages` in `machinery.json` (Kombinate it fits, price, lead time, effects, COCOM flags).
+- **Race with the West:** countries (with `flag`), categories (historical anchors per country), Summer Games and trophies
+  in `data/race.json`. After any change to the economy's default path run `godot --headless --path . -s tools/generate_race_baseline.gd`
+  (writes `data/race_baseline.json`; `tests/test_race.gd` fails while it is stale).
 - **Market or good:** `data/markets.json`, `data/goods.json`. A market with a new currency needs an account in `state.accounts` and a branch in `TradeSystem.buy/sell`.
 - **System:** new file in `core/systems/`, called from `Game.advance_year` at the right step. Document the step in the table above.

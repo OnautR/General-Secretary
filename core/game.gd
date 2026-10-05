@@ -34,6 +34,7 @@ const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
+const Race := preload("res://core/systems/race_system.gd")
 
 const LAST_YEAR := 1989
 
@@ -81,6 +82,7 @@ func advance_year() -> Dictionary:
 	if not calibration_mode: ColdWar.apply_buffs(state, reg, t) #    Cold War, military, Eastern bloc
 	Budget.apply_buffs(state, reg, t)                          #    social spending, science, prices
 	Principles.apply_buffs(state, reg, t)                      #    core laws
+	if not calibration_mode: Race.apply_buffs(state, reg, t)   #    prestige of the race with the West
 	Construction.apply_buffs(state, reg, t)                    #    Bezirk projects: mood, supply
 	Machinery.apply_buffs(state, reg, t)                       #    COCOM exposure
 	Industry.begin_year(state, reg, t)                         # 3. Bezirk / region bonuses decay
@@ -92,6 +94,7 @@ func advance_year() -> Dictionary:
 	Politics.update(state, reg, t)                             # 9. power
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
 	Principles.end_year(state, reg, t)                         #    core-law phase-in, German unification
+	Race.end_year(state, reg, t)                               #    race with the West: Games, values, prestige, trophies
 	Trade.end_year(state)                                      # 10. markets reset
 	state["macro"] = t["new"]
 	var snap: Dictionary = state["macro"].duplicate(true)
@@ -256,6 +259,12 @@ func budget_view() -> Dictionary:
 func stock() -> Dictionary: return state["stock"]
 func coldwar_view() -> Dictionary: return ColdWar.view(state, reg)
 func principle_view() -> Dictionary: return Principles.view(state, reg)
+## The race with the West: categories with values, ranks and history, overall table, duel, Games, trophies.
+func race_view() -> Dictionary: return Race.view(state, reg)
+## Daily: Summer Games whose day has come are decided now (results for the popup).
+func race_day(day_of_year: int) -> Array: return Race.check_games(state, reg, year() + 1, day_of_year)
+## Games results and trophies since the last call (for popups and notifications).
+func race_news() -> Array: return Race.take_news(state)
 func principle_option(category: String) -> String: return Principles.current(state, category)
 func law_cap(key: String) -> int: return Principles.cap(state, reg, key)
 func law_available_under(key: String, option_id: String) -> bool: return Principles.available_under(reg, key, option_id)
