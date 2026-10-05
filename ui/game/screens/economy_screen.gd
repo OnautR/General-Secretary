@@ -16,6 +16,7 @@ const PART_NAMES := {"base": "Base growth", "policies": "Reforms & science", "ha
 	"investment": "General investment", "modernisation": "Technology", "logistics": "Logistics", "wear": "Wear of plants", "local": "Bezirk projects"}
 
 var sel_works := {}        # package id -> selected works id (machinery catalogue)
+var plan_page               # PlanPage: keeps the draft selection between refreshes
 
 
 func build() -> void:
@@ -27,6 +28,12 @@ func build() -> void:
 	add_page("construction", "Construction", _construction)
 	add_page("income", "Growth & output", _income)
 	add_page("living", "Population & living", _living)
+	add_page("plan", "Five-Year Plan", _plan)
+
+
+func _plan(c: Control) -> void:
+	if plan_page == null: plan_page = load("res://ui/game/screens/plan_page.gd").new(self)
+	plan_page.build(c)
 
 
 # ---------- helpers ----------

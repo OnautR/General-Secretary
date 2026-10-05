@@ -1,5 +1,5 @@
 {
- "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), budget (added to a budget setting, e.g. social 0.01), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}.",
+ "_note": "Events. trigger: {year, month} (fires on or after that date) and/or {condition: {stat, op, value}} (checked weekly, only from min_year). once: fires only once; cooldown_years for repeatable ones. Effects: macro (added to current values), budget (added to a budget setting, e.g. social 0.01), stock (added), accounts (added), module / policy (set level), growth (one-off growth points for this year, 0.01 = 1 pp), faction_discontent (added). Cold War effects: coldwar {tension, pressure}, border (set level), defence (set level), bloc {COUNTRY: {relation, influence}}. Race with the West: race {prestige (a pulse that fades by half each year), doping (0–2), attend {year: true}, moment (id for trophies)}.",
  "events": [
   {
    "id": "winter_1971",
@@ -405,6 +405,208 @@
       "macro": {
        "PB": 2.0
       }
+     }
+    }
+   ]
+  },
+  {
+   "id": "sparwasser_1974",
+   "title": "Sparwasser!",
+   "icon": "trophy",
+   "trigger": {
+    "year": 1974,
+    "month": 6,
+    "day": 22
+   },
+   "once": true,
+   "text": "World Cup, Hamburg, 22 June 1974: the GDR meets the Federal Republic for the only time ever. In the 77th minute Jürgen Sparwasser scores. 1:0. Sixty thousand West Germans fall silent; in Magdeburg people dance in the streets.",
+   "options": [
+    {
+     "text": "Front page of every paper – socialism beats the world champions",
+     "effects": {
+      "race": {
+       "prestige": 6,
+       "moment": "sparwasser"
+      },
+      "macro": {
+       "Z": 0.5,
+       "VK": -1
+      }
+     }
+    },
+    {
+     "text": "Keep it sporting – it is only football",
+     "effects": {
+      "race": {
+       "prestige": 3,
+       "moment": "sparwasser"
+      },
+      "macro": {
+       "VK": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "state_plan_1425",
+   "title": "State Plan 14.25",
+   "icon": "trophy",
+   "trigger": {
+    "year": 1974,
+    "month": 10,
+    "day": 23
+   },
+   "once": true,
+   "text": "The sports medicine service presents a confidential programme: \"supporting means\" for our athletes, administered under strict secrecy. The Stasi will guard it. The medals would come – and so might a scandal one day.",
+   "options": [
+    {
+     "text": "Approve it as proposed",
+     "effects": {
+      "race": {
+       "doping": 1
+      }
+     }
+    },
+    {
+     "text": "Approve and expand it – nothing is left to chance",
+     "effects": {
+      "race": {
+       "doping": 2
+      },
+      "faction_discontent": {
+       "SEC": -3
+      }
+     }
+    },
+    {
+     "text": "Refuse – our athletes win clean",
+     "effects": {
+      "race": {
+       "doping": 0,
+       "prestige": 1
+      },
+      "faction_discontent": {
+       "SEC": 5
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "jaehn_1978",
+   "title": "The first German in space",
+   "icon": "trophy",
+   "trigger": {
+    "year": 1978,
+    "month": 8,
+    "day": 26
+   },
+   "once": true,
+   "text": "Soyuz 31 lifts off from Baikonur. On board: Sigmund Jähn from Morgenröthe-Rautenkranz, an officer of our air force – the first German in space, years before any West German.",
+   "options": [
+    {
+     "text": "A hero's tour through all fifteen Bezirke",
+     "effects": {
+      "race": {
+       "prestige": 8,
+       "moment": "jaehn"
+      },
+      "macro": {
+       "Z": 1.0
+      }
+     }
+    },
+    {
+     "text": "Thank the Soviet comrades first",
+     "effects": {
+      "race": {
+       "prestige": 5,
+       "moment": "jaehn"
+      },
+      "macro": {
+       "MB": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "boycott_1984",
+   "title": "Moscow calls the boycott",
+   "icon": "moscow",
+   "trigger": {
+    "year": 1984,
+    "month": 5,
+    "day": 10
+   },
+   "once": true,
+   "text": "The Soviet Union will not go to Los Angeles, citing \"security concerns\". The fraternal parties are expected to follow. Our athletes – favourites in dozens of events – ask to be allowed to compete.",
+   "options": [
+    {
+     "text": "Follow Moscow – the team stays at home",
+     "effects": {
+      "race": {
+       "attend": {
+        "1984": false
+       }
+      },
+      "macro": {
+       "MB": 2
+      }
+     }
+    },
+    {
+     "text": "Send the team anyway, like Romania",
+     "effects": {
+      "race": {
+       "attend": {
+        "1984": true
+       },
+       "moment": "la_1984"
+      },
+      "macro": {
+       "MB": -12,
+       "VK": 5
+      },
+      "coldwar": {
+       "pressure": 15,
+       "tension": -2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "megabit_1988",
+   "title": "The megabit chip",
+   "icon": "trophy",
+   "trigger": {
+    "year": 1988,
+    "month": 9,
+    "day": 12
+   },
+   "once": true,
+   "text": "Carl Zeiss Jena presents a working 1-megabit memory chip – a triumph of socialist microelectronics, says Neues Deutschland. In Japan the same chip is already mass-produced, and each of ours cost a fortune.",
+   "options": [
+    {
+     "text": "Present it to the world",
+     "effects": {
+      "race": {
+       "prestige": 4
+      },
+      "macro": {
+       "VK": -1
+      }
+     }
+    },
+    {
+     "text": "Quietly buy Western chips through KoKo instead",
+     "effects": {
+      "accounts": {
+       "vm_reserves": -0.05
+      },
+      "growth": 0.001
      }
     }
    ]

@@ -116,7 +116,7 @@ func _initialize() -> void:
 	# Economy screen: every page builds
 	hud.open("economy"); await process_frame
 	var eco = hud.open_screen
-	for pg in ["overview", "budget", "valuta", "machinery", "construction", "income", "living"]:
+	for pg in ["overview", "budget", "valuta", "machinery", "construction", "income", "living", "plan"]:
 		eco.show_page(pg); await process_frame
 		check(eco.content.get_child_count() > 0, "Economy page %s" % pg)
 	var social0: float = main.game.state["budget"]["social"]
@@ -160,6 +160,12 @@ func _initialize() -> void:
 	for pg in ["laws", "cadres", "rival", "demands", "history", "chamber"]:
 		scr.show_page(pg); await process_frame
 		check(scr.content.get_child_count() > 0, "Politbüro page %s" % pg)
+	hud.open("race"); await process_frame
+	for pg in ["scoreboard", "table", "charts", "olympics", "trophies"]:
+		hud.open_screen.show_page(pg); await process_frame
+		check(hud.open_screen.content.get_child_count() > 0, "Race page %s" % pg)
+	hud.open("politburo", "chamber"); await process_frame
+	scr = hud.open_screen
 	var bill: Dictionary = main.pol.draft("MAT", false, 1, "necessity")["bill"]
 	scr.sel_bill = int(bill["id"]); scr.sel_member = "ECON_3"; scr.refresh(); await process_frame
 	var n_try: int = bill["tried"].size()

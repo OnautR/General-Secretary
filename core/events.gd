@@ -6,6 +6,7 @@ extends RefCounted
 ##   effect_text(effects) -> short plain-language summary for buttons
 
 const Registry := preload("res://core/registry.gd")
+const Race := preload("res://core/systems/race_system.gd")
 const NAMES := {"VK": "Negotiating power", "Z": "Satisfaction", "Loy": "Loyalty", "PB": "Politbüro", "MB": "Moscow", "E": "Expectations", "LS": "Logistics",
 	"KU": "Purchasing-power overhang", "D": "Western debt", "c": "Consumption share", "RAW": "Raw materials", "CONS": "Consumer goods",
 	"vm_reserves": "VM reserves", "rgw_balance": "RGW balance", "social": "Social spending", "housing": "Housing programme",
@@ -88,6 +89,7 @@ func choose(e: Dictionary, idx: int) -> void:
 		for f in fx.get("faction_discontent", {}):
 			if st["laws"]["factions"].has(f):
 				st["laws"]["factions"][f]["discontent"] = clampf(float(st["laws"]["factions"][f]["discontent"]) + float(fx["faction_discontent"][f]), 0.0, 100.0)
+	if fx.has("race"): Race.apply_event(st, game.reg, fx["race"])
 	_st()["log"].append("%d: %s – %s" % [game.year() + 1, e["title"], e["options"][idx]["text"]])
 	game.state_changed.emit()
 
@@ -119,6 +121,11 @@ static func effect_text(fx: Dictionary) -> String:
 		parts.append("[color=#%s]Momentum for the bill %+.1f[/color]" % ["2e7d32" if float(fx["bill"]) > 0 else "c62828", float(fx["bill"])])
 	if fx.has("climate"):
 		parts.append("[color=#c62828]Climate of fear %+.0f[/color]" % float(fx["climate"]))
+	var ra: Dictionary = fx.get("race", {})
+	if ra.has("prestige"):
+		parts.append("[color=#%s]Prestige %+.0f[/color]" % ["2e7d32" if float(ra["prestige"]) > 0 else "c62828", float(ra["prestige"])])
+	if ra.has("doping"): parts.append(["No sports medicine programme", "Sports medicine programme (historical)", "Programme expanded – more medals, risk of scandal"][int(ra["doping"])])
+	if ra.has("attend"): parts.append("Our team competes" if ra["attend"].values().has(true) else "Our team stays at home")
 	var rv: Dictionary = fx.get("rival", {})
 	if rv.has("power"):
 		parts.append("[color=#%s]Rival's power %+.0f[/color]" % ["c62828" if float(rv["power"]) > 0 else "2e7d32", float(rv["power"])])

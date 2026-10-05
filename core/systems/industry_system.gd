@@ -6,6 +6,8 @@ extends RefCounted
 ## Works built by the player live in state["works_extra"] and behave exactly like the historical ones:
 ## always iterate with works(st, reg) and look definitions up with work_def(st, reg, id).
 
+const Plan := preload("res://core/systems/plan_system.gd")
+
 
 ## All works definitions: the historical ones (data) plus the ones built during the game (state).
 static func works(st: Dictionary, reg) -> Array:
@@ -22,9 +24,9 @@ static func work_def(st: Dictionary, reg, id: String) -> Dictionary:
 	return {}
 
 
-## Plan target for an output that was o70 in 1970 (plan path grows by plan_g a year).
+## Plan target for an output that was o70 in 1970 (along the plan path of the five-year plans).
 static func plan_target(st: Dictionary, reg, o70: float) -> float:
-	return o70 * pow(1.0 + float(reg.params["plan_g"]), int(st["year"]) - 1970)
+	return o70 * Plan.factor(st, reg, float(st["year"]))
 
 
 ## Decays regional and Bezirk infrastructure bonuses and Bezirk mood.

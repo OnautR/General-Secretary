@@ -27,6 +27,7 @@ const Policies := preload("res://core/systems/policy_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
 const PublicOpinion := preload("res://core/public_opinion.gd")
 const Rival := preload("res://core/rival.gd")
+const PlanSystem := preload("res://core/systems/plan_system.gd")
 
 const VERSION := 2
 const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
@@ -972,6 +973,7 @@ func new_year() -> Array:
 	update_demands(true)
 	update_pledges(true)
 	rival.new_year()
+	PlanSystem.apply_politics(self)
 	if (game.year() + 1) in cfg["zk"]["congress_years"]: party_congress()
 	return done
 

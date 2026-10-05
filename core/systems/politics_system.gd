@@ -1,6 +1,8 @@
 extends RefCounted
 ## Plan fulfilment, Politbüro backing, Moscow relations, negotiating power, status.
 
+const Plan := preload("res://core/systems/plan_system.gd")
+
 const FAIL_STATES := ["Credit freeze", "Unrest", "Ousted", "Soviet intervention", "German unification"]
 
 
@@ -11,7 +13,7 @@ static func update(st: Dictionary, reg, t: Dictionary) -> void:
 	var n: Dictionary = t["new"]
 	var y: int = t["year"]
 	var DQ: float = n["DQ"]
-	var PE: float = n["NI"] / (109.47 * pow(1.0 + p["plan_g"], y - 1970))
+	var PE: float = n["NI"] / (109.47 * Plan.factor(st, reg, float(y)))
 	var PB: float = clampf(prev["PB"] + p["pb_plan"] * (PE - 1.0) * 100.0 + p["pb_Z"] * (n["Z"] - 50.0) / 10.0
 		- p["pb_D"] * maxf(0.0, DQ - 1.0) + b["PB"] + p["pb_mean"] * (p["pb_base"] - prev["PB"]), 0.0, 100.0)
 	var rgw_deficit: float = maxf(0.0, -float(st["accounts"]["rgw_balance"]) - p["rgw_tolerance"])

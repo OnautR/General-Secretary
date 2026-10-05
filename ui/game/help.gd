@@ -62,12 +62,20 @@ const PAGES := {
 		"construction": "Construction fund and all building projects in queue order",
 		"income": "Output, investment, technology and where growth came from",
 		"living": "Population, emigration, living conditions and housing",
+		"plan": "The five-year plan: proclaim it at the party congress, keep your promises",
 	},
 	"foreign": {
 		"overview": "Cold War tension and how you influence it",
 		"military": "Defence budget and border regime",
 		"moscow": "Relations with Moscow and the risk of Soviet intervention",
 		"bloc": "The other Eastern bloc states – relations and influence",
+	},
+	"trophy": {
+		"scoreboard": "The duel with the Federal Republic, our rank, prestige and the five disciplines",
+		"table": "All thirteen countries in all five categories",
+		"charts": "Every country's course in every category since 1970",
+		"olympics": "Sports programme and the medal tables of the Summer Games",
+		"trophies": "What we have won – and what is still to win",
 	},
 	"politburo": {
 		"chamber": "The Politbüro and Central Committee, bills under consultation and the vote",

@@ -1,0 +1,145 @@
+{
+ "_note": "Five-year plans (core/systems/plan_system.gd). At each party congress you proclaim the next plan: a growth target (sets the slope of the plan path that plan fulfilment is measured against) and up to two public promises. Targets are relative to the values when the plan begins. At the plan's end each promise is judged. Without a proclamation the Planning Commission's draft is adopted: historical growth, no promises – the default game is unchanged.",
+ "params": {
+  "max_promises": 2,
+  "levels": [
+   "Modest",
+   "As planned",
+   "Bold"
+  ],
+  "proclaim_pb": [
+   -2,
+   0,
+   3
+  ],
+  "met_pb": [
+   3,
+   5,
+   8
+  ],
+  "missed_pb": [
+   -6,
+   -4,
+   -4
+  ],
+  "expectations": [
+   0,
+   1,
+   3
+  ],
+  "rival_missed": 4,
+  "rival_met": -3,
+  "discontent_missed": 8,
+  "discontent_met": -6
+ },
+ "plans": [
+  {
+   "id": "1976",
+   "name": "Five-Year Plan 1976–1980",
+   "congress": "IX Party Congress",
+   "start": 1976,
+   "end": 1980,
+   "draft_day": 0,
+   "congress_day": 138
+  },
+  {
+   "id": "1981",
+   "name": "Five-Year Plan 1981–1985",
+   "congress": "X Party Congress",
+   "start": 1981,
+   "end": 1985,
+   "draft_day": 0,
+   "congress_day": 100
+  },
+  {
+   "id": "1986",
+   "name": "Five-Year Plan 1986–1990",
+   "congress": "XI Party Congress",
+   "start": 1986,
+   "end": 1990,
+   "draft_day": 0,
+   "congress_day": 106
+  }
+ ],
+ "targets": [
+  {
+   "id": "growth",
+   "name": "National income growth",
+   "mandatory": true,
+   "faction": "ECON",
+   "icon": "growth",
+   "unit": "% a year",
+   "text": "Average growth over the plan years. It sets the plan path: plan fulfilment, the Kombinate's plans and the Politbüro's patience follow it.",
+   "levels": [
+    0.03,
+    0.049,
+    0.06
+   ]
+  },
+  {
+   "id": "housing",
+   "name": "Housing programme",
+   "faction": "IDEO",
+   "icon": "housing",
+   "unit": "thousand flats",
+   "text": "Flats completed over the five years, against five times the building rate when the plan begins.",
+   "levels": [
+    1.1,
+    1.25,
+    1.45
+   ]
+  },
+  {
+   "id": "living",
+   "name": "Living standard",
+   "faction": "IDEO",
+   "icon": "population",
+   "unit": "% better",
+   "text": "How much living conditions improve over the plan.",
+   "levels": [
+    0.08,
+    0.13,
+    0.18
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "Scientific-technical revolution",
+   "faction": "ECON",
+   "icon": "modernisation",
+   "unit": "points",
+   "text": "Technology of the works: points gained over the plan (science and modernisation).",
+   "levels": [
+    2,
+    5,
+    10
+   ]
+  },
+  {
+   "id": "debt",
+   "name": "Sound finances",
+   "faction": "MOS",
+   "icon": "debt",
+   "unit": "debt ratio",
+   "text": "Western debt ratio when the plan ends, against the ratio when it began.",
+   "levels": [
+    0.3,
+    0.0,
+    -0.15
+   ]
+  },
+  {
+   "id": "mood",
+   "name": "A contented people",
+   "faction": "SEC",
+   "icon": "satisfaction",
+   "unit": "satisfaction",
+   "text": "Satisfaction when the plan ends.",
+   "levels": [
+    45,
+    50,
+    55
+   ]
+  }
+ ]
+}

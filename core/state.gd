@@ -6,6 +6,8 @@ extends RefCounted
 const SAVE_VERSION := 3
 const Resources := preload("res://core/systems/resource_system.gd")
 const ColdWar := preload("res://core/systems/coldwar_system.gd")
+const Race := preload("res://core/systems/race_system.gd")
+const Plan := preload("res://core/systems/plan_system.gd")
 const Budget := preload("res://core/systems/budget_system.gd")
 const Construction := preload("res://core/systems/construction_system.gd")
 const Machinery := preload("res://core/systems/machinery_system.gd")
@@ -73,6 +75,8 @@ static func create(reg) -> Dictionary:
 	Budget.init_state(st, reg)
 	Construction.init_state(st, reg)
 	Machinery.init_state(st)
+	Race.init_state(st, reg)
+	Plan.init_state(st)
 	st["macro"].merge({"tension": st["coldwar"]["tension"], "intervention": 0.0, "border_level": 2.0, "defence_level": 2.0}, true)
 	for m in reg.markets:
 		st["trade"]["volume"][m["id"]] = {}
@@ -98,6 +102,10 @@ static func from_json(text: String, reg = null) -> Dictionary:
 		for m in reg.modules:
 			if not st["modules"]["level"].has(m["key"]): st["modules"]["level"][m["key"]] = 0
 		Principles.fill_missing(st, reg)
+		for s in reg.economy["settings"]:
+			if not st["budget"].has(s["key"]): st["budget"][s["key"]] = float(s["default"])
+		if not st.has("race"): Race.init_state(st, reg)
+		if not st.has("plan"): Plan.init_state(st)
 	# JSON turns integers into floats; restore the few that must be ints
 	st["year"] = int(st["year"]); st["next_id"] = int(st["next_id"])
 	for k in st["modules"]["level"]:
@@ -111,6 +119,17 @@ static func from_json(text: String, reg = null) -> Dictionary:
 		c["years_left"] = int(c["years_left"])
 	st["coldwar"]["defence"] = int(st["coldwar"]["defence"]); st["coldwar"]["border"] = int(st["coldwar"]["border"])
 	st["budget_state"]["price_level_prev"] = int(st["budget_state"]["price_level_prev"])
+	st["race"]["doping"] = int(st["race"]["doping"])
+	for gy in st["race"]["games"]:
+		var row: Array = st["race"]["games"][gy]["GDR"]
+		for i in row.size(): row[i] = int(row[i])
+	for k in st["race"]["trophies"]: st["race"]["trophies"][k] = int(st["race"]["trophies"][k])
+	for a in st.get("plan", {}).get("anchors", []): a["from"] = int(a["from"])
+	for id in st.get("plan", {}).get("plans", {}):
+		var pl: Dictionary = st["plan"]["plans"][id]
+		for k in pl.get("promises", {}): pl["promises"][k] = int(pl["promises"][k])
+		if pl.has("acc"): pl["acc"]["years"] = int(pl["acc"]["years"])
+	for i in st["race"]["scandals"].size(): st["race"]["scandals"][i] = int(st["race"]["scandals"][i])
 	for id in st["factories"]:
 		for w in st["factories"][id].get("western", []):
 			w["year"] = int(w["year"])
