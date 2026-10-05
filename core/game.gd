@@ -35,6 +35,7 @@ const Machinery := preload("res://core/systems/machinery_system.gd")
 const Resources := preload("res://core/systems/resource_system.gd")
 const Principles := preload("res://core/systems/principle_system.gd")
 const Race := preload("res://core/systems/race_system.gd")
+const Plan := preload("res://core/systems/plan_system.gd")
 
 const LAST_YEAR := 1989
 
@@ -95,6 +96,7 @@ func advance_year() -> Dictionary:
 	if not calibration_mode: ColdWar.end_year(state, reg, t)   #    tension, bloc, Soviet intervention
 	Principles.end_year(state, reg, t)                         #    core-law phase-in, German unification
 	Race.end_year(state, reg, t)                               #    race with the West: Games, values, prestige, trophies
+	Plan.end_year(state, reg, t)                               #    five-year plan: progress, promises judged at its end
 	Trade.end_year(state)                                      # 10. markets reset
 	state["macro"] = t["new"]
 	var snap: Dictionary = state["macro"].duplicate(true)
@@ -173,6 +175,7 @@ func execute(cmd: Dictionary) -> Dictionary:
 		"set_border": r = ColdWar.set_level(state, "border", int(cmd["level"]))
 		"bloc_action": r = ColdWar.bloc_action(state, reg, cmd["country"], cmd["action"])
 		"set_principle": r = Principles.set_option(state, reg, cmd["category"], cmd["option"])
+		"proclaim_plan": r = Plan.proclaim(state, reg, cmd["targets"])
 		_: r = {"ok": false, "error": "Unknown command " + str(cmd.get("type"))}
 	if r["ok"]:
 		state_changed.emit()
@@ -265,6 +268,14 @@ func race_view() -> Dictionary: return Race.view(state, reg)
 func race_day(day_of_year: int) -> Array: return Race.check_games(state, reg, year() + 1, day_of_year)
 ## Games results and trophies since the last call (for popups and notifications).
 func race_news() -> Array: return Race.take_news(state)
+## Five-year plan: the running plan with progress, the draft before a congress, past plans and verdicts.
+func plan_view() -> Dictionary: return Plan.view(state, reg)
+## Daily: on the congress day an unproclaimed plan is adopted as drafted.
+func plan_day(day_of_year: int) -> void: Plan.day(state, reg, year() + 1, day_of_year)
+func plan_news() -> Array: return Plan.take_news(state)
+## The plan path relative to 1970 national income at (fractional) year y, and this year's planned growth.
+func plan_factor(y: float) -> float: return Plan.factor(state, reg, y)
+func plan_growth() -> float: return Plan.growth(state, reg, year() + 1)
 func principle_option(category: String) -> String: return Principles.current(state, category)
 func law_cap(key: String) -> int: return Principles.cap(state, reg, key)
 func law_available_under(key: String, option_id: String) -> bool: return Principles.available_under(reg, key, option_id)

@@ -12,6 +12,7 @@ extends SceneTree
 ##         "rivalevent <event id> [days] [archetype]" (a rival event popup)
 ##         "race <page> [days] [years] [focus]" (race with the West after N simulated years; focus = category on Charts),
 ##         "racegames <year>" (the Olympic results popup of that year's Games)
+##         "plan <years> [promise:level,…]" (Five-Year Plan page after N years; with promises they are proclaimed first)
 ##   days: let the clock run this many days first (fast speed)
 
 func _initialize() -> void:
@@ -55,6 +56,15 @@ func _initialize() -> void:
 			hud.open("politburo", "chamber")
 			hud.open_screen.sel_member = arg if arg != "" else "ECON_3"; hud.open_screen.refresh()
 		"pbpage": hud.open("politburo", arg)
+		"plan":                                     # Five-Year Plan page after N years: plan <years> [growth:1,housing:2,…] [more years]
+			for i in int(arg): main.game.advance_year()
+			if args.size() > 4 and args[4] != "":
+				var tg := {}
+				for kv in args[4].split(","): tg[kv.get_slice(":", 0)] = int(kv.get_slice(":", 1))
+				main.game.execute({"type": "proclaim_plan", "targets": tg})
+				for i in (int(args[5]) if args.size() > 5 else 0): main.game.advance_year()
+			main.game.race_news(); main.game.plan_news(); main.popup.queue.clear(); main.popup.visible = false
+			hud.open("economy", "plan")
 		"race", "racegames":                       # race with the West after N years
 			var yrs: int = int(args[4]) if what == "race" and args.size() > 4 else 0
 			if what == "racegames":

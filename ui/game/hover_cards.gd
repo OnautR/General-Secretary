@@ -185,7 +185,7 @@ static func income(hud) -> Control:
 
 static func plan(hud) -> Control:
 	var pe: float = hud._plan()
-	var pg := float(hud.game.reg.params["plan_g"]) * 100.0
+	var pg: float = hud.game.plan_growth() * 100.0
 	var v := _card("Plan fulfilment", "plan: +%.1f %% a year" % pg)
 	_row(v, "National income against the plan path", "%.1f %%" % (pe * 100.0), T.INK if pe >= 1.0 else T.BAD, true)
 	var ks: Array = hud.game.kombinate().filter(func(k): return k["id"] != "REST")

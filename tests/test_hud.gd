@@ -116,7 +116,7 @@ func _initialize() -> void:
 	# Economy screen: every page builds
 	hud.open("economy"); await process_frame
 	var eco = hud.open_screen
-	for pg in ["overview", "budget", "valuta", "machinery", "construction", "income", "living"]:
+	for pg in ["overview", "budget", "valuta", "machinery", "construction", "income", "living", "plan"]:
 		eco.show_page(pg); await process_frame
 		check(eco.content.get_child_count() > 0, "Economy page %s" % pg)
 	var social0: float = main.game.state["budget"]["social"]

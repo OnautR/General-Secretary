@@ -417,6 +417,9 @@ func _hint_list() -> Array:
 		out.append(["hint_bad", "notif_politburo", "Plot against you", "%s moves for your retirement at the session on %s" % [pol.rival.st()["name"], pol.date_text(int(pol.rival.st()["showdown"]))], open.bind("politburo", "rival")])
 	elif pol.rival.active() and not pol.rival.st()["heir"] and float(pol.rival.power_view()[1]) >= 70.0:
 		out.append(["hint_warn", "notif_politburo", "Rival gaining power", "%s is getting close to moving against you" % pol.rival.st()["name"], open.bind("politburo", "rival")])
+	var pd: Dictionary = game.plan_view()["draft"]
+	if not pd.is_empty():
+		out.append(["hint_warn", "plan_disc", "Proclaim the plan", "The %s meets on day %d – proclaim the %s" % [pd["congress"], int(pd["congress_day"]), pd["name"]], open.bind("economy", "plan")])
 	if _demands() > 0:
 		out.append(["hint_bad", "note_law", "Bill demanded", "%d Politbüro member(s) demand a bill" % _demands(), open.bind("politburo", "demands")])
 	if float(cur.get("DQ", 0.0)) >= 1.5:
@@ -811,7 +814,7 @@ func _cur() -> Dictionary:
 func _plan() -> float:
 	var ni := float(_cur().get("NI", 0.0))
 	var t := float(game.year() - 1970) + float(clock.date()["progress"])
-	var target := 109.47 * pow(1.0 + float(game.reg.params["plan_g"]), t)
+	var target: float = 109.47 * game.plan_factor(1970.0 + t)
 	return ni / target if target > 0.0 else 1.0
 
 
@@ -874,7 +877,7 @@ func refresh(weekly: bool = false) -> void:
 	stat_boxes["NI"].tooltip_text = "National income %s bn M, growth %s %% (estimate for this year)" % [T.money(float(cur.get("NI", 0.0))), T.signed(g)]
 	plan_label.text = "%.1f %%" % (_plan() * 100.0)
 	plan_label.add_theme_color_override("font_color", T.INK if _plan() >= 1.0 else T.BAD)
-	stat_boxes["PE"].tooltip_text = "Plan fulfilment: national income against the plan path (+%.1f %% a year)" % (float(game.reg.params["plan_g"]) * 100.0)
+	stat_boxes["PE"].tooltip_text = "Plan fulfilment: national income against the plan path (+%.1f %% a year)" % (game.plan_growth() * 100.0)
 	moscow_label.text = "%.0f" % float(cur.get("MB", 0.0))
 	stat_boxes["MB"].tooltip_text = "Relations with Moscow (0–100)"
 	pb_label.text = "%.0f" % float(cur.get("PB", 0.0))

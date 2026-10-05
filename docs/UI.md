@@ -171,6 +171,10 @@ Side panels run commands through `run(cmd, ok_text)`, which shows the result at 
   - *Western machinery*: catalogue of packages (COCOM · via KoKo marked), works picker, Credit / Cash / Compensation buttons with price and conditions in the tooltip; orders, installations, compensation deals; KoKo heat.
   - *Construction*: fund vs. what the projects need, domestic machines used, construction / maintenance / modernisation steppers, projects in queue order with progress, overrun, *Bezirk* / *First* / *Cancel*.
   - *Growth & output*: output, consumption vs. investment, technology & wear, plan fulfilment, growth sources as bars.
+  - *Five-Year Plan* (`screens/plan_page.gd`): before a party congress the draft – growth (modest / as planned / bold) and
+    up to two promises, every level with what it means today, the congress's reaction, *Proclaim the plan*; the running plan's
+    promises with progress bars (on track / behind); past plans with verdict stamps. A HUD hint and a popup at the start of a
+    congress year lead here; a judged plan shows a popup with every promise kept or broken.
   - *Population & living*: population, emigration, living conditions vs. expectations, housing (with housing and social steppers).
   Charts use `ui/game/chart.gd` (several series, axes, year labels, legend, optional reference line).
 

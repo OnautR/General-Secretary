@@ -133,6 +133,24 @@ once a year, not faction leaders) · *party congresses* 1976 / 1981 / 1986 re-el
 restless factions mobilise) · demands from discontented factions and coup risk as before.
 `core/politburo.gd` (the simple faction gate for `set_policy_level` with `params.politburo_gate`) is unchanged.
 
+## Five-year plans and congress promises (`core/systems/plan_system.gd`, `data/plans.json`)
+At each party congress (IX 18 May 1976, X 11 April 1981, XI 17 April 1986) you proclaim the next five-year plan
+(`proclaim_plan`; the Economy screen's *Five-Year Plan* page):
+- **Growth** (required): modest 3.0 %, as planned 4.9 % (historical), bold 6.0 % a year. It sets the slope of the **plan path**
+  for the plan years, continuing from where the path stands: plan fulfilment (PE, the top bar, Politbüro backing), the
+  Kombinate's plans and the hover card all follow it. Before 1976 and without a proclamation the path grows 4.9 % a year.
+- **Up to two promises**, each modest / as planned / bold, relative to the values when the plan begins: housing (flats over
+  the five years: 1.1 / 1.25 / 1.45 × five times the starting rate), living standard (+8 / 13 / 18 %), technology of the works
+  (+2 / 5 / 10 points), sound finances (debt ratio ≤ start + 0.3 / start / start − 0.15, at least 0.05), a contented people
+  (satisfaction ≥ 45 / 50 / 55).
+- **The congress reacts** to every target: backing −2 / 0 / +3; housing, living and mood promises raise expectations 0 / 1 / 3.
+- **At the plan's end** (the last plan in 1989, pro-rated) each target is judged: kept +3 / +5 / +8 backing, broken −6 / −4 / −4.
+  The faction that cares (growth and technology: economists, housing and living: ideologues, finances: Moscow loyalists,
+  mood: security) gets discontent −6 when kept, +8 when broken; a broken promise is a grudge for the rival (+4), a kept one
+  costs an active rival 3 power.
+- No proclamation by the congress day: the Planning Commission's draft is adopted – historical growth, no promises. The default
+  game is therefore unchanged.
+
 ## Race with the West (`core/systems/race_system.gd`, `data/race.json`)
 Without a war, the Cold War is a race. The GDR competes with twelve countries – the Federal Republic, the USA, France, the UK,
 Italy, Sweden, the Soviet Union, Poland, the ČSSR, Hungary, Romania, Bulgaria – in five categories:

@@ -101,9 +101,42 @@ func _on_day(_date: Dictionary) -> void:
 	var d: int = clock.day_of_year()
 	game.race_day(d)
 	_race_news()
+	game.plan_day(d)
+	_plan_news()
 	if d % 7 == 0:
 		game.sample_week(d / 365.0)      # d = 0 is the settled year-end
 		_check_events()
+
+
+## Five-year plan: the draft adopted without promises, or a plan judged (popup with every promise).
+func _plan_news() -> void:
+	for n in game.plan_news():
+		var pv: Dictionary = game.plan_view()
+		var p: Dictionary = pv["plans"].filter(func(x): return x["id"] == n["plan"])[0]
+		if n["type"] == "default":
+			$HUD/Root.notify(p["congress"], "The Planning Commission's draft was adopted – no public promises", "info", func(): $HUD/Root.open("economy", "plan"))
+			continue
+		var lines := []
+		var kept := 0
+		for r in p["rows"]:
+			var res: Dictionary = r["result"]
+			if res["met"]: kept += 1
+			lines.append("[color=#%s][b]%s[/b][/color] %s – %s of %s" % ["2e7d32" if res["met"] else "c62828", "Kept" if res["met"] else "Broken", r["name"],
+				str(res["fmt"]) % float(res["value"]), str(res["fmt"]) % float(res["target"])])
+		_pause_for_popup()
+		popup.push({"id": "plan_" + str(n["plan"]), "title": "%s judged" % p["name"], "icon": "plan_disc", "plan_verdict": true,
+			"text": "[b]%d of %d promises kept.[/b] Backing %+.0f.\n\n%s" % [kept, p["rows"].size(), float(p["pb"]), "\n".join(lines)],
+			"options": [{"text": "To the plan", "effects": {}}, {"text": "Noted", "effects": {}}]}, clock.date_text())
+
+
+## A party congress year begins: proclaim the five-year plan before the congress meets.
+func _plan_congress() -> void:
+	var d: Dictionary = game.plan_view()["draft"]
+	if d.is_empty(): return
+	_pause_for_popup()
+	popup.push({"id": "congress_" + str(d["id"]), "title": d["congress"], "icon": "plan_disc", "plan_verdict": true,
+		"text": "In a few months the %s meets. The Planning Commission has drafted the %s. Will you promise the people more – and stake your backing on it?" % [d["congress"], d["name"]],
+		"options": [{"text": "Draft the plan", "effects": {}}, {"text": "Leave it to the Planning Commission", "effects": {}}]}, clock.date_text())
 
 
 ## Race with the West: Summer Games results as a popup, trophies as notifications (click opens the race screen).
@@ -162,6 +195,9 @@ func _pause_for_popup() -> void:
 ## Event popup choice: law events go through the Politbüro (momentum, chance), ceremonies need nothing.
 func _on_choice(e: Dictionary, i: int) -> void:
 	if e.has("ceremony"): return
+	if e.has("plan_verdict"):
+		if i == 0: $HUD/Root.open("economy", "plan")
+		return
 	if e.has("race_games"):
 		if i == 0: $HUD/Root.open("race", "olympics")
 		return
@@ -209,6 +245,8 @@ func _on_year(snap: Dictionary) -> void:
 		for b in proclaimed: _proclaim(b)
 	_politburo_news()
 	_race_news()
+	_plan_news()
+	_plan_congress()
 	$HUD/Root.notify("Year %d settled" % snap.get("year", game.year()), "NI %.1f bn, growth %+.1f %%, plan %.0f %%" % [snap["NI"], snap["g"] * 100.0, float(snap.get("PE", 1.0)) * 100.0],
 		"good" if float(snap.get("PE", 1.0)) >= 1.0 else "bad", func(): $HUD/Root.open("economy", "income"))
 	$HUD/Root.refresh()

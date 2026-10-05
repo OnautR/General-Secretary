@@ -28,6 +28,7 @@ core/
     trade_system.gd         markets, quotes, buy/sell, yearly reset
     stock_system.gd         stockpiles (machines by origin, raw, consumer goods)
     principle_system.gd     core laws (data/principles.json): options in force, phase-in, caps, German unification
+    plan_system.gd          five-year plans (data/plans.json): plan path, congress promises, verdicts
     race_system.gd          race with the West (data/race.json): 13 countries, 5 categories, Summer Games, prestige, trophies
   modules/       structural decisions, one class per module (see module_base.gd)
 ui/              test bench (tabs) – consumes only game.gd
@@ -64,6 +65,7 @@ The economy steps are explained in `docs/ECONOMY.md`.
 | 9 | `PoliticsSystem.update` | all above | Politbüro, Moscow, negotiating power, status |
 | 9 | `ColdWarSystem.end_year` (not in calibration mode) | all above | tension, bloc relations, intervention pressure |
 | 9 | `PrincipleSystem.end_year` | all above | core-law phase-in, German unification pressure and status |
+| 9 | `PlanSystem.end_year` | all above | adds the year to the running plan (adopts an unproclaimed draft); at its end (1989 for the last) judges every promise → backing |
 | 9 | `RaceSystem.end_year` | all above | Games of the year (if not yet decided), our race values, prestige vs. the baseline, sport strength, trophies |
 | 10 | `TradeSystem.end_year` | – | yearly market volumes reset |
 
@@ -109,6 +111,7 @@ Every command returns `{ok: bool, error?: String, ...}` and emits `state_changed
 | `order_machinery` | `package`, `factory`, `financing` (cash/credit/compensation) | orders a Western machinery package |
 | `set_defence` / `set_border` | `level` 0–3 | Cold War settings |
 | `bloc_action` | `country`, `action` | Eastern bloc action (once per country and year) |
+| `proclaim_plan` | `targets` {growth: 0–2, up to two promises: 0–2} | proclaim the five-year plan before the party congress (`docs/FEATURES.md`) |
 | `set_principle` | `category`, `option` | put a core-law option in force directly (scenarios, tests; the player goes through the Politbüro) |
 
 ## Queries (read-only)

@@ -62,6 +62,7 @@ const PAGES := {
 		"construction": "Construction fund and all building projects in queue order",
 		"income": "Output, investment, technology and where growth came from",
 		"living": "Population, emigration, living conditions and housing",
+		"plan": "The five-year plan: proclaim it at the party congress, keep your promises",
 	},
 	"foreign": {
 		"overview": "Cold War tension and how you influence it",
